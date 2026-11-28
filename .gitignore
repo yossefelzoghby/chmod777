@@ -1,0 +1,50 @@
+# Operating system images
+*.iso
+*.qcow
+*.qcow2
+*.vmdk
+*.vdi
+*.img
+*.raw
+
+# Virtual machine storage
+/storage/
+vm_images/
+snapshots/
+
+# Security and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+id_rsa
+id_ed25519
+secrets/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.coverage
+
+# Frontend
+node_modules/
+dist/
+build/
+
+# Databases and logs
+*.db
+*.sqlite3
+*.log
+
+# IDE
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
