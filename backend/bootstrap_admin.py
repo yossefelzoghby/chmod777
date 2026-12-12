@@ -3,7 +3,7 @@ import base64, getpass, os, re, secrets
 from cryptography.fernet import Fernet
 from sqlalchemy import create_engine, select, text
 from sqlalchemy.orm import Session
-from backend.database.models import User, Quota
+from backend.database.models import User, Quota, MockWallet
 from backend.security.crypto import PH
 
 
@@ -21,7 +21,7 @@ def main():
         s.execute(text('SELECT pg_advisory_xact_lock(770005)'))
         if s.scalar(select(User.id).where(User.role=='admin').limit(1)): raise SystemExit('An admin already exists')
         u=User(username=username,password_hash=PH.hash(password),role='admin',status='active',mfa_encrypted=encrypted)
-        s.add(u); s.flush(); s.add(Quota(user_id=u.id))
+        s.add(u); s.flush(); s.add(Quota(user_id=u.id)); s.add(MockWallet(owner_id=u.id))
     print('Enroll this TOTP secret in an authenticator (private terminal only):', secret)
     print('Do not record or share this secret; clear terminal scrollback.')
 

@@ -10,4 +10,4 @@ def serialize_usage(event):
             'resource_id':event.resource_id,'resource_type':event.resource_type,
             'event_type':event.event_type,'occurred_at':datetime.fromtimestamp(event.occurred_at,timezone.utc).isoformat(),
             'state_before':event.state_before,'state_after':event.state_after,
-            'allocation':dict(event.allocation),'reconciliation':{'job_id':event.job_id}}
+            'allocation':dict(event.allocation),'reconciliation':{'job_id':event.job_id,'source_sequence':event.source_sequence,'legacy_order_unknown':event.source_sequence is None}}

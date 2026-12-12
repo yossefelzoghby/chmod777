@@ -1,70 +1,52 @@
-# chmod777 — Member 5 / independent mock control plane
+# chmod777 — Task 5 backend review candidate
 
-**Current status:** see [REVIEW_STATUS.md](REVIEW_STATUS.md) for final batch scope, evidence, offline recovery procedures and remaining integration gates. Older descriptions below document the initial foundation and are superseded where the status file records newer results.
+Branch `feature/backend`; PR target `development`. Mock compute only. No Docker daemon, socket, or privileged runtime fallback. Production startup deliberately fails closed. Never merge your own PR.
 
-**Review candidate, not production-ready or integrated.** The private repository is not available in the execution environment. Compare with `feature/backend` before copying. Do not overwrite other members' files. Production startup is deliberately blocked even when providers are injected; real adapter contracts must be reviewed first.
+## Setup and verification
 
-## Implemented and locally tested
-- Secure password/session foundation, admin TOTP and sensitive-action reauthentication, CSRF, origin checks, static RBAC, rate limits, session revocation, heartbeat and non-billed sum-of-session duration.
-- Admin user listing/search, details with allocated resources, create normal account, activation/deactivation, force logout, quota editing, soft deletion with preview and confirmation, successful admin audit trail and basic security events.
-- Owner-scoped VM lifecycle, Dockerfile CRUD, mock image pull/build and search, container lifecycle, job status/cancel, notifications, allocated quota metrics, mock remote ticket issuance/revocation, mock network/metrics/log responses and synthetic billing read/authorization adapter. No actual engine operations or billing charges.
-- SQLAlchemy inventory uses one typed resources table instead of separate VM/container/image tables. Pending and failed resources conservatively retain allocation until deletion. PostgreSQL user locks and a global advisory capacity lock serialize allocations by design; live concurrency remains untested. Host capacity is a synthetic configured-in-code ceiling, not measured host capacity.
-- Worker rechecks owner status, quotas and mock billing permission. Mock runtime state, job result and usage event commit together. Real external side effects require durable leases, recovery and reconciliation before production.
-- Password reset token hash, expiration and replay protection tested via a test-only delivery sink. Development has no real reset delivery, ; offline MFA recovery and private operator reset are supplied in the final batch.
+Python 3.11 recommended, PostgreSQL 18 local synthetic database, existing `chmod777_app`, `chmod777_worker`, `chmod777_migration` and administrative `postgres` roles. Install pinned `backend/requirements-test.txt`; protect the environment variables in `backend/.env.example` (it is not loaded automatically). Do not commit real credentials, runtime databases, recovery keys, or authenticator material. Stop any API/worker before verification.
 
-## Install and test
-Run from candidate root (the parent of `backend/`), Python 3.11+.
-
-```bash
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install -r backend/requirements-test.txt
-python -m pytest -q backend/tests
+```powershell
+.\.venv\Scripts\python.exe -m backend.tests.review_postgres
 ```
 
-On Windows PowerShell, activate with `.\.venv\Scripts\Activate.ps1`.
+Confirm `YES`, then supply four existing passwords privately. The runner first runs pytest, creates and removes a uniquely named scratch database for PostgreSQL upgrade/downgrade/reapply, verifies existing dev migration revision and an idle queue, backs up synthetic `chmod777_dev` before migration, upgrades it in place to `0004_completion`, applies `database/review-dev-grants.sql`, checks actual denied credential queries as worker, and runs smoke, concurrency, crash recovery, restore, review-feature and completion tests. It does **not** downgrade or delete the development database, commit, push, or merge. On success it replaces `final-local-evidence.md`; on failure it stops. Synthetic users/history remain. Long image names make a downgrade of populated dev data unsafe, so downgrade is explicitly blocked rather than truncating names. The new migration is online-only (data backfill). Use the scratch drill for destructive rollback checks. Prior evidence is historical, not verification of the new migration.
 
-## PostgreSQL development run (Ubuntu)
-Use a local/private PostgreSQL instance; no Docker daemon required. Create a dedicated database and a migration owner and a restricted runtime role. Do not use the postgres superuser as the runtime role. Configure pg_hba.conf and local/private access; no LAN exposure. Set protected environment variables in the shell; `.env.example` is a template, not automatically loaded.
+For an isolated test without PostgreSQL:
 
-```bash
-export DATABASE_URL='postgresql+psycopg://MIGRATION_USER:REPLACE@127.0.0.1:5432/chmod777'
-alembic -c backend/alembic.ini upgrade head
-export APP_MODE=development
-export APP_ORIGIN=https://localhost:8443
-export MFA_ENCRYPTION_KEY="$(python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())')"
-# Persist the encryption key securely before creating admins; never rotate it casually.
-python -m backend.bootstrap_admin
-# Switch to the separately granted app role before starting the web API.
-export DATABASE_URL='postgresql+psycopg://APP_USER:REPLACE@127.0.0.1:5432/chmod777'
-uvicorn backend.main:app_factory --factory --host 127.0.0.1 --port 8000
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q backend/tests
 ```
 
-Grant runtime SELECT/INSERT/UPDATE as required on the documented application tables, and SELECT/INSERT only on audit_logs; do not grant DDL or audit UPDATE/DELETE. Configure trusted HTTPS reverse proxy on the exact APP_ORIGIN before browser or curl testing. Do not disable Secure cookies. For local development use a trusted local TLS certificate, not insecure browser flags. No reverse proxy config is supplied because networking belongs to another member. Keep the key and credentials in protected runtime settings.
+All 39 original scenarios are retained (the cancellation allocation expectation is corrected to count confirmed existing storage only). The expanded suite adds regression cases. See `review-author-evidence.md`. PostgreSQL verification for the new revision must be run on the developer machine before reporting it as passed.
 
-## API examples
-Use a trusted HTTPS proxy. `-c` / `-b` use a local protected cookie jar; delete it after testing. Example credentials are synthetic only.
+## Mock API usage
 
-```bash
-BASE=https://localhost:8443/api/v1
-ORIGIN=https://localhost:8443
-curl -H "Origin: $ORIGIN" -H 'Content-Type: application/json' -d '{"username":"alice_test","password":"Synthetic-only-123!"}' "$BASE/auth/register"
-curl -c cookies.txt -H "Origin: $ORIGIN" -H 'Content-Type: application/json' -d '{"username":"alice_test","password":"Synthetic-only-123!"}' "$BASE/auth/login"
-curl -b cookies.txt "$BASE/auth/me"
-CSRF=$(awk '$6=="__Host-chmod777_csrf" {print $7}' cookies.txt)
-curl -b cookies.txt -H "Origin: $ORIGIN" -H "X-CSRF-Token: $CSRF" -X POST "$BASE/auth/logout"
-rm -f cookies.txt
-```
+Development app: set `DATABASE_URL` to a restricted app-role URL, `APP_MODE=development`, `APP_ORIGIN=https://localhost:8443`, and a stable Fernet `MFA_ENCRYPTION_KEY` in a private terminal. Run `python -m uvicorn backend.main:app_factory --factory --host 127.0.0.1 --port 8000`. Use a reviewed local TLS reverse proxy before browser access; Secure cookies, strict Origin and CSRF are intentional. Worker: same configuration except separate restricted worker-role URL; `python -m backend.jobs.worker`. Never run this as the PostgreSQL superuser or expose its DB publicly. Do not disable TLS/authentication for convenience. Offline bootstrap/recovery/reset tools in `backend/admin` require authorized operator procedures, private secret handling and explicit identity verification. `python -m backend.admin.prune_rate_limits` deletes only buckets older than 24 hours using an authorized maintenance connection.
 
-Admin login also requires `otp`. Admin state changes require a fresh non-replayed OTP, password, reason, and CSRF header. For soft delete use POST `/admin/users/{id}/soft-delete` with `confirm:true` after deactivation; or use DELETE `/admin/users/{id}` with the same body. No secret or password hash is returned. See `contracts/openapi.yaml` for the mock endpoints, and `test-evidence.txt` for actual results.
+Use `/api/v1/auth/register`, `/auth/login`, and cookie + `X-CSRF-Token` for mutations. For asynchronous creates/actions supply `Idempotency-Key` (8–100 safe characters). Read `GET /jobs/{id}` to confirm success; `202` means queued, not provisioned. OpenAPI in `contracts/openapi.yaml`, input schemas and API response examples in `contracts/review-api.md`. JSON import is `POST /vms/import` with `Content-Type: application/json`; submit file contents as the body, e.g. `curl --data-binary @vm.json` with authenticated cookie, approved Origin, CSRF and idempotency headers. The same schema and validation pipeline is used for form and import; request cap 256 KiB.
 
-## Run the mock worker
-With the same protected environment variables and migrated PostgreSQL development database, in a separate terminal run `python -m backend.jobs.worker`. The API process never executes a host command. `POST /api/v1/vms` with a valid `Idempotency-Key` header returns 202 and a job ID. The worker must be running for completion. The PostgreSQL development launch itself has not been verified in this environment. All mock results are synthetic; no VM/container is actually launched.
+## Review changes
 
-## Outstanding requirements and integration gates
-- **Live PostgreSQL:** install dependencies and validate PostgreSQL migrations, separate app/worker/migration role grants, concurrent reservations, backup/restore, and rollback/recovery. SQLite tests do not demonstrate PostgreSQL concurrency.
-- **Provider integration:** no real Libvirt/QEMU, rootless Podman, provisioning, networking, WSS/SSH/VNC gateway or host metrics adapter. Remote ticket creation is mock only; no ticket consumption, live disconnect or actual session enforcement. No Docker daemon dependency in this backend. Obtain instructor approval for Podman.
-- **Billing:** Member 4 owns all ledger, wallet/pricing, fixed-precision charges, estimates, credit adjustments, duplicate-event consumption, cursor updates, and arrears behavior. The mock adapter returns synthetic authorization/read data; real billing contract and atomic reservation are not implemented. Usage events are durable but no billing consumer is supplied.
-- **Security/lifecycle:** real password-reset delivery, admin invitation/reset and MFA recovery, persistent role/permission tables, complete failure audit actor/target context, admin cleanup job/retention policy, scoped resource administration, rate-limit pruning/proxy client IP, real ticket redemption, request-body limits, quota on image storage, full guest-auth validation, and production hardening remain open. Never expose this candidate to the LAN or disable secure cookies to make a demo work.
-- **Contracts:** candidate route names and payloads, catalog and registry policies, resource/job/event schemas, timestamps, and error codes must be agreed with the team; OpenAPI is generated from code. JSON VM import currently accepts a JSON body, not multipart file upload. Metrics/logs are synthetic empty samples. Some endpoints remain absent (billing estimate/adjustments, admin cleanup, admin pricing, catalog admin toggles, live console, etc.).
-- **Integration and final PR:** compare against existing private repo; verify frontend/API compatibility and all provider paths. Production is blocked on purpose. Do not merge your own PR. The task's full definition of done is not met yet.
+- Provisional 13-configuration catalog with persistent enable/disable, required resource minimums, boot/TPM metadata and method allowlist. Actual OS images, version selection and template IDs await Member 2 agreement.
+- SSH/VNC/both enforcement, test/mock consume and heartbeat endpoints scoped to the issuing authenticated session, hashed single-use tickets, expiry, start/activity/end, disconnect reason and duration. No actual WSS/guest connection.
+- Validated VM hostname, username, guest public SSH key or provider-provisioned account; no plaintext guest passwords. Stopped VM resource resize and disk expansion use mock confirmation; no shrink. Use `POST /vms/{id}/configure` with an idempotency key for queued typed worker reconfiguration. Legacy PATCH/expand are synchronous mock compatibility routes only. Both emit a confirmed usage event.
+- Authorized local image inventory vs mock DockerHub search, Dockerfile/Containerfile, command argv, non-secret environment variables, port mapping requests, managed volumes, isolated tenant network selection, restart policy, image share/unshare and mock monitoring/scan status. No arbitrary mounts, host network, privileged field or socket; no actual build/registry execution. The mock scanner returns `unknown`, not a claim of security. Secret injection and real rootless sandbox policies await Member 4.
+- Persistent disk/volume/network/runtime identity, image access and reservations. Image pulls/builds reserve synthetic 2 GiB before work; volume sizes count toward disk allocation. Confirmed failed or canceled unprovisioned VM/container/image creations release reservations; existing or uncertain runtime remains reserved. Resize reserves the maximum of old/new resources until worker completion; cancellation/failure restores the prior allocation. Real actual image size, host capacity, and storage retention must be reconciled with providers.
+- Credential column isolation for worker, audit 404 for authenticated denied/nonexistent lookups without revealing existence, rate bucket pruning, injectable verified-destination reset delivery adapter (test-only sink by default). Actual verified reset delivery and durable distributed gateway principal remain integration gates.
+- Mock wallet/pricing and credit-adjustment contracts with audited MFA, idempotency, spending summary from explicitly posted synthetic debit fixtures (no automatic charge computation), estimates, notifications, usage history, event ACK/retry. These `mock_*` tables are synthetic fixtures, not a second billing engine. Member 4 owns final wallets, ledger, pricing, usage/cursors, actual metering, atomic reservations and real insufficient-balance stop/arrears policies. Replace fixture adapter and coordinate final migrations before production.
+- Admin catalog, billing, infrastructure, cleanup status; all privileged mutations explicitly authorized. Provider contracts and state transitions in `contracts/review-api.md` and integration notes. See `REVIEW_STATUS.md` for the remaining independent/real integration gaps.
+
+### Rate limiting policy and test clock
+
+Login uses a durable fixed UTC-minute window of 10 attempts per client IP, including failed logins; the 11th attempt in that window returns 429. The next minute starts a new bucket. This is not a rolling 60-second limit: traffic can burst across a minute boundary. A stricter rolling policy and trusted reverse-proxy client identity are production hardening considerations. Tests freeze the clock for the threshold and separately exercise minute rollover; the runtime policy and retention are unchanged.
+
+### Mock runtime read permission
+
+The review development grants allow `chmod777_app` to SELECT `mock_runtime_state` for stopped VM resize/expansion confirmation only. It must not have INSERT, UPDATE, DELETE or TRUNCATE access to this table. The isolated worker is the runtime writer. The PostgreSQL verifier checks this restriction as well as the existing worker credential-column denials. This is a synthetic development arrangement; real VM configuration must use the queued typed-worker route with authenticated transport and the mock table grant does not authorize any host or hypervisor access.
+
+## Completion revision
+
+`0004_completion` adds typed job payload, optional per-resource source sequence and a mock debit fixture table. The PostgreSQL verifier applies limited grants, creates a NOLOGIN billing consumer group (no credentials or memberships are issued), and tests read-only event/ACK privileges. It also verifies queued resize, cancellation release, container configuration and administrative billing using the limited roles. A randomly generated synthetic admin is disabled after its drill. Existing evidence from revision 0003 remains historical until the new run succeeds. No automatic charge engine is included.
+
+See `REQUIREMENTS_TRACEABILITY.md` for requirement-by-requirement evidence and outstanding acceptance gates.

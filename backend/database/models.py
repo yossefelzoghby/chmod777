@@ -81,7 +81,7 @@ class Resource(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
     owner_id: Mapped[str] = mapped_column(ForeignKey('users.id'), nullable=False)
     kind: Mapped[str] = mapped_column(String(16), nullable=False)
-    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
     state: Mapped[str] = mapped_column(String(16), default='creating', nullable=False)
     config: Mapped[dict] = mapped_column(JSON, nullable=False)
     engine_ref: Mapped[str | None] = mapped_column(String(100))
@@ -97,6 +97,7 @@ class Job(Base):
     state: Mapped[str] = mapped_column(String(16), default='pending')
     idempotency_key: Mapped[str] = mapped_column(String(100))
     fingerprint: Mapped[str] = mapped_column(String(64))
+    operation_payload: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     system_action: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[int] = mapped_column(BigInteger, default=now)
     finished_at: Mapped[int | None] = mapped_column(BigInteger)
@@ -111,6 +112,7 @@ class JobEvent(Base):
 
 class UsageEvent(Base):
     __tablename__ = 'usage_events'
+    __table_args__ = (UniqueConstraint('resource_id','source_sequence',name='uq_usage_resource_sequence'),)
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
     owner_id: Mapped[str] = mapped_column(ForeignKey('users.id'), index=True)
     resource_id: Mapped[str] = mapped_column(ForeignKey('resources.id'))
@@ -121,6 +123,7 @@ class UsageEvent(Base):
     allocation: Mapped[dict] = mapped_column(JSON)
     occurred_at: Mapped[int] = mapped_column(BigInteger, default=now)
     job_id: Mapped[str] = mapped_column(ForeignKey('jobs.id'), unique=True)
+    source_sequence: Mapped[int | None] = mapped_column(BigInteger,nullable=True)
 
 class Notification(Base):
     __tablename__ = 'notifications'
@@ -141,6 +144,7 @@ class PasswordReset(Base):
 
 class RemoteSession(Base):
     __tablename__ = 'remote_sessions'
+    __table_args__ = (CheckConstraint("method IN ('ssh','vnc','terminal')",name='ck_remote_method'),CheckConstraint('started_at IS NULL OR (consumed_at IS NOT NULL AND last_activity IS NOT NULL AND last_activity >= started_at)',name='ck_remote_activity'),CheckConstraint('ended_at IS NULL OR started_at IS NULL OR ended_at >= started_at',name='ck_remote_end'),CheckConstraint('duration_seconds IS NULL OR duration_seconds >= 0',name='ck_remote_duration'),Index('ix_remote_owner_live','owner_id','revoked_at','expires_at'))
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
     owner_id: Mapped[str] = mapped_column(ForeignKey('users.id'), index=True)
     resource_id: Mapped[str] = mapped_column(ForeignKey('resources.id'))
@@ -149,6 +153,13 @@ class RemoteSession(Base):
     ticket_hash: Mapped[str] = mapped_column(String(64), unique=True)
     expires_at: Mapped[int] = mapped_column(BigInteger)
     revoked_at: Mapped[int | None] = mapped_column(BigInteger)
+
+    consumed_at: Mapped[int | None] = mapped_column(BigInteger)
+    started_at: Mapped[int | None] = mapped_column(BigInteger)
+    last_activity: Mapped[int | None] = mapped_column(BigInteger)
+    ended_at: Mapped[int | None] = mapped_column(BigInteger)
+    disconnect_reason: Mapped[str | None] = mapped_column(String(64))
+    duration_seconds: Mapped[int | None] = mapped_column(BigInteger)
 
 class MockRuntime(Base):
     __tablename__ = 'mock_runtime_state'
@@ -161,4 +172,89 @@ class SecurityEvent(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
     request_id: Mapped[str] = mapped_column(String(36), index=True)
     code: Mapped[str] = mapped_column(String(64))
+    actor_id: Mapped[str | None] = mapped_column(ForeignKey('users.id'),index=True)
     timestamp: Mapped[int] = mapped_column(BigInteger, default=now)
+
+class OSTemplate(Base):
+    __tablename__ = 'os_templates'
+    id: Mapped[str] = mapped_column(String(100), primary_key=True)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    metadata_json: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+
+class ImageAccess(Base):
+    __tablename__ = 'image_access'
+    image_id: Mapped[str] = mapped_column(ForeignKey('resources.id'),primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey('users.id'),primary_key=True)
+
+class TenantNetwork(Base):
+    __tablename__ = 'tenant_networks'
+    id: Mapped[str] = mapped_column(String(36),primary_key=True,default=uid)
+    owner_id: Mapped[str] = mapped_column(ForeignKey('users.id'),index=True)
+    name: Mapped[str] = mapped_column(String(100))
+    enabled: Mapped[bool] = mapped_column(Boolean,default=True)
+
+class VMDisk(Base):
+    __tablename__ = 'vm_disks'
+    __table_args__ = (CheckConstraint('size_gib > 0'),)
+    resource_id: Mapped[str] = mapped_column(ForeignKey('resources.id'),primary_key=True)
+    size_gib: Mapped[int] = mapped_column(Integer)
+
+class ContainerVolume(Base):
+    __tablename__ = 'container_volumes'
+    __table_args__ = (CheckConstraint('size_gib > 0'),UniqueConstraint('resource_id','name'))
+    id: Mapped[str] = mapped_column(String(36),primary_key=True,default=uid)
+    resource_id: Mapped[str] = mapped_column(ForeignKey('resources.id'),index=True)
+    name: Mapped[str] = mapped_column(String(100))
+    target: Mapped[str] = mapped_column(String(255))
+    size_gib: Mapped[int] = mapped_column(Integer)
+
+class TenantRuntimeIdentity(Base):
+    __tablename__ = 'tenant_runtime_identities'
+    owner_id: Mapped[str] = mapped_column(ForeignKey('users.id'),primary_key=True)
+    runtime_ref: Mapped[str] = mapped_column(String(100),unique=True)
+
+class Reservation(Base):
+    __tablename__ = 'resource_reservations'
+    resource_id: Mapped[str] = mapped_column(ForeignKey('resources.id'),primary_key=True)
+    allocation: Mapped[dict] = mapped_column(JSON)
+    released_at: Mapped[int | None] = mapped_column(BigInteger)
+
+class MockWallet(Base):
+    __tablename__ = 'mock_wallets'
+    __table_args__ = (CheckConstraint('balance_milli >= 0'),)
+    owner_id: Mapped[str] = mapped_column(ForeignKey('users.id'),primary_key=True)
+    balance_milli: Mapped[int] = mapped_column(BigInteger,default=100000)
+
+class MockCredit(Base):
+    __tablename__ = 'mock_credits'
+    __table_args__ = (CheckConstraint('amount_milli > 0'),UniqueConstraint('actor_id','idempotency_key'))
+    id: Mapped[str] = mapped_column(String(36),primary_key=True,default=uid)
+    owner_id: Mapped[str] = mapped_column(ForeignKey('users.id'),index=True)
+    actor_id: Mapped[str] = mapped_column(ForeignKey('users.id'))
+    amount_milli: Mapped[int] = mapped_column(BigInteger)
+    reason: Mapped[str] = mapped_column(String(500))
+    created_at: Mapped[int] = mapped_column(BigInteger,default=now)
+    request_id: Mapped[str] = mapped_column(String(36),unique=True)
+    idempotency_key: Mapped[str] = mapped_column(String(100))
+
+class MockPricing(Base):
+    __tablename__ = 'mock_pricing'
+    __table_args__ = (CheckConstraint('rate_milli >= 0'),)
+    id: Mapped[str] = mapped_column(String(32),primary_key=True)
+    rate_milli: Mapped[int] = mapped_column(BigInteger)
+
+class BillingDelivery(Base):
+    """Durable consumer acknowledgement, not a financial ledger."""
+    __tablename__ = 'billing_delivery'
+    event_id: Mapped[str] = mapped_column(ForeignKey('usage_events.id'),primary_key=True)
+    delivered_at: Mapped[int] = mapped_column(BigInteger,default=now)
+
+
+class MockDebit(Base):
+    """Externally supplied synthetic posted charge; not a metering engine."""
+    __tablename__ = 'mock_debits'
+    __table_args__ = (CheckConstraint('amount_milli > 0',name='ck_mock_debit_positive'),)
+    id: Mapped[str] = mapped_column(String(36),primary_key=True,default=uid)
+    owner_id: Mapped[str] = mapped_column(ForeignKey('users.id'),index=True)
+    amount_milli: Mapped[int] = mapped_column(BigInteger)
+    created_at: Mapped[int] = mapped_column(BigInteger,default=now)

@@ -1,13 +1,11 @@
-# Local verification result
+# Review verification
 
-UTC: 2026-12-11T20:37:04.304398+00:00
+UTC: 2026-12-12T07:04:10.815795+00:00
 
-- pip check: passed
-- pytest suite: passed
-- PostgreSQL role/revision preflight: passed
-- PostgreSQL smoke: passed
-- PostgreSQL concurrency: passed
-- PostgreSQL mock recovery: passed
-- PostgreSQL backup/restore: passed
+- pytest review suite: passed
+- PostgreSQL migration drill and new development revision: passed
+- PostgreSQL credential-column denial: passed
+- PostgreSQL smoke, concurrency, recovery, backup/restore: passed
+- PostgreSQL review feature and completion checks (typed resize, cancellation, container, admin billing): passed
 
-Mock providers only. Real QEMU/Podman, real billing, real gateway, and deployment remain unverified. No credentials or private payloads recorded.
+Synthetic/mock providers only. Real deployment, Member 2 template IDs/metadata and Member 4 billing engine remain subject to integration review.

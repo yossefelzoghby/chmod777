@@ -8,9 +8,28 @@
 | Admin create/activate/deactivate/force logout/soft delete/quotas | Denied | user.manage + password + fresh TOTP + reason |
 | Platform inventory metadata | Denied | resource.manage_all |
 | Admin audit/security events | Denied | security.read |
-| Billing adjustment | Not implemented | Reserved billing.adjust permission; not implemented |
+| Billing adjustment | Denied | billing.adjust + fresh password/TOTP + audit; synthetic fixtures only |
 | Other user's console | Denied | Denied |
 
 No client-provided owner or role is trusted. Admin targets and self-management are protected. Production is disabled. Authentication session and CSRF are required for authenticated mutations. Cross-tenant object lookup returns 404. Provider execution is mock-only.
 
 Final batch: admin reset requires `user.manage`, password, fresh TOTP, explicit confirmation, active ordinary-user target and available verified delivery (test sink only; development returns 503). Mock cleanup requires `resource.manage_all`, password, fresh TOTP, confirmation and a soft-deleted ordinary-user target; never erases files/history. Offline admin recovery and verified-user reset are private operator tools, not HTTP endpoints.
+
+## Review additions
+
+| Operation | User | Admin | Worker/private consumer |
+|---|---|---|---|
+| OS catalog read | authenticated | authenticated | read metadata only |
+| OS enable/disable | denied | resource.manage_all + fresh password/TOTP + audit | denied |
+| VM resize/import/remote | owned + configured method; issue/consume bound to auth session | same ownership unless explicit audited capability | typed state recheck; no credential columns |
+| Image list/search/detail/scan | own or granted | same scope | check authorized image dependency |
+| Share/unshare image | owner only | same | read share relation |
+| Network & volumes | own isolated network/managed volume | same | typed provider only |
+| Billing user view/estimate | own | own | mock authorization only |
+| Admin billing/credits/pricing | denied | billing.adjust; fresh MFA + audit on changes | private consumer ACK only after ledger commit (not API role) |
+| Host capacity/cleanup status | denied | resource.manage_all | typed provider only |
+| Rate pruning | denied | offline migration/operator only | denied |
+
+Worker grant patch explicitly revokes table-wide SELECT on users, grants id/status SELECT and last_login UPDATE only for row lock; deny password_hash and mfa_encrypted. Verify actual denied queries on PostgreSQL, not merely ORM behavior. Audit and usage events remain append-only for runtime roles.
+
+Completion: queued VM configuration uses an owned stopped VM, validated payload, CSRF and idempotency key; worker rechecks reservation, account and permissions. App has INSERT (not UPDATE/DELETE) on usage events for confirmed synchronous mock resize, and SELECT only on mock debit fixtures. Worker has narrow VM config/disk/reservation permissions and cannot read password or MFA fields. `chmod777_billing_consumer` is a NOLOGIN group with SELECT on usage events and SELECT/INSERT on acknowledgements, no credentials, no event mutation and no public route.

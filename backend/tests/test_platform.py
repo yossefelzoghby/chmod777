@@ -88,7 +88,7 @@ def test_deactivate_revokes_remote_cancels_queued_and_stops(setup,monkeypatch):
         assert s.get(RemoteSession,ticket['id']).revoked_at is not None
         assert s.get(Job,pending['id']).state=='cancelled'
         assert s.get(Resource,rid).state=='stopped'
-    assert data(c.get(f'/api/v1/admin/users/{uid}'))['allocated']['disk_gib']==40
+    assert data(c.get(f'/api/v1/admin/users/{uid}'))['allocated']['disk_gib']==20  # cancelled unprovisioned VM releases reservation
 
 def test_billing_denial_and_worker_recheck(setup):
     app,c,_=setup;uid=data(register(c),201)['id'];login(c)
@@ -117,11 +117,31 @@ def test_job_cancel_and_notifications(setup):
     data(write(c,'/notifications/'+note['id']+'/acknowledge'))
     assert data(c.get('/api/v1/notifications'))[0]['acknowledged']
 
-def test_rate_limit_and_security_events(setup):
+def test_rate_limit_and_security_events(setup,monkeypatch):
     app,c,_=setup
+    # Fixed-window policy: exercise all eleven attempts in the same minute.
+    # Wall-clock execution speed must not determine whether this test passes.
+    t=int(time.time())//60*60+10
+    monkeypatch.setattr('backend.main.now',lambda:t)
     for _ in range(10): assert login(c,'unknown').status_code==401
     assert login(c,'unknown').status_code==429
     with app.state.sessions() as s: assert s.scalar(select(func.count()).select_from(SecurityEvent))==11
+
+
+def test_rate_limit_fixed_window_boundary(setup,monkeypatch):
+    from backend.database.models import RateBucket
+    app,c,_=setup
+    t=int(time.time())//60*60+59
+    monkeypatch.setattr('backend.main.now',lambda:t)
+    # Populate the bucket through the real endpoint, not by changing its threshold.
+    for _ in range(10): assert login(c,'unknown').status_code==401
+    assert login(c,'unknown').status_code==429
+    t+=1
+    assert login(c,'unknown').status_code==401
+    with app.state.sessions() as s:
+        buckets=s.scalars(select(RateBucket).order_by(RateBucket.window)).all()
+        assert [(b.window,b.attempts) for b in buckets]==[(t//60-1,11),(t//60,1)]
+        assert s.scalar(select(func.count()).select_from(SecurityEvent))==12
 
 def test_provider_failure_is_not_success(setup,monkeypatch):
     app,c,_=setup;register(c);login(c);j=data(create(c),202)

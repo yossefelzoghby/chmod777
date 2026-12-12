@@ -1,0 +1,95 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "maxLength": 100,
+      "minLength": 1,
+      "pattern": "^[a-zA-Z0-9_.-]+$",
+      "title": "Name",
+      "type": "string"
+    },
+    "os": {
+      "maxLength": 100,
+      "minLength": 1,
+      "pattern": "^[a-z0-9.-]+$",
+      "title": "Os",
+      "type": "string"
+    },
+    "vcpu": {
+      "maximum": 32,
+      "minimum": 1,
+      "title": "Vcpu",
+      "type": "integer"
+    },
+    "ram_mib": {
+      "maximum": 65536,
+      "minimum": 256,
+      "title": "Ram Mib",
+      "type": "integer"
+    },
+    "disk_gib": {
+      "maximum": 1000,
+      "minimum": 1,
+      "title": "Disk Gib",
+      "type": "integer"
+    },
+    "hostname": {
+      "maxLength": 63,
+      "minLength": 1,
+      "pattern": "^[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?$",
+      "title": "Hostname",
+      "type": "string"
+    },
+    "access_method": {
+      "default": "ssh",
+      "enum": [
+        "ssh",
+        "vnc",
+        "both"
+      ],
+      "title": "Access Method",
+      "type": "string"
+    },
+    "username": {
+      "default": "clouduser",
+      "maxLength": 32,
+      "minLength": 1,
+      "pattern": "^[a-z_][a-z0-9_-]*$",
+      "title": "Username",
+      "type": "string"
+    },
+    "guest_auth_method": {
+      "default": "provisioned_account",
+      "enum": [
+        "provisioned_account",
+        "ssh_key"
+      ],
+      "title": "Guest Auth Method",
+      "type": "string"
+    },
+    "ssh_public_key": {
+      "anyOf": [
+        {
+          "maxLength": 4096,
+          "pattern": "^ssh-(ed25519|rsa) [A-Za-z0-9+/=]+(?: [^\\r\\n]*)?$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Ssh Public Key"
+    }
+  },
+  "required": [
+    "name",
+    "os",
+    "vcpu",
+    "ram_mib",
+    "disk_gib",
+    "hostname"
+  ],
+  "title": "VMCreate",
+  "type": "object"
+}

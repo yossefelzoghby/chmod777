@@ -12,7 +12,7 @@ from sqlalchemy import create_engine, select, update, func, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
-from backend.database.models import Base, User, AuthSession, Quota, AuditLog, RateBucket, Resource, RemoteSession, PasswordReset, SecurityEvent, now
+from backend.database.models import Base, User, AuthSession, Quota, AuditLog, RateBucket, Resource, RemoteSession, PasswordReset, SecurityEvent, MockWallet, Notification, now
 from backend.services.providers import mock_providers
 from backend.services.control import deactivate_work, revoke_remote, usage, QUOTA_FIELDS, enqueue, pending, fingerprint
 from backend.schemas.resources import ProfilePatch, QuotaPatch, ResetRequest, ResetConfirm
@@ -83,7 +83,7 @@ def fail(status, code):
     raise HTTPException(status, detail=code)
 
 
-def create_app(settings: Settings, providers=None):
+def create_app(settings: Settings, providers=None, reset_delivery=None):
     from cryptography.fernet import Fernet
     Fernet(settings.mfa_key.encode())
     if settings.mode not in {'development', 'test'}:
@@ -107,7 +107,8 @@ def create_app(settings: Settings, providers=None):
     app.state.sessions = factory
     app.state.providers = providers or mock_providers()
     # Test-only delivery sink; development requires a real delivery adapter.
-    app.state.reset_delivery = {} if settings.mode == 'test' else None
+    from backend.services.reset_delivery import MockResetDelivery
+    app.state.reset_delivery = reset_delivery if reset_delivery is not None else (MockResetDelivery() if settings.mode == 'test' else None)
     app.add_middleware(CORSMiddleware, allow_origins=[settings.origin], allow_credentials=True, allow_methods=['GET','POST','PATCH','DELETE'], allow_headers=['Content-Type','X-CSRF-Token','Idempotency-Key'])
 
     @app.middleware('http')
@@ -118,14 +119,17 @@ def create_app(settings: Settings, providers=None):
         else:
             response = await call_next(request)
         failed_admin = getattr(request.state, 'admin_attempt', None) if response.status_code >= 400 else None
-        if response.status_code in {401,403,429} or failed_admin:
+        if response.status_code in {401,403,429} or failed_admin or (response.status_code==404 and getattr(request.state,'authenticated',False)):
             with factory.begin() as audit_db:
-                audit_db.add(SecurityEvent(request_id=request.state.request_id,code=f'http_{response.status_code}'))
+                audit_db.add(SecurityEvent(request_id=request.state.request_id,code=f'http_{response.status_code}',actor_id=getattr(request.state,'actor_id',None)))
                 # Persist known-target failed admin actions after the request transaction rolls back.
                 if failed_admin:
                     actor, target, action, reason = failed_admin
                     if audit_db.get(User, actor) and audit_db.get(User, target):
                         audit_db.add(AuditLog(actor_id=actor,target_id=target,action=action,reason=reason,request_id=request.state.request_id,result='failed'))
+        if getattr(request.state,'billing_denial',False) and getattr(request.state,'authenticated',False):
+            with factory.begin() as billing_db:
+                billing_db.add(Notification(owner_id=request.state.actor_id,code='insufficient_balance'))
         response.headers['X-Request-ID'] = request.state.request_id
         response.headers['Cache-Control'] = 'no-store'
         response.headers['X-Content-Type-Options'] = 'nosniff'
@@ -135,6 +139,7 @@ def create_app(settings: Settings, providers=None):
 
     @app.exception_handler(HTTPException)
     async def http_error(request, exc):
+        if exc.detail=='insufficient_balance': request.state.billing_denial=True
         return JSONResponse(status_code=exc.status_code, content={'error': {'code': exc.detail if isinstance(exc.detail,str) else 'request_failed', 'message': 'Request rejected'}, 'request_id': request.state.request_id})
 
     @app.exception_handler(RequestValidationError)
@@ -201,10 +206,13 @@ def create_app(settings: Settings, providers=None):
         t = now()
         if not u or u.status != 'active' or not sess or sess.ended_at is not None or t - sess.last_activity >= settings.idle_seconds or t - sess.started_at >= settings.absolute_seconds:
             fail(401,'not_authenticated')
+        request.state.actor_id=u.id
         if request.method not in {'GET','HEAD','OPTIONS'}:
             csrf = request.headers.get('X-CSRF-Token','')
             if not csrf or not hmac.compare_digest(digest(csrf), sess.csrf_hash):
                 fail(403,'csrf_failed')
+        request.state.authenticated=True
+        request.state.actor_id=u.id
         sess.last_activity = t
         return u, sess
 
@@ -226,7 +234,7 @@ def create_app(settings: Settings, providers=None):
         s.add(u)
         try:
             s.flush()
-            s.add(Quota(user_id=u.id))
+            s.add(Quota(user_id=u.id));s.add(MockWallet(owner_id=u.id))
             s.flush()
         except IntegrityError:
             fail(409,'registration_unavailable')
@@ -245,7 +253,8 @@ def create_app(settings: Settings, providers=None):
         if old:
             prior_session=s.scalar(select(AuthSession.id).where(AuthSession.token_hash==digest(old),AuthSession.user_id==u.id))
             if prior_session:
-                s.execute(update(RemoteSession).where(RemoteSession.auth_session_id==prior_session,RemoteSession.revoked_at.is_(None)).values(revoked_at=now()))
+                from backend.services.remote import close_matching
+                close_matching(s,'session_rotated',auth_session_id=prior_session)
             s.execute(update(AuthSession).where(AuthSession.token_hash == digest(old),AuthSession.user_id == u.id,AuthSession.ended_at.is_(None)).values(ended_at=now()))
         token, csrf = secrets.token_urlsafe(32),secrets.token_urlsafe(32)
         s.add(AuthSession(user_id=u.id,token_hash=digest(token),csrf_hash=digest(csrf)))
@@ -262,7 +271,8 @@ def create_app(settings: Settings, providers=None):
     @app.post('/api/v1/auth/logout')
     def logout(request: Request,response: Response,identity=Depends(current),s: Session=Depends(db)):
         identity[1].ended_at=now()
-        s.execute(update(RemoteSession).where(RemoteSession.auth_session_id==identity[1].id,RemoteSession.revoked_at.is_(None)).values(revoked_at=now()))
+        from backend.services.remote import close_matching
+        close_matching(s,'logout',auth_session_id=identity[1].id)
         s.commit()
         clear_cookies(response)
         return out(request,{'logged_out': True})
@@ -293,7 +303,7 @@ def create_app(settings: Settings, providers=None):
         u=s.get(User,user_id)
         if not u: fail(404,'not_found')
         q=s.get(Quota,user_id)
-        return out(request,{**public_user(u),'allocated':usage(s,u.id),'quota': {k:getattr(q,k) for k in QUOTA_FIELDS} if q else None,'dashboard_session_seconds':session_seconds(s,u.id),'dashboard_duration_definition':'sum_of_sessions_not_active_work','dashboard_duration_billed':False})
+        return out(request,{**public_user(u),'allocated':usage(s,u.id),'quota': {k:getattr(q,k) for k in QUOTA_FIELDS} if q else None,'dashboard_session_seconds':session_seconds(s,u.id),'dashboard_duration_definition':'sum_of_sessions_not_active_work','dashboard_duration_billed':False,'wallet':app.state.providers.billing.view(s,u.id,'wallet') if 'billing.adjust' in PERMISSIONS.get(identity[0].role,set()) else None})
 
     @app.get('/api/v1/admin/users/{user_id}/resources')
     def user_resources(user_id:UUID,request:Request,offset:int=Query(0,ge=0),limit:int=Query(25,ge=1,le=100),identity=Depends(permission('user.read')),s:Session=Depends(db)):
@@ -362,10 +372,18 @@ def create_app(settings: Settings, providers=None):
         u=s.scalar(select(User).where(User.username==body.username.lower()).with_for_update())
         # Real email delivery is not configured; test-only synthetic token sink.
         if u and u.status=='active' and u.role=='user' and app.state.reset_delivery is not None:
+            try: destination=app.state.reset_delivery.resolve_verified_destination(u.id,u.username)
+            except Exception: destination=None
+            if not destination: return out(request,{'accepted':True})
             token=secrets.token_urlsafe(32)
             s.execute(update(PasswordReset).where(PasswordReset.user_id==u.id,PasswordReset.used_at.is_(None)).values(used_at=now()))
             s.add(PasswordReset(user_id=u.id,token_hash=digest(token),expires_at=now()+900));s.commit()
-            app.state.reset_delivery[u.username]=token
+            try: app.state.reset_delivery.deliver(u.id,destination,token,900)
+            except Exception:
+                # Delivery failure must not disclose account existence or leave a usable token.
+                with factory.begin() as failed:
+                    failed.execute(update(PasswordReset).where(PasswordReset.token_hash==digest(token)).values(used_at=now()))
+                    failed.add(SecurityEvent(request_id=request.state.request_id,code='reset_delivery_failed',actor_id=u.id))
         return out(request,{'accepted':True})
 
     @app.post('/api/v1/auth/password-reset/confirm')
@@ -390,21 +408,29 @@ def create_app(settings: Settings, providers=None):
         if target.role!='user' or target.status!='active': fail(409,'active_user_required')
         # A real verified delivery channel must be agreed before deployment.
         if app.state.reset_delivery is None: fail(503,'reset_delivery_unavailable')
+        try: destination=app.state.reset_delivery.resolve_verified_destination(target.id,target.username)
+        except Exception: destination=None
+        if not destination: fail(503,'reset_delivery_unavailable')
         token=secrets.token_urlsafe(32)
         invalidate_resets(s,target.id)
         s.add(PasswordReset(user_id=target.id,token_hash=digest(token),expires_at=now()+900))
         revoke(s,target.id)
-        s.add(AuditLog(actor_id=actor.id,target_id=target.id,action='reset_password',reason=body.reason,request_id=request.state.request_id,result='succeeded'))
         s.commit()
-        app.state.reset_delivery[target.username]=token
+        try: app.state.reset_delivery.deliver(target.id,destination,token,900)
+        except Exception:
+            with factory.begin() as failed:
+                failed.execute(update(PasswordReset).where(PasswordReset.token_hash==digest(token)).values(used_at=now()))
+            fail(503,'reset_delivery_unavailable')
+        s.add(AuditLog(actor_id=actor.id,target_id=target.id,action='reset_password',reason=body.reason,request_id=request.state.request_id,result='succeeded'))
         return out(request,{'accepted':True})
 
     @app.post('/api/v1/admin/users',status_code=201,dependencies=[Depends(sensitive_limit)])
     def create_user(body:AdminCreate,request:Request,identity=Depends(permission('user.manage')),s:Session=Depends(db)):
         actor=identity[0]
+        record_admin_attempt(request,actor,actor.id,'create_user',body.reason)
         if not verify_password(actor.password_hash,body.admin_password) or not verify_totp(actor,body.otp,settings.mfa_key,now()): fail(401,'invalid_credentials')
         u=User(username=body.username.lower(),password_hash=PH.hash(body.password),role='user',status='active');s.add(u)
-        try: s.flush();s.add(Quota(user_id=u.id));s.flush()
+        try: s.flush();s.add(Quota(user_id=u.id));s.add(MockWallet(owner_id=u.id));s.flush()
         except IntegrityError: fail(409,'registration_unavailable')
         s.add(AuditLog(actor_id=actor.id,target_id=u.id,action='create',reason=body.reason,request_id=request.state.request_id,result='succeeded'))
         return out(request,public_user(u))
@@ -437,6 +463,8 @@ def create_app(settings: Settings, providers=None):
         if not target: fail(404,'not_found')
         if target.role!='user' or target.status!='deleted': fail(409,'deleted_user_required')
         # Only synthetic compute/image cleanup. User-authored files and ledger/audit remain retained.
+        from backend.services.control import capacity_lock
+        capacity_lock(s)
         rows=list(s.scalars(select(Resource).where(Resource.owner_id==target.id,Resource.state!='deleted').order_by(Resource.id)))
         compute=[r for r in rows if r.kind in {'vm','container'}]
         if any(r.state not in {'stopped','failed'} and not pending(s,r.id) for r in compute): fail(409,'stop_resources_first')
@@ -458,7 +486,11 @@ def create_app(settings: Settings, providers=None):
         return out(request,{'user_id':user_id,'status':target.status,'allocated':usage(s,user_id),'preserves_files_and_history':True,'permanent_cleanup_available':False,'mock_cleanup_available':target.status=='deleted'})
 
     from backend.api.platform import register_platform
-    register_platform(app,db,current,permission,out,fail,utc)
+    def reauthorize(request,actor,body,action,target):
+        record_admin_attempt(request,actor,target,action,body.reason)
+        sensitive_limit(request)
+        if not verify_password(actor.password_hash,body.password) or not verify_totp(actor,body.otp,settings.mfa_key,now()): fail(401,'invalid_credentials')
+    register_platform(app,db,current,permission,out,fail,utc,reauthorize)
     app.add_middleware(BodyLimit)
     return app
 

@@ -76,6 +76,7 @@ ENUM_CHECKS = {
     ('resources', 'resources_state_check'): 'state',
     ('users', 'users_role_check'): 'role',
     ('users', 'users_status_check'): 'status',
+    ('remote_sessions','ck_remote_method'): 'method',
 }
 
 
@@ -153,7 +154,9 @@ def main():
     created = False
     with connect('postgres', admin_pw, 'postgres') as admin, connect(OWNER, owner_pw, SOURCE) as source:
         baseline = snapshot(source)
-        check(len(baseline[0]) == 15, 'Source has expected 15 tables')
+        from backend.database.models import Base
+        expected_tables=set(Base.metadata.tables)|{'alembic_version'}
+        check(set(baseline[0]) == expected_tables, 'Source has expected '+str(len(expected_tables))+' tables')
         with tempfile.TemporaryDirectory(prefix='chmod777_backup_') as tmp:
             dump = Path(tmp) / 'dev.dump'
             try:
@@ -180,8 +183,16 @@ def main():
                         has_table_privilege('chmod777_app','public.audit_logs','DELETE'),
                         has_table_privilege('chmod777_worker','public.users','DELETE'),
                         has_table_privilege('chmod777_app','public.users','SELECT'),
-                        has_table_privilege('chmod777_worker','public.jobs','SELECT')""").fetchone()
-                    check(privileges == (False, False, False, True, True), 'Restored table/schema ACL checks match expected restrictions')
+                        has_table_privilege('chmod777_worker','public.jobs','SELECT'),
+                        has_column_privilege('chmod777_worker','public.users','password_hash','SELECT'),
+                        has_column_privilege('chmod777_worker','public.users','mfa_encrypted','SELECT')""").fetchone()
+                    check(privileges == (False, False, False, True, True, False, False), 'Restored table/schema ACL checks match expected restrictions')
+                    mock_acl = """SELECT has_table_privilege('chmod777_app','public.mock_runtime_state','SELECT'),
+                        has_any_column_privilege('chmod777_app','public.mock_runtime_state','INSERT'),
+                        has_any_column_privilege('chmod777_app','public.mock_runtime_state','UPDATE'),
+                        has_table_privilege('chmod777_app','public.mock_runtime_state','DELETE'),
+                        has_table_privilege('chmod777_app','public.mock_runtime_state','TRUNCATE')"""
+                    check(restored.execute(mock_acl).fetchone() == source.execute(mock_acl).fetchone() == (True,False,False,False,False), 'Restored app mock runtime read-only privilege matches')
                     db_acl_query = """SELECT has_database_privilege('chmod777_app',current_database(),'CONNECT'),
                         has_database_privilege('chmod777_worker',current_database(),'CONNECT'),
                         has_database_privilege('chmod777_app',current_database(),'CREATE'),

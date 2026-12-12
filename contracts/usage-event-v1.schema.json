@@ -3,18 +3,141 @@
   "title": "Proposed chmod777 usage event v1",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "event_id", "owner_id", "resource_id", "resource_type", "event_type", "occurred_at", "state_before", "state_after", "allocation", "reconciliation"],
+  "required": [
+    "schema_version",
+    "event_id",
+    "owner_id",
+    "resource_id",
+    "resource_type",
+    "event_type",
+    "occurred_at",
+    "state_before",
+    "state_after",
+    "allocation",
+    "reconciliation"
+  ],
   "properties": {
-    "schema_version": {"const": "1.0"},
-    "event_id": {"type": "string", "format": "uuid"},
-    "owner_id": {"type": "string", "format": "uuid"},
-    "resource_id": {"type": "string", "format": "uuid"},
-    "resource_type": {"enum": ["vm", "container"]},
-    "event_type": {"enum": ["create", "start", "shutdown", "force-stop", "stop", "restart", "pause", "resume", "delete"]},
-    "occurred_at": {"type": "string", "format": "date-time"},
-    "state_before": {"type": "string"},
-    "state_after": {"type": "string"},
-    "allocation": {"type": "object", "additionalProperties": false, "required": ["ram_mib", "disk_gib"], "properties": {"vcpu": {"type": "integer", "minimum": 1}, "cpu_limit": {"type": "number", "exclusiveMinimum": 0}, "ram_mib": {"type": "integer", "minimum": 1}, "disk_gib": {"type": "integer", "minimum": 1}}},
-    "reconciliation": {"type": "object", "additionalProperties": false, "required": ["job_id"], "properties": {"job_id": {"type": "string", "format": "uuid"}}}
-  }
+    "schema_version": {
+      "const": "1.0"
+    },
+    "event_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "owner_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "resource_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "resource_type": {
+      "enum": [
+        "vm",
+        "container",
+        "image"
+      ]
+    },
+    "event_type": {
+      "enum": [
+        "create",
+        "start",
+        "shutdown",
+        "force-stop",
+        "stop",
+        "restart",
+        "pause",
+        "resume",
+        "delete",
+        "pull",
+        "build",
+        "configure"
+      ]
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "state_before": {
+      "type": "string"
+    },
+    "state_after": {
+      "type": "string"
+    },
+    "allocation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "disk_gib"
+      ],
+      "properties": {
+        "vcpu": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "cpu_limit": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "ram_mib": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "disk_gib": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "reconciliation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "job_id",
+        "source_sequence",
+        "legacy_order_unknown"
+      ],
+      "properties": {
+        "job_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "source_sequence": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "legacy_order_unknown": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "resource_type": {
+            "enum": [
+              "vm",
+              "container"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "allocation": {
+            "required": [
+              "ram_mib",
+              "disk_gib"
+            ]
+          }
+        }
+      }
+    }
+  ]
 }

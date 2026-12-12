@@ -4,16 +4,39 @@ No shell, host address or host path is accepted from clients.
 from typing import Protocol
 from dataclasses import dataclass
 from sqlalchemy.orm import Session
-from backend.database.models import Resource, MockRuntime
+from backend.database.models import Resource, MockRuntime, MockWallet, MockCredit, MockPricing, MockDebit, UsageEvent, User
+from sqlalchemy import select, func
+from backend.services.catalog import CATALOG
 
 @dataclass(frozen=True)
 class Result:
     state: str
     engine_ref: str | None
 
+@dataclass(frozen=True)
+class OperationContext:
+    job_id: str
+    owner_id: str
+    resource_id: str
+    operation: str
+    system_action: bool
+    idempotency_key: str
+
 class VirtualizationProvider(Protocol):
+    def execute(self, s: Session, context: OperationContext, resource: Resource, payload: dict | None) -> Result: ...
+    def confirms_absent(self,s: Session,resource: Resource) -> bool: ...
     def apply(self, s: Session, resource: Resource, operation: str) -> Result: ...
-class PodmanProvider(VirtualizationProvider, Protocol): ...
+    def configure(self,s: Session,resource: Resource,config: dict) -> Result: ...
+    def metrics(self,resource: Resource) -> dict: ...
+class PodmanProvider(VirtualizationProvider, Protocol):
+    def registry_search(self, query: str) -> dict: ...
+    def registry_tags(self, reference: str) -> dict: ...
+    def logs(self, resource: Resource) -> dict: ...
+    def scan(self, resource: Resource) -> dict: ...
+    def image_size_gib(self, config: dict) -> int: ...
+    def metrics(self, resource: Resource) -> dict: ...
+class HostCapacityProvider(Protocol):
+    def capacity(self) -> dict: ...
 class ProvisioningProvider(Protocol):
     def validate_template(self, template: str) -> bool: ...
 class NetworkProvider(Protocol):
@@ -23,10 +46,30 @@ class RemoteSessionProvider(Protocol):
 class BillingProvider(Protocol):
     def authorize(self, s: Session, owner: str, config: dict) -> bool: ...
     def view(self, s: Session, owner: str, view: str) -> dict: ...
+    def admin_transactions(self,s: Session,offset: int,limit: int) -> dict: ...
+    def estimate(self,s: Session,resource_type: str,hours: int) -> dict: ...
+    def credit(self,s: Session,owner: str,actor: str,amount: int,reason: str,request_id: str,idempotency_key: str) -> dict: ...
+    def pricing(self,s: Session,resource_type: str,rate: int) -> dict: ...
 
 TRANSITIONS = {'create':({'creating'},'stopped'), 'pull':({'creating'},'stopped'), 'build':({'creating'},'stopped'), 'start':({'stopped'},'running'), 'shutdown':({'running','paused'},'stopped'), 'force-stop':({'running','paused'},'stopped'), 'stop':({'running','paused'},'stopped'), 'restart':({'running'},'running'), 'pause':({'running'},'paused'), 'resume':({'paused'},'running'), 'delete':({'stopped','failed','creating'},'deleted')}
 
 class MockCompute:
+    def execute(self,s,context,resource,payload=None):
+        if (context.owner_id,context.resource_id)!=(resource.owner_id,resource.id):
+            raise ValueError('identity_mismatch')
+        if context.operation=='configure':
+            if not isinstance(payload,dict): raise ValueError('invalid_payload')
+            return self.configure(s,resource,payload)
+        if payload is not None: raise ValueError('unexpected_payload')
+        return self.apply(s,resource,context.operation)
+    def confirms_absent(self,s,resource):
+        return s.get(MockRuntime,resource.id) is None
+    def registry_search(self,query):
+        return {'mock':True,'results':[x for x in ('docker.io/library/alpine:3.21','docker.io/library/nginx:1.27') if query.lower() in x]}
+    def registry_tags(self,reference):
+        return {'mock':True,'tags':{'docker.io/library/alpine':['3.21'],'docker.io/library/nginx':['1.27']}.get(reference,[])}
+    def logs(self,resource):
+        return {'mock':True,'lines':[]}
     def apply(self,s,resource,operation):
         states, target=TRANSITIONS[operation]
         runtime=s.get(MockRuntime,resource.id)
@@ -39,17 +82,69 @@ class MockCompute:
         s.flush()
         return Result(runtime.state,runtime.engine_ref)
 
+    def configure(self,s,resource,config):
+        runtime=s.get(MockRuntime,resource.id)
+        if resource.state!='stopped' or not runtime or runtime.state!='stopped': raise ValueError('invalid_runtime_state')
+        return Result(runtime.state,runtime.engine_ref)
+    def metrics(self,resource):
+        running=resource.state=='running'
+        return {'mock':True,'state':resource.state,'cpu_percent':12.5 if running else 0,'ram_used_mib':resource.config.get('ram_mib',0)//3 if running else 0,'disk_allocated_gib':resource.config.get('disk_gib',0),'network_rx_bytes':1024 if running else 0,'network_tx_bytes':512 if running else 0}
+    def scan(self,resource): return {'mock':True,'status':'not_scanned','findings':[],'verdict':'unknown'}
+    def image_size_gib(self,config): return 2
+class MockHostCapacity:
+    def capacity(self): return {'vms':32,'containers':64,'vcpu':64,'ram_mib':131072,'disk_gib':2000,'remote_sessions':128}
 class MockProvisioning:
-    def validate_template(self,template): return template in {'ubuntu-24.04','debian-12'}
+    def validate_template(self,template): return template in CATALOG
 class MockNetwork:
     def describe(self,s,resource): return {'mock':True,'isolated':True,'addresses':[]}
 class MockRemote:
-    def authorize(self,resource,method): return resource.state=='running' and method in ({'ssh','vnc'} if resource.kind=='vm' else {'terminal'})
+    def authorize(self,resource,method): return resource.state=='running' and method in (({'ssh','vnc'} if resource.config.get('access_method')=='both' else {resource.config.get('access_method','ssh')}) if resource.kind=='vm' else {'terminal'})
 class MockBilling:
-    """Synthetic contract stub only, no rates, wallet mutations or charge logic."""
+    """Synthetic wallet/pricing fixtures only; no metering or charge engine."""
     def __init__(self, denied=()): self.denied=set(denied)
-    def authorize(self,s,owner,config): return owner not in self.denied
-    def view(self,s,owner,view): return {'mock':True,'available':owner not in self.denied,'view':view,'records':[]}
+    def authorize(self,s,owner,config):
+        wallet=s.get(MockWallet,owner)
+        return owner not in self.denied and (wallet is None or wallet.balance_milli>0)
+    def wallet(self,s,owner):
+        row=s.get(MockWallet,owner)
+        return {'mock':True,'balance_milli':row.balance_milli if row else 100000,'initial_credit_milli':100000,'unit':'mCT'}
+    def rate(self,s,kind):
+        row=s.get(MockPricing,kind)
+        return row.rate_milli if row else {'vm':1000,'container':500,'image':100}[kind]
+    def view(self,s,owner,view):
+        if view=='wallet': return self.wallet(s,owner)
+        if view=='pricing': return {'mock':True,'unit':'mCT/hour','plans':[{'resource_type':k,'rate_milli':self.rate(s,k)} for k in ('vm','container','image')]}
+        if view=='transactions':
+            credits=[{'id':x.id,'amount_milli':x.amount_milli,'kind':'credit','created_at':x.created_at} for x in s.scalars(select(MockCredit).where(MockCredit.owner_id==owner).order_by(MockCredit.created_at.desc()).limit(100))]
+            debits=[{'id':x.id,'amount_milli':-x.amount_milli,'kind':'debit','created_at':x.created_at} for x in s.scalars(select(MockDebit).where(MockDebit.owner_id==owner).order_by(MockDebit.created_at.desc()).limit(100))]
+            records=sorted(credits+debits,key=lambda x:(x['created_at'],x['id']),reverse=True)[:100]
+            return {'mock':True,'records':records,'initial_credit_milli':100000}
+        if view=='usage':
+            from backend.events.contract import serialize_usage
+            return {'mock':True,'records':[serialize_usage(x) for x in s.scalars(select(UsageEvent).where(UsageEvent.owner_id==owner).order_by(UsageEvent.occurred_at.desc()).limit(100))]}
+        spent=s.scalar(select(func.coalesce(func.sum(MockDebit.amount_milli),0)).where(MockDebit.owner_id==owner))
+        credits=s.scalar(select(func.coalesce(func.sum(MockCredit.amount_milli),0)).where(MockCredit.owner_id==owner))
+        from backend.services.control import usage
+        return {**self.wallet(s,owner),'spending_milli':spent,'additional_credits_milli':credits,'allocated':usage(s,owner),'metering_available':False,'spending_scope':'externally posted synthetic debit fixtures only; no charge computation'}
+    def admin_transactions(self,s,offset,limit):
+        from sqlalchemy import union_all, literal
+        combined=union_all(select(MockCredit.id,MockCredit.owner_id,MockCredit.amount_milli.label('amount_milli'),MockCredit.created_at,literal('credit').label('kind')),select(MockDebit.id,MockDebit.owner_id,(-MockDebit.amount_milli).label('amount_milli'),MockDebit.created_at,literal('debit').label('kind'))).subquery()
+        rows=s.execute(select(combined).order_by(combined.c.created_at.desc(),combined.c.id).offset(offset).limit(limit)).mappings()
+        return {'records':[dict(row) for row in rows],'offset':offset,'limit':limit}
+    def estimate(self,s,resource_type,hours): return {'mock':True,'estimated_milli':self.rate(s,resource_type)*hours,'unit':'mCT','hours':hours}
+    def credit(self,s,owner,actor,amount,reason,request_id,idempotency_key):
+        previous=s.scalar(select(MockCredit).where(MockCredit.actor_id==actor,MockCredit.idempotency_key==idempotency_key))
+        if previous:
+            if (previous.owner_id,previous.amount_milli,previous.reason)!=(owner,amount,reason): raise ValueError('idempotency_conflict')
+            return {**self.wallet(s,owner),'replayed':True}
+        row=s.get(MockWallet,owner)
+        if row is None: row=MockWallet(owner_id=owner,balance_milli=100000);s.add(row)
+        row.balance_milli+=amount
+        s.add(MockCredit(owner_id=owner,actor_id=actor,amount_milli=amount,reason=reason,request_id=request_id,idempotency_key=idempotency_key))
+        return {**self.wallet(s,owner),'replayed':False}
+    def pricing(self,s,resource_type,rate):
+        s.merge(MockPricing(id=resource_type,rate_milli=rate))
+        return {'mock':True,'resource_type':resource_type,'rate_milli':rate}
 
 @dataclass
 class Providers:
@@ -59,5 +154,6 @@ class Providers:
     remote: RemoteSessionProvider
     podman: PodmanProvider
     billing: BillingProvider
+    host: HostCapacityProvider
 
-def mock_providers(): return Providers(MockCompute(),MockProvisioning(),MockNetwork(),MockRemote(),MockCompute(),MockBilling())
+def mock_providers(): return Providers(MockCompute(),MockProvisioning(),MockNetwork(),MockRemote(),MockCompute(),MockBilling(),MockHostCapacity())
