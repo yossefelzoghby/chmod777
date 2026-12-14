@@ -78,10 +78,10 @@ development preparation path.
 |---|---|
 | Ubuntu Desktop | Passed (core provisioning) |
 | Debian | Passed (core provisioning) |
-| Fedora | Pending |
+| Fedora | Local Verified |
 | CentOS Stream | Passed (core provisioning) |
 | Rocky Linux | Passed (core provisioning) |
-| Linux Mint | Pending |
+| Linux Mint | Passed (core provisioning) |
 | Arch Linux | Pending |
 | FreeBSD | Pending |
 | Bedrock Linux | Pending |
@@ -114,6 +114,13 @@ deployment until the required approval process is completed.
 - Independent UEFI NVRAM files are used for Debian, CentOS
   and Rocky Linux instances.
 - SELinux enforcement was verified on CentOS and Rocky Linux.
+- Linux Mint checksum signatures were verified using a pinned
+  release signing key fingerprint.
+- Linux Mint uses private Firstboot seed files and systemd
+  startup dependencies for SSH and LightDM.
+- Linux Mint SSH public-key-only authentication and root login
+  attempt rejection were verified in local development tests.
+- Independent UEFI NVRAM files were verified for Linux Mint.
 - Production availability remains disabled until approval.
 
 Signature verification during image acquisition does not
@@ -139,6 +146,7 @@ Runtime artifacts are stored outside the Git repository:
         instances/
         quarantine/
         cloud_init/
+        linux_firstboot/
         manifests/
 
 Development verification artifacts may be stored in separate
@@ -151,6 +159,7 @@ test directories:
         debian_testing/
         centos_testing/
         rocky_testing/
+        mint_testing/
 
 Installation images, virtual disks, private keys, passwords
 and credential-containing seed files must not be committed.
@@ -168,14 +177,16 @@ Execute from the repository root:
 
 Current verified results:
 
-- Total tests: 131
-- Passed: 131
+- Total tests: 148
+- Passed: 148
 - Failed: 0
-- Latest execution time: 3.645 seconds
+- Skipped: 0
+- Latest recorded full-suite execution time: 3.538 seconds
 
 The automated test suite covers catalog validation, image
 verification, template management, disk isolation, Cloud-init,
-guest identity validation and desktop password hash handling.
+guest identity validation, desktop password hash handling,
+custom Linux Firstboot and real ISO generation.
 
 ## Ubuntu Desktop Verification
 
@@ -461,6 +472,7 @@ The following requirements remain outstanding:
 - Production network isolation.
 - Automatic credential generation and secure delivery.
 - Authenticated VNC access.
+- Automatic provisioning seed detachment before tenant access.
 - Ubuntu UEFI compatibility verification.
 - Debian VNC console verification.
 - CentOS VNC console verification.
@@ -483,18 +495,20 @@ See:
 - verification/debian.json
 - verification/centos-stream.json
 - verification/rocky-linux.json
+- verification/fedora.json
+- verification/linux-mint.json
 
 ## Current Status
 
 Required OS templates: 13
 
-Locally verified required templates: 4
+Locally verified required templates: 6
 
-Pending local verification: 9
+Pending local verification: 7
 
 Production-approved templates: 0
 
-Automated tests passed: 131
+Automated tests passed: 148
 
 Automated tests failed: 0
 
@@ -506,7 +520,11 @@ Documented CentOS verification checks: 44/44
 
 Documented Rocky Linux verification checks: 48/48
 
-Total documented verification checks: 170/170
+Fedora documented verification checks: 48/48
+
+Linux Mint documented verification checks: 70/70
+
+Total documented verification checks: 288/288
 
 Production deployment: Disabled
 
@@ -514,3 +532,163 @@ Local verification indicates that the documented core
 provisioning tests have passed. It does not indicate
 production readiness or completion of every OS-specific
 security requirement.
+
+
+## Fedora Workstation 44 Verification
+
+```text
+FEDORA WORKSTATION 44 VERIFICATION
+================================================
+
+Operating system: Fedora 44 Workstation
+Desktop environment: GNOME
+Provisioning: Cloud-init NoCloud
+Firmware: UEFI VERIFIED
+SELinux status: ENFORCING
+
+Master format: QCOW2
+Master capacity: 30 GiB
+Master storage consumption: 6.25 GiB
+Master permissions: 0400
+
+Independent instances tested: 2
+Documented verification checks: 48/48
+Automated regression tests: 131/131
+
+SSH authentication: PASS
+GNOME desktop sessions: PASS
+Cloud-init provisioning: PASS
+Independent machine identities: PASS
+Independent instance identities: PASS
+Independent SSH host keys: PASS
+Independent private file contents: PASS
+Graceful restart: PASS
+Identity persistence: PASS
+Data persistence: PASS
+SELinux enforcement after restart: PASS
+Final disk integrity: PASS
+Master checksum preservation: PASS
+Host-side credential cleanup: PASS
+
+PERFORMANCE
+------------------------------------------------
+
+Clone 1 restart readiness: 14.38 seconds
+Clone 2 restart readiness: 18.79 seconds
+Average restart readiness: 16.585 seconds
+
+Clone 1 RAM usage: 828 MiB
+Clone 2 RAM usage: 844 MiB
+Average RAM usage: 836 MiB
+
+Overlay storage: Approximately 98 MiB per instance
+
+LIMITATIONS
+------------------------------------------------
+
+Source checksum and signature evidence requires review.
+Integrated provisioning evidence requires confirmation.
+Cross-instance credential rejection requires confirmation.
+Cross-instance file absence requires confirmation.
+Independent UEFI NVRAM isolation requires confirmation.
+Final graceful shutdown was not confirmed.
+All final QCOW2 integrity checks passed.
+SELinux tenants use unconfined_t.
+Secure Boot and audio functionality remain unverified.
+Production integration and approval remain pending.
+
+Verification report: verification/fedora.json
+```
+
+## Linux Mint 22.3 Cinnamon Verification
+
+- Operating system: Linux Mint 22.3 (Zena)
+- Architecture: x86_64
+- Desktop environment: Cinnamon
+- Source: Official Linux Mint installation ISO
+- Source SHA-256 checksum: Verified
+- GPG checksum signature: Verified
+- Signing key fingerprint: Verified
+- CPU: 2 vCPU
+- RAM: 4096 MiB
+- Virtual disk: 30 GiB
+- Firmware: UEFI verified
+- Provisioning: Custom Linux Firstboot
+- Independent instances tested: 2
+- Documented verification checks: 70/70
+- Automated regression tests: 148/148
+
+### Verified Functionality
+
+- Integrated provisioning manager execution.
+- Secure master generalization.
+- Independent read-only offline generalization inspection.
+- Protected master template with permissions 0400.
+- Independent QCOW2 overlay disks.
+- Independent UEFI NVRAM files.
+- Independent VM and owner UUIDs.
+- Independent machine identities and hostnames.
+- Independent SSH host keys.
+- Independent tenant SSH key pairs.
+- Independent desktop passwords.
+- Successful custom Firstboot execution.
+- SSH public-key authentication.
+- VNC Cinnamon desktop authentication.
+- Non-root tenant accounts.
+- SSH password authentication rejection.
+- Root SSH login attempt rejection.
+- Cross-tenant SSH key rejection.
+- Cross-tenant filesystem isolation.
+- Provisioning seed detachment.
+- Graceful shutdown and restart without provisioning media.
+- Machine identity and SSH authentication persistence.
+- Desktop password persistence.
+- Tenant data persistence.
+- Firstboot execution skipped after restart.
+- Final QCOW2 integrity verification.
+- Master checksum preservation.
+- Host-side test credential and seed cleanup.
+
+### Linux Mint Storage Measurements
+
+| Measurement | Clone A | Clone B |
+|---|---|---|
+| Allocated RAM | 4096 MiB | 4096 MiB |
+| Virtual disk | 30 GiB | 30 GiB |
+| Final overlay storage | 55.8 MiB | 55.3 MiB |
+
+Average overlay storage: 55.55 MiB.
+
+Master storage consumption: Approximately 16.9 GiB.
+
+Controlled boot timing and guest RAM measurements were
+not collected.
+
+### Linux Mint Implementation Improvements
+
+- Secure SHA-512 crypt desktop password provisioning.
+- Real ISO generation with private file permissions.
+- Exclusive seed creation and overwrite prevention.
+- Systemd startup dependencies for SSH and LightDM.
+- SSH socket activation disabled and masked.
+- Secure temporary administrator removal.
+- Firstboot completion marker and restart protection.
+- Permanent real ISO generation regression test.
+
+### Linux Mint Limitations
+
+- Production Libvirt integration remains pending.
+- Production network isolation remains unverified.
+- Production tenant authorization remains unverified.
+- Secure production credential delivery remains pending.
+- Authenticated production VNC access remains pending.
+- Automatic seed detachment before tenant access remains pending.
+- Desktop automount temporarily exposed provisioning media.
+- Secure Boot and audio functionality remain unverified.
+- Full effective SSH configuration was not independently
+  re-evaluated through privileged inspection.
+- Host-side credential deletion does not guarantee forensic erasure.
+- Retired test disks must not be registered as production templates.
+- Production approval remains pending.
+
+See verification/linux-mint.json for detailed results.

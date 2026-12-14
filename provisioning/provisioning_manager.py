@@ -5,7 +5,8 @@ from pathlib import Path
 
 from provisioning.seed_manager import (
     create_provisioning_seed,
-    is_method_supported
+    is_method_supported,
+    supports_desktop_password
 )
 
 from provisioning.catalog_manager import (
@@ -195,12 +196,18 @@ def prepare_test_instance(
 
     if (
         password_hash is not None
-        and template["provisioning_method"] != "cloud_init"
+        and not supports_desktop_password(os_id)
     ):
         raise ValueError(
             "Desktop password provisioning is not supported "
             "for this provisioning method."
         )
+
+    if (
+        template["provisioning_method"] == "linux_firstboot"
+        and identity["username"] == "templateadmin"
+    ):
+        raise ValueError("Reserved template account username.")
 
     disk = None
     seed = None

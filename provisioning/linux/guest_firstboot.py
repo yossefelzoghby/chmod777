@@ -24,13 +24,31 @@ def run_command(*arguments):
     )
 
 
+def validate_desktop_password_hash(password_hash):
+    if password_hash is None:
+        return None
+
+    if not isinstance(password_hash, str):
+        raise ValueError("Invalid desktop password hash.")
+
+    pattern = r"\$6\$[./A-Za-z0-9]{1,16}\$[./A-Za-z0-9]{86}"
+
+    if not re.fullmatch(pattern, password_hash):
+        raise ValueError("Invalid desktop password hash.")
+
+    return password_hash
+
+
 def validate_config(config):
+    if not isinstance(config, dict):
+        raise ValueError("Invalid firstboot configuration.")
+
     if config.get("schema_version") != 1:
         raise ValueError("Unsupported configuration version.")
 
-    if config.get("os_id") not in {
-        "arch-linux", "linux-mint"
-    }:
+    os_id = config.get("os_id")
+
+    if os_id not in {"arch-linux", "linux-mint"}:
         raise ValueError("Unsupported operating system.")
 
     vm_id = config.get("vm_id")
@@ -58,7 +76,8 @@ def validate_config(config):
 
     if username in {
         "root", "admin", "administrator",
-        "daemon", "bin", "sys", "nobody"
+        "daemon", "bin", "sys", "nobody",
+        "templateadmin"
     }:
         raise ValueError("Reserved username.")
 
@@ -95,7 +114,22 @@ def validate_config(config):
     if result.returncode != 0:
         raise ValueError("Invalid SSH public key.")
 
-    return hostname.lower(), username, public_key
+    password_hash = validate_desktop_password_hash(
+        config.get("desktop_password_hash")
+    )
+
+    if password_hash is not None and os_id != "linux-mint":
+        raise ValueError(
+            "Desktop password provisioning is not supported "
+            "for this operating system."
+        )
+
+    return (
+        hostname.lower(),
+        username,
+        public_key,
+        password_hash
+    )
 
 
 def configure_hostname(hostname):
@@ -106,13 +140,21 @@ def configure_hostname(hostname):
     )
 
 
-def configure_user(username, public_key):
+def configure_user(
+    username,
+    public_key,
+    desktop_password_hash=None
+):
     try:
         pwd.getpwnam(username)
     except KeyError:
         pass
     else:
         raise ValueError("Guest account already exists.")
+
+    password_hash = validate_desktop_password_hash(
+        desktop_password_hash
+    )
 
     run_command(
         "useradd",
@@ -127,9 +169,14 @@ def configure_user(username, public_key):
     account = pwd.getpwnam(username)
 
     home = Path(account.pw_dir)
+    home.chmod(0o700)
+
     ssh_directory = home / ".ssh"
 
-    ssh_directory.mkdir(mode=0o700, exist_ok=False)
+    ssh_directory.mkdir(
+        mode=0o700,
+        exist_ok=False
+    )
 
     authorized_keys = ssh_directory / "authorized_keys"
 
@@ -150,6 +197,31 @@ def configure_user(username, public_key):
         account.pw_gid
     )
 
+    if password_hash is not None:
+        result = subprocess.run(
+            ["chpasswd", "-e"],
+            input=f"{username}:{password_hash}\n",
+            capture_output=True,
+            text=True,
+            timeout=30
+        )
+
+        if result.returncode != 0:
+            raise RuntimeError(
+                "Desktop password configuration failed."
+            )
+
+        status = run_command(
+            "passwd", "-S", username
+        ).stdout.split()
+
+        if len(status) < 2 or status[1] != "P":
+            raise RuntimeError(
+                "Desktop password activation failed."
+            )
+
+        print("Desktop password configured successfully.")
+
 
 def configure_ssh_security():
     directory = Path("/etc/ssh/sshd_config.d")
@@ -162,7 +234,8 @@ def configure_ssh_security():
         "PasswordAuthentication no\n"
         "KbdInteractiveAuthentication no\n"
         "PermitEmptyPasswords no\n"
-        "PubkeyAuthentication yes\n",
+        "PubkeyAuthentication yes\n"
+        "AuthenticationMethods publickey\n",
         encoding="utf-8"
     )
 
@@ -174,21 +247,32 @@ def configure_ssh_security():
 
     run_command("ssh-keygen", "-A")
 
+    Path("/run/sshd").mkdir(
+        mode=0o755,
+        exist_ok=True
+    )
+
     run_command("/usr/sbin/sshd", "-t")
 
-    effective = run_command("/usr/sbin/sshd", "-T").stdout
+    effective = run_command(
+        "/usr/sbin/sshd", "-T"
+    ).stdout
 
     required = [
         "permitrootlogin no",
         "passwordauthentication no",
         "kbdinteractiveauthentication no",
-        "pubkeyauthentication yes"
+        "permitemptypasswords no",
+        "pubkeyauthentication yes",
+        "authenticationmethods publickey"
     ]
 
     settings = effective.splitlines()
 
     if not all(item in settings for item in required):
-        raise RuntimeError("SSH security validation failed.")
+        raise RuntimeError(
+            "SSH security validation failed."
+        )
 
 
 def apply_firstboot():
@@ -201,18 +285,50 @@ def apply_firstboot():
     with CONFIG_PATH.open("r", encoding="utf-8") as file:
         config = json.load(file)
 
-    hostname, username, public_key = validate_config(config)
+    (
+        hostname,
+        username,
+        public_key,
+        password_hash
+    ) = validate_config(config)
+
+    os_release = {}
+
+    for line in Path("/etc/os-release").read_text().splitlines():
+        key, separator, value = line.partition("=")
+
+        if separator:
+            os_release[key] = value.strip('"')
+
+    expected_os = {
+        "linux-mint": "linuxmint",
+        "arch-linux": "arch"
+    }
+
+    if os_release.get("ID") != expected_os[config["os_id"]]:
+        raise RuntimeError(
+            "Provisioning configuration does not match guest OS."
+        )
 
     configure_ssh_security()
+
     configure_hostname(hostname)
-    configure_user(username, public_key)
 
-    STATE_DIR.mkdir(mode=0o700, exist_ok=True)
-
-    COMPLETED_FILE.write_text(
-        config["vm_id"],
-        encoding="utf-8"
+    configure_user(
+        username,
+        public_key,
+        desktop_password_hash=password_hash
     )
+
+    STATE_DIR.mkdir(
+        mode=0o700,
+        exist_ok=True
+    )
+
+    STATE_DIR.chmod(0o700)
+
+    with COMPLETED_FILE.open("x", encoding="utf-8") as file:
+        file.write(config["vm_id"])
 
     COMPLETED_FILE.chmod(0o600)
 

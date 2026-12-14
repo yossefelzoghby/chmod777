@@ -1,0 +1,172 @@
+{
+    "os_id": "fedora",
+    "name": "Fedora Workstation",
+    "version": "44 (Workstation Edition)",
+    "architecture": "x86_64",
+    "verification_date": "2026-12-14",
+    "source": {
+        "type": "workstation_installation_iso",
+        "filename": "Fedora-Workstation-Live-44-1.7.x86_64.iso",
+        "checksum_file": "Fedora-Workstation-44-1.7-x86_64-CHECKSUM",
+        "sha256_verified": null,
+        "independent_signature_verified": null,
+        "verification_evidence_review_pending": true
+    },
+    "environment": {
+        "host": "Ubuntu WSL2",
+        "hypervisor": "QEMU 8.2.2",
+        "acceleration": "KVM",
+        "network_mode": "qemu_user_networking",
+        "firmware": "uefi",
+        "uefi_verified": true,
+        "secure_boot_verified": false
+    },
+    "template": {
+        "filename": "fedora.qcow2",
+        "format": "qcow2",
+        "virtual_size_gib": 30,
+        "file_size_bytes": 6706495488,
+        "allocated_storage_gib": 6.25,
+        "sha256": "464f948f1c43ee85a78bc186e3aef106ae262391884d58cde8211857e99b95f7",
+        "permissions": "0400",
+        "backing_file": null,
+        "read_only": true
+    },
+    "resources": {
+        "vcpu": 2,
+        "ram_mib": 4096,
+        "disk_gib": 30
+    },
+    "provisioning": {
+        "method": "cloud_init",
+        "datasource": "NoCloud",
+        "independent_instances_tested": 2,
+        "ssh_key_authentication": true,
+        "desktop_required": true,
+        "desktop_environment": "GNOME",
+        "desktop_sessions_verified": true
+    },
+    "security": {
+        "selinux_enabled": true,
+        "selinux_status": "Enforcing",
+        "selinux_verified_on_both_instances": true,
+        "selinux_enforcement_after_restart": true,
+        "tenant_selinux_domain": "unconfined_t",
+        "non_root_tenant_accounts": true,
+        "independent_ssh_host_keys": true,
+        "independent_overlay_disks": true,
+        "host_side_credentials_removed": true
+    },
+    "verification": {
+        "fedora_workstation_version": "passed",
+        "master_disk_integrity": "passed",
+        "master_read_only_permissions": "passed",
+        "master_without_backing_file": "passed",
+        "independent_overlay_creation": "passed",
+        "clone_1_boot": "passed",
+        "clone_2_boot": "passed",
+        "clone_1_uefi": "passed",
+        "clone_2_uefi": "passed",
+        "clone_1_ssh": "passed",
+        "clone_2_ssh": "passed",
+        "clone_1_cloud_init": "passed",
+        "clone_2_cloud_init": "passed",
+        "non_root_guest_accounts": "passed",
+        "clone_1_gnome_session": "passed",
+        "clone_2_gnome_session": "passed",
+        "clone_1_selinux_enforcing": "passed",
+        "clone_2_selinux_enforcing": "passed",
+        "independent_machine_ids": "passed",
+        "independent_instance_ids": "passed",
+        "independent_hostnames": "passed",
+        "independent_ssh_host_keys": "passed",
+        "independent_private_file_contents": "passed",
+        "clone_1_graceful_restart": "passed",
+        "clone_2_graceful_restart": "passed",
+        "machine_identity_persistence": "passed",
+        "instance_identity_persistence": "passed",
+        "hostname_persistence": "passed",
+        "ssh_host_identity_persistence": "passed",
+        "guest_data_persistence": "passed",
+        "clone_1_new_boot_id": "passed",
+        "clone_2_new_boot_id": "passed",
+        "clone_1_selinux_restart_persistence": "passed",
+        "clone_2_selinux_restart_persistence": "passed",
+        "clone_1_desktop_service_after_restart": "passed",
+        "clone_2_desktop_service_after_restart": "passed",
+        "clone_1_ssh_service_after_restart": "passed",
+        "clone_2_ssh_service_after_restart": "passed",
+        "clone_1_final_disk_integrity": "passed",
+        "clone_2_final_disk_integrity": "passed",
+        "clone_1_disk_permissions": "passed",
+        "clone_2_disk_permissions": "passed",
+        "clone_1_trusted_backing_image": "passed",
+        "clone_2_trusted_backing_image": "passed",
+        "host_side_credential_cleanup": "passed",
+        "master_checksum_unchanged": "passed",
+        "master_permissions_unchanged": "passed",
+        "final_no_running_vms": "passed"
+    },
+    "performance": {
+        "clone_1": {
+            "restart_ssh_ready_seconds": 14.38,
+            "observed_ram_usage_mib": 828,
+            "final_overlay_storage_mib_approx": 98
+        },
+        "clone_2": {
+            "restart_ssh_ready_seconds": 18.79,
+            "observed_ram_usage_mib": 844,
+            "final_overlay_storage_mib_approx": 98
+        },
+        "averages": {
+            "restart_ssh_ready_seconds": 16.585,
+            "observed_ram_usage_mib": 836,
+            "overlay_storage_mib_approx": 98
+        },
+        "measurement_environment": "WSL2 QEMU/KVM",
+        "measurement_runs": 2
+    },
+    "automated_tests": {
+        "total": 131,
+        "passed": 131,
+        "failed": 0,
+        "execution_seconds": 3.845
+    },
+    "test_incidents": [
+        {
+            "description": "Final QMP shutdown could not be initiated because the expected socket was absent.",
+            "resolution": "Confirmed no running QEMU processes, QMP sockets or VM PID files. Both instance disks and the master passed subsequent integrity checks.",
+            "final_graceful_shutdown_confirmed": false,
+            "status": "disk_integrity_passed"
+        },
+        {
+            "description": "PipeWire configuration warnings occurred during VM restart.",
+            "resolution": "Both VMs restarted successfully and SSH connectivity was established.",
+            "audio_functionality_verified": false,
+            "status": "non_blocking_warning"
+        }
+    ],
+    "limitations": [
+        "Verified in a local WSL2 QEMU/KVM environment.",
+        "Source checksum and signature verification evidence requires review.",
+        "Integrated provisioning invocation requires confirmation from earlier execution evidence.",
+        "Independent UEFI NVRAM isolation requires additional confirmation.",
+        "Cross-instance SSH key rejection requires confirmation from earlier execution evidence.",
+        "Independent SSH password and root login rejection require verification.",
+        "Cross-instance file absence requires confirmation from earlier execution evidence.",
+        "Final graceful shutdown was not independently confirmed.",
+        "SELinux is enforcing, but tenant accounts use unconfined_t.",
+        "Additional SELinux tenant confinement remains unverified.",
+        "Secure Boot was not tested.",
+        "Additional offline guest generalization inspection remains pending.",
+        "Production Libvirt integration remains unverified.",
+        "Production tenant authorization remains unverified.",
+        "Production network isolation remains unverified.",
+        "Production credential delivery remains unverified.",
+        "Authenticated production VNC access remains unverified.",
+        "Host credential removal is not secure erasure of cached guest provisioning data.",
+        "Performance measurements are local observations and not production guarantees."
+    ],
+    "status": "development_template_verified",
+    "approved_for_deployment": false
+}

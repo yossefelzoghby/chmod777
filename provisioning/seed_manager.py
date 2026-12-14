@@ -1,7 +1,10 @@
 
 from provisioning.catalog_manager import get_template
 
-from provisioning.cloud_init.generator import create_seed_iso
+from provisioning.cloud_init.generator import (
+    create_seed_iso,
+    validate_desktop_password_hash
+)
 
 from provisioning.linux.seed import create_firstboot_seed
 
@@ -18,6 +21,20 @@ SUPPORTED_METHODS = {
 }
 
 
+def supports_desktop_password(os_id):
+    template = get_template(os_id)
+
+    method = template["provisioning_method"]
+
+    return (
+        method == "cloud_init"
+        or (
+            method == "linux_firstboot"
+            and os_id == "linux-mint"
+        )
+    )
+
+
 def create_provisioning_seed(
     vm_id,
     os_id,
@@ -27,12 +44,18 @@ def create_provisioning_seed(
     *,
     desktop_password_hash=None
 ):
-
     template = get_template(os_id)
 
     method = template["provisioning_method"]
 
-    if desktop_password_hash is not None and method != "cloud_init":
+    password_hash = validate_desktop_password_hash(
+        desktop_password_hash
+    )
+
+    if (
+        password_hash is not None
+        and not supports_desktop_password(os_id)
+    ):
         raise ValueError(
             "Desktop password provisioning is not supported "
             "for this provisioning method."
@@ -45,7 +68,7 @@ def create_provisioning_seed(
             hostname=hostname,
             username=username,
             ssh_public_key=ssh_public_key,
-            desktop_password_hash=desktop_password_hash
+            desktop_password_hash=password_hash
         )
 
     elif method == "linux_firstboot":
@@ -55,13 +78,15 @@ def create_provisioning_seed(
             os_id=os_id,
             hostname=hostname,
             username=username,
-            ssh_public_key=ssh_public_key
+            ssh_public_key=ssh_public_key,
+            desktop_password_hash=password_hash
         )
 
     elif method == "freebsd_firstboot":
 
         result = create_freebsd_seed(
             vm_id=vm_id,
+            os_id=os_id,
             hostname=hostname,
             username=username,
             ssh_public_key=ssh_public_key
@@ -71,6 +96,7 @@ def create_provisioning_seed(
 
         result = create_bedrock_seed(
             vm_id=vm_id,
+            os_id=os_id,
             hostname=hostname,
             username=username,
             ssh_public_key=ssh_public_key

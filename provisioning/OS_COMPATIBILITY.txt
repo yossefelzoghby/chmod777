@@ -1,4 +1,3 @@
-
 CHMOD777 - OPERATING SYSTEM COMPATIBILITY MATRIX
 ================================================
 
@@ -16,10 +15,10 @@ Operating System             Provisioning          Status
 ---------------------------------------------------------------
 Ubuntu 24.04.5 Desktop       Cloud-init            LOCAL VERIFIED
 Debian 13                    Cloud-init            LOCAL VERIFIED
-Fedora 44 Workstation        Cloud-init            PENDING
+Fedora 44 Workstation        Cloud-init            LOCAL VERIFIED
 CentOS Stream 10             Cloud-init            LOCAL VERIFIED
 Rocky Linux 9.9              Cloud-init            LOCAL VERIFIED
-Linux Mint 22.3              Linux Firstboot       PENDING
+Linux Mint 22.3              Linux Firstboot       LOCAL VERIFIED
 Arch Linux                   Linux Firstboot       PENDING
 FreeBSD 14                   FreeBSD Firstboot     PENDING
 Bedrock Linux 0.7            Bedrock Firstboot     PENDING
@@ -346,6 +345,159 @@ Production integration and approval remain pending.
 Verification report: verification/rocky-linux.json
 
 
+
+FEDORA WORKSTATION 44 VERIFICATION
+================================================
+
+Operating system: Fedora 44 Workstation
+Desktop environment: GNOME
+Provisioning: Cloud-init NoCloud
+Firmware: UEFI VERIFIED
+SELinux status: ENFORCING
+
+Master format: QCOW2
+Master capacity: 30 GiB
+Master storage consumption: 6.25 GiB
+Master permissions: 0400
+
+Independent instances tested: 2
+Documented verification checks: 48/48
+Automated regression tests: 131/131
+
+SSH authentication: PASS
+GNOME desktop sessions: PASS
+Cloud-init provisioning: PASS
+Independent machine identities: PASS
+Independent instance identities: PASS
+Independent SSH host keys: PASS
+Independent private file contents: PASS
+Graceful restart: PASS
+Identity persistence: PASS
+Data persistence: PASS
+SELinux enforcement after restart: PASS
+Final disk integrity: PASS
+Master checksum preservation: PASS
+Host-side credential cleanup: PASS
+
+PERFORMANCE
+------------------------------------------------
+
+Clone 1 restart readiness: 14.38 seconds
+Clone 2 restart readiness: 18.79 seconds
+Average restart readiness: 16.585 seconds
+
+Clone 1 RAM usage: 828 MiB
+Clone 2 RAM usage: 844 MiB
+Average RAM usage: 836 MiB
+
+Overlay storage: Approximately 98 MiB per instance
+
+LIMITATIONS
+------------------------------------------------
+
+Source checksum and signature evidence requires review.
+Integrated provisioning evidence requires confirmation.
+Cross-instance credential rejection requires confirmation.
+Cross-instance file absence requires confirmation.
+Independent UEFI NVRAM isolation requires confirmation.
+Final graceful shutdown was not confirmed.
+All final QCOW2 integrity checks passed.
+SELinux tenants use unconfined_t.
+Secure Boot and audio functionality remain unverified.
+Production integration and approval remain pending.
+
+Verification report: verification/fedora.json
+
+
+LINUX MINT 22.3 CINNAMON VERIFICATION
+================================================
+
+Operating system: Linux Mint 22.3 (Zena)
+Desktop environment: Cinnamon
+Source: Official Linux Mint installation ISO
+Source SHA-256 checksum: VERIFIED
+GPG checksum signature: VERIFIED
+Signing key fingerprint: VERIFIED
+
+Master format: QCOW2
+Master capacity: 30 GiB
+Master storage consumption: Approximately 16.9 GiB
+Master permissions: 0400
+
+CPU allocation: 2 vCPU
+RAM allocation: 4096 MiB
+Provisioning: Linux Firstboot
+Firmware: UEFI VERIFIED
+
+Independent instances tested: 2
+Documented verification checks: 70/70
+Automated regression tests: 148/148
+
+Integrated provisioning: PASS
+Secure master generalization: PASS
+Offline generalization inspection: PASS
+Temporary administrator removal: PASS
+Independent overlay disks: PASS
+Independent UEFI NVRAM files: PASS
+Independent machine identities: PASS
+Independent VM identities: PASS
+Independent owner identities: PASS
+Independent SSH host keys: PASS
+Independent SSH key pairs: PASS
+Independent desktop passwords: PASS
+Custom Firstboot execution: PASS
+SSH authentication: PASS
+VNC graphical authentication: PASS
+Non-root tenant accounts: PASS
+SSH password authentication rejection: PASS
+Root SSH attempt rejection: PASS
+Cross-instance SSH key rejection: PASS
+Filesystem isolation: PASS
+Provisioning seed detachment: PASS
+Graceful shutdown and restart: PASS
+Restart without provisioning seed: PASS
+Firstboot restart protection: PASS
+Machine identity persistence: PASS
+SSH authentication persistence: PASS
+Desktop password persistence: PASS
+Tenant data persistence: PASS
+Final graceful shutdown: PASS
+Final disk integrity: PASS
+Master checksum preservation: PASS
+Host-side credential cleanup: PASS
+Host-side provisioning seed cleanup: PASS
+
+STORAGE MEASUREMENTS
+------------------------------------------------
+
+Clone A final overlay storage: 55.8 MiB
+Clone B final overlay storage: 55.3 MiB
+Average overlay storage:       55.55 MiB
+
+Master storage: Approximately 16.9 GiB
+
+Controlled boot timing and guest RAM measurements
+were not collected.
+
+LIMITATIONS
+------------------------------------------------
+
+Production Libvirt integration remains pending.
+Production network isolation remains unverified.
+Production tenant authorization remains unverified.
+Secure credential delivery remains pending.
+Authenticated production VNC access remains pending.
+Automatic seed detachment before tenant access remains pending.
+Desktop automount temporarily exposed provisioning media.
+Secure Boot and audio functionality remain unverified.
+Full effective SSH policy requires privileged reinspection.
+Credential deletion does not guarantee forensic erasure.
+Retired test disks are not approved production templates.
+Production approval remains pending.
+
+Verification report: verification/linux-mint.json
+
+
 ADDITIONAL PROTOTYPE
 ================================================
 
@@ -391,6 +543,8 @@ OUTSTANDING PRODUCTION REQUIREMENTS
 - Production network isolation.
 - Secure credential generation and delivery.
 - Authenticated VNC access.
+- Automatic provisioning seed detachment before tenant access.
+- Privileged reinspection of effective Linux Mint SSH policy.
 - Trusted template registration and approval.
 - Production performance benchmarking.
 - Verification of remaining operating systems.
@@ -409,17 +563,19 @@ SUMMARY
 ================================================
 
 Required templates:             13
-Locally verified templates:      4
-Pending local verification:      9
+Locally verified templates:      6
+Pending local verification:      7
 Production-approved templates:   0
-Automated tests passed:         131
+Automated tests passed:         148
 Automated tests failed:           0
 
 Ubuntu documented checks:       37/37
 Debian documented checks:       41/41
 CentOS documented checks:       44/44
 Rocky documented checks:        48/48
-Total documented checks:       170/170
+Fedora documented checks:       48/48
+Linux Mint documented checks:   70/70
+Total documented checks:       288/288
 
 Local verification refers to the completed core provisioning
 tests. Outstanding OS-specific checks are documented above.

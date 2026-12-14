@@ -1,4 +1,3 @@
-
 import json
 import os
 import tempfile
@@ -36,14 +35,17 @@ def create_firstboot_seed(
     os_id,
     hostname,
     username,
-    ssh_public_key
+    ssh_public_key,
+    *,
+    desktop_password_hash=None
 ):
     config = generate_firstboot_config(
         vm_id,
         os_id,
         hostname,
         username,
-        ssh_public_key
+        ssh_public_key,
+        desktop_password_hash=desktop_password_hash
     )
 
     initialize_firstboot_storage()
@@ -62,12 +64,15 @@ def create_firstboot_seed(
         config_file = root / "firstboot.json"
         seed_file = root / "seed.iso"
 
-        config_file.write_text(
-            json.dumps(config, indent=2),
-            encoding="utf-8"
-        )
-
-        config_file.chmod(0o600)
+        with open(
+            config_file,
+            "x",
+            encoding="utf-8",
+            opener=lambda path, flags: os.open(
+                path, flags, 0o600
+            )
+        ) as file:
+            json.dump(config, file, indent=2)
 
         subprocess.run(
             [

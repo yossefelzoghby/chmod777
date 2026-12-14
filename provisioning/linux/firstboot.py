@@ -4,7 +4,8 @@ from provisioning.catalog_manager import get_template
 from provisioning.cloud_init.generator import (
     validate_hostname,
     validate_username,
-    validate_ssh_key
+    validate_ssh_key,
+    validate_desktop_password_hash
 )
 
 from provisioning.template_manager import validate_vm_id
@@ -21,7 +22,9 @@ def generate_firstboot_config(
     os_id,
     hostname,
     username,
-    ssh_public_key
+    ssh_public_key,
+    *,
+    desktop_password_hash=None
 ):
     validate_vm_id(vm_id)
 
@@ -37,7 +40,17 @@ def generate_firstboot_config(
     username = validate_username(username)
     public_key = validate_ssh_key(ssh_public_key)
 
-    return {
+    password_hash = validate_desktop_password_hash(
+        desktop_password_hash
+    )
+
+    if password_hash is not None and os_id != "linux-mint":
+        raise ValueError(
+            "Desktop password provisioning is not supported "
+            "for this operating system."
+        )
+
+    config = {
         "schema_version": 1,
         "vm_id": vm_id,
         "os_id": os_id,
@@ -57,3 +70,8 @@ def generate_firstboot_config(
         "status": "configuration_prepared",
         "approved_for_deployment": False
     }
+
+    if password_hash is not None:
+        config["desktop_password_hash"] = password_hash
+
+    return config

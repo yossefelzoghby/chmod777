@@ -1,6 +1,8 @@
+
 #!/usr/bin/env bash
 
 set -euo pipefail
+umask 077
 
 if [[ "$EUID" -ne 0 ]]; then
     echo "Root privileges required."
@@ -24,30 +26,127 @@ if [[ "${1:-}" != "--confirm-guest-template" ]]; then
     exit 1
 fi
 
-if [[ "$(systemd-detect-virt)" != "kvm" ]] &&
-   [[ "$(systemd-detect-virt)" != "qemu" ]]; then
+VIRT="$(systemd-detect-virt || true)"
+
+if [[ "$VIRT" != "kvm" && "$VIRT" != "qemu" ]]; then
     echo "This script must run inside a QEMU/KVM guest."
     exit 1
+fi
+
+if [[ -e /var/lib/chmod777/firstboot-completed ]]; then
+    echo "Refusing to generalize a provisioned instance."
+    exit 1
+fi
+
+systemctl is-enabled --quiet chmod777-firstboot.service
+
+if [[ "$ID" == "linuxmint" ]]; then
+
+    if [[ "$(hostname)" != "mint-master" ]]; then
+        echo "Unexpected master hostname."
+        exit 1
+    fi
+
+    echo "===== REMOVING TEMPORARY ADMINISTRATOR ====="
+
+    if id templateadmin >/dev/null 2>&1; then
+
+        ADMIN_UID="$(id -u templateadmin)"
+
+        passwd -l templateadmin
+
+        systemctl stop lightdm.service
+        systemctl stop ssh.socket
+        systemctl stop ssh.service
+
+        loginctl terminate-user templateadmin || true
+
+        for attempt in {1..15}; do
+            if ! pgrep -u "$ADMIN_UID" >/dev/null; then
+                break
+            fi
+            sleep 1
+        done
+
+        if pgrep -u "$ADMIN_UID" >/dev/null; then
+            echo "FAIL: Administrator processes remain."
+            exit 1
+        fi
+
+        userdel -r templateadmin
+
+        rm -f \
+            /var/lib/AccountsService/users/templateadmin \
+            /var/lib/AccountsService/icons/templateadmin
+
+    fi
+
+    if getent passwd templateadmin >/dev/null; then
+        echo "FAIL: Temporary administrator still exists."
+        exit 1
+    fi
+
+    test ! -e /home/templateadmin
+
+    echo "PASS: Temporary administrator removed"
+
+    echo "===== CHECKING REMAINING LOCAL ACCOUNTS ====="
+
+    if getent passwd | awk -F: \
+        '$3 >= 1000 && $3 < 65534 {found=1} END {exit !found}'; then
+
+        echo "FAIL: Unexpected local user accounts remain."
+        exit 1
+    fi
+
+    echo "PASS: No regular local user accounts remain"
+
+    echo "===== CLEANING TEMPORARY INSTALLATION FILES ====="
+
+    find /tmp -maxdepth 1 -type d \
+        -name 'chmod777-firstboot.*' \
+        -exec rm -rf -- {} +
+
 fi
 
 echo "===== CLEANING TEMPLATE IDENTITY ====="
 
 rm -f /etc/ssh/ssh_host_*
 rm -f /var/lib/chmod777/firstboot-completed
+rm -f /var/lib/systemd/random-seed
 
 truncate -s 0 /etc/machine-id
 
 rm -f /var/lib/dbus/machine-id
-
 ln -s /etc/machine-id /var/lib/dbus/machine-id
-
-rm -f /var/lib/systemd/random-seed
 
 echo "===== CLEANING TEMPORARY DATA ====="
 
 rm -f /root/.bash_history
 
+echo "===== FINAL SECURITY CHECKS ====="
+
+test ! -s /etc/machine-id
+test ! -e /var/lib/chmod777/firstboot-completed
+
+if compgen -G '/etc/ssh/ssh_host_*' >/dev/null; then
+    echo "FAIL: SSH host keys remain."
+    exit 1
+fi
+
+echo "PASS: Machine identity cleared"
+echo "PASS: SSH host keys removed"
+echo "PASS: Firstboot completion marker absent"
+
+sync
+
 echo "===== TEMPLATE GENERALIZATION COMPLETED ====="
 
-echo "Shut down the guest immediately."
+if [[ "$ID" == "linuxmint" ]]; then
+    echo "Shutting down generalized master."
+    systemctl poweroff
+else
+    echo "Shut down the guest immediately."
+fi
+
 echo "Do not reboot the master template."
