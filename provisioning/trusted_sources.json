@@ -1,0 +1,61 @@
+{
+    "schema_version": 1,
+    "sources": {
+        "freebsd": [
+            "download.freebsd.org"
+        ],
+        "arch-linux": [
+            "geo.mirror.pkgbuild.com",
+            "archlinux.org"
+        ],
+        "ubuntu": [
+            "releases.ubuntu.com",
+            "cdimage.ubuntu.com",
+            "cloud-images.ubuntu.com"
+        ],
+        "linux-mint": [
+            "linuxmint.com",
+            "www.linuxmint.com",
+            "packages.linuxmint.com"
+        ],
+        "fedora": [
+            "download.fedoraproject.org",
+            "dl.fedoraproject.org"
+        ],
+        "debian": [
+            "cdimage.debian.org",
+            "cloud.debian.org",
+            "deb.debian.org"
+        ],
+        "bedrock-linux": [
+            "bedrocklinux.org"
+        ],
+        "centos-stream": [
+            "mirror.stream.centos.org"
+        ],
+        "rocky-linux": [
+            "download.rockylinux.org",
+            "dl.rockylinux.org"
+        ],
+        "windows-10": [
+            "www.microsoft.com",
+            "software.download.prss.microsoft.com",
+            "download.microsoft.com"
+        ],
+        "windows-11": [
+            "www.microsoft.com",
+            "software.download.prss.microsoft.com",
+            "download.microsoft.com"
+        ],
+        "windows-server-2022-desktop": [
+            "www.microsoft.com",
+            "download.microsoft.com",
+            "software.download.prss.microsoft.com"
+        ],
+        "windows-server-2022-core": [
+            "www.microsoft.com",
+            "download.microsoft.com",
+            "software.download.prss.microsoft.com"
+        ]
+    }
+}

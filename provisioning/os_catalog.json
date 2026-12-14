@@ -1,0 +1,268 @@
+{
+    "schema_version": 1,
+    "architecture": "x86_64",
+    "templates": [
+        {
+            "os_id": "freebsd",
+            "name": "FreeBSD",
+            "family": "unix",
+            "version": "14",
+            "edition": "Standard",
+            "resources": {
+                "vcpu": 2,
+                "ram_mib": 2048,
+                "disk_gib": 20
+            },
+            "firmware": "bios",
+            "tpm": false,
+            "secure_boot": false,
+            "desktop": false,
+            "ssh": true,
+            "vnc": true,
+            "provisioning_method": "freebsd_firstboot",
+            "available": false
+        },
+        {
+            "os_id": "arch-linux",
+            "name": "Arch Linux",
+            "family": "linux",
+            "version": "rolling",
+            "edition": "Standard",
+            "resources": {
+                "vcpu": 2,
+                "ram_mib": 2048,
+                "disk_gib": 20
+            },
+            "firmware": "uefi",
+            "tpm": false,
+            "secure_boot": false,
+            "desktop": false,
+            "ssh": true,
+            "vnc": true,
+            "provisioning_method": "linux_firstboot",
+            "available": false
+        },
+        {
+            "os_id": "ubuntu",
+            "name": "Ubuntu",
+            "family": "linux",
+            "version": "24.04.5 LTS",
+            "edition": "Desktop",
+            "resources": {
+                "vcpu": 2,
+                "ram_mib": 4096,
+                "disk_gib": 30
+            },
+            "firmware": "uefi",
+            "tpm": false,
+            "secure_boot": false,
+            "desktop": true,
+            "ssh": true,
+            "vnc": true,
+            "provisioning_method": "cloud_init",
+            "available": false
+        },
+        {
+            "os_id": "linux-mint",
+            "name": "Linux Mint",
+            "family": "linux",
+            "version": "22.3",
+            "edition": "Cinnamon",
+            "resources": {
+                "vcpu": 2,
+                "ram_mib": 4096,
+                "disk_gib": 30
+            },
+            "firmware": "uefi",
+            "tpm": false,
+            "secure_boot": false,
+            "desktop": true,
+            "ssh": true,
+            "vnc": true,
+            "provisioning_method": "linux_firstboot",
+            "available": false
+        },
+        {
+            "os_id": "fedora",
+            "name": "Fedora",
+            "family": "linux",
+            "version": "44",
+            "edition": "Workstation",
+            "resources": {
+                "vcpu": 2,
+                "ram_mib": 4096,
+                "disk_gib": 30
+            },
+            "firmware": "uefi",
+            "tpm": false,
+            "secure_boot": false,
+            "desktop": true,
+            "ssh": true,
+            "vnc": true,
+            "provisioning_method": "cloud_init",
+            "available": false
+        },
+        {
+            "os_id": "debian",
+            "name": "Debian",
+            "family": "linux",
+            "version": "13",
+            "edition": "Standard",
+            "resources": {
+                "vcpu": 2,
+                "ram_mib": 2048,
+                "disk_gib": 20
+            },
+            "firmware": "uefi",
+            "tpm": false,
+            "secure_boot": false,
+            "desktop": false,
+            "ssh": true,
+            "vnc": true,
+            "provisioning_method": "cloud_init",
+            "available": false
+        },
+        {
+            "os_id": "bedrock-linux",
+            "name": "Bedrock Linux",
+            "family": "linux",
+            "version": "0.7",
+            "edition": "Standard",
+            "resources": {
+                "vcpu": 2,
+                "ram_mib": 4096,
+                "disk_gib": 30
+            },
+            "firmware": "uefi",
+            "tpm": false,
+            "secure_boot": false,
+            "desktop": false,
+            "ssh": true,
+            "vnc": true,
+            "provisioning_method": "bedrock_firstboot",
+            "available": false
+        },
+        {
+            "os_id": "centos-stream",
+            "name": "CentOS Stream",
+            "family": "linux",
+            "version": "10",
+            "edition": "Server",
+            "resources": {
+                "vcpu": 2,
+                "ram_mib": 2048,
+                "disk_gib": 25
+            },
+            "firmware": "uefi",
+            "tpm": false,
+            "secure_boot": false,
+            "desktop": false,
+            "ssh": true,
+            "vnc": true,
+            "provisioning_method": "cloud_init",
+            "available": false
+        },
+        {
+            "os_id": "rocky-linux",
+            "name": "Rocky Linux",
+            "family": "linux",
+            "version": "9.9",
+            "edition": "Server",
+            "resources": {
+                "vcpu": 2,
+                "ram_mib": 2048,
+                "disk_gib": 25
+            },
+            "firmware": "uefi",
+            "tpm": false,
+            "secure_boot": false,
+            "desktop": false,
+            "ssh": true,
+            "vnc": true,
+            "provisioning_method": "cloud_init",
+            "available": false
+        },
+        {
+            "os_id": "windows-10",
+            "name": "Windows 10",
+            "family": "windows",
+            "version": "22H2",
+            "edition": "Pro",
+            "resources": {
+                "vcpu": 4,
+                "ram_mib": 6144,
+                "disk_gib": 64
+            },
+            "firmware": "uefi",
+            "tpm": false,
+            "secure_boot": false,
+            "desktop": true,
+            "ssh": false,
+            "vnc": true,
+            "provisioning_method": "windows_sysprep",
+            "security_status": "legacy_restricted",
+            "available": false
+        },
+        {
+            "os_id": "windows-11",
+            "name": "Windows 11",
+            "family": "windows",
+            "version": "25H2",
+            "edition": "Pro",
+            "resources": {
+                "vcpu": 4,
+                "ram_mib": 8192,
+                "disk_gib": 80
+            },
+            "firmware": "uefi",
+            "tpm": true,
+            "tpm_version": "2.0",
+            "secure_boot": true,
+            "desktop": true,
+            "ssh": false,
+            "vnc": true,
+            "provisioning_method": "windows_sysprep",
+            "available": false
+        },
+        {
+            "os_id": "windows-server-2022-desktop",
+            "name": "Windows Server 2022",
+            "family": "windows",
+            "version": "2022",
+            "edition": "Desktop Experience",
+            "resources": {
+                "vcpu": 4,
+                "ram_mib": 8192,
+                "disk_gib": 80
+            },
+            "firmware": "uefi",
+            "tpm": false,
+            "secure_boot": false,
+            "desktop": true,
+            "ssh": false,
+            "vnc": true,
+            "provisioning_method": "windows_sysprep",
+            "available": false
+        },
+        {
+            "os_id": "windows-server-2022-core",
+            "name": "Windows Server 2022",
+            "family": "windows",
+            "version": "2022",
+            "edition": "Server Core",
+            "resources": {
+                "vcpu": 2,
+                "ram_mib": 4096,
+                "disk_gib": 40
+            },
+            "firmware": "uefi",
+            "tpm": false,
+            "secure_boot": false,
+            "desktop": false,
+            "ssh": false,
+            "vnc": true,
+            "provisioning_method": "windows_sysprep",
+            "available": false
+        }
+    ]
+}

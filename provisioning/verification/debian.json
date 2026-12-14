@@ -1,0 +1,139 @@
+{
+    "os_id": "debian",
+    "name": "Debian GNU/Linux",
+    "version": "13 (trixie)",
+    "architecture": "x86_64",
+    "verification_date": "2026-12-14",
+    "source": {
+        "type": "official_cloud_image",
+        "filename": "debian-13-genericcloud-amd64.qcow2",
+        "source_url": "https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2",
+        "official_source": true,
+        "sha512_verified": true,
+        "sha256": "003af4aaabaa9d85652a235b56ee2a15c8cfc2eb8f2c933d4d4223358e7e0bf0",
+        "independent_signature_verified": false,
+        "downloaded_storage_mib": 328
+    },
+    "environment": {
+        "host": "Ubuntu WSL2",
+        "hypervisor": "QEMU 8.2.2",
+        "acceleration": "KVM",
+        "network_mode": "qemu_user_networking",
+        "firmware": "uefi",
+        "uefi_verified": true,
+        "secure_boot_verified": false
+    },
+    "template": {
+        "filename": "debian.qcow2",
+        "format": "qcow2",
+        "virtual_size_gib": 20,
+        "file_size_bytes": 1008075264,
+        "allocated_storage_mib": 962,
+        "sha256": "9db1cb53bb66abcf179d5cf6ff10d8dd7d69c814f3dca9350d02288b048f566c",
+        "permissions": "0400",
+        "backing_file": null,
+        "read_only": true
+    },
+    "resources": {
+        "vcpu": 2,
+        "ram_mib": 2048,
+        "disk_gib": 20
+    },
+    "provisioning": {
+        "method": "cloud_init",
+        "datasource": "NoCloud",
+        "integrated_provisioning": true,
+        "independent_instances_tested": 2,
+        "ssh_key_authentication": true,
+        "desktop_required": false,
+        "independent_uefi_nvram": true
+    },
+    "verification": {
+        "official_image_acquisition": "passed",
+        "source_sha512_verification": "passed",
+        "source_sha256_verification": "passed",
+        "source_disk_integrity": "passed",
+        "master_conversion": "passed",
+        "master_disk_resize": "passed",
+        "master_disk_integrity": "passed",
+        "master_read_only_permissions": "passed",
+        "master_without_backing_file": "passed",
+        "integrated_instance_provisioning": "passed",
+        "independent_overlay_creation": "passed",
+        "independent_uefi_nvram": "passed",
+        "clone_1_boot": "passed",
+        "clone_2_boot": "passed",
+        "clone_1_uefi": "passed",
+        "clone_2_uefi": "passed",
+        "clone_1_ssh": "passed",
+        "clone_2_ssh": "passed",
+        "clone_1_cloud_init": "passed",
+        "clone_2_cloud_init": "passed",
+        "non_root_guest_accounts": "passed",
+        "network_interface_configuration": "passed",
+        "independent_machine_ids": "passed",
+        "independent_instance_ids": "passed",
+        "independent_hostnames": "passed",
+        "independent_ssh_host_keys": "passed",
+        "cross_instance_ssh_key_rejection": "passed",
+        "guest_storage_isolation": "passed",
+        "clone_1_graceful_restart": "passed",
+        "clone_2_graceful_restart": "passed",
+        "machine_identity_persistence": "passed",
+        "instance_identity_persistence": "passed",
+        "hostname_persistence": "passed",
+        "ssh_host_identity_persistence": "passed",
+        "guest_data_persistence": "passed",
+        "uefi_restart_persistence": "passed",
+        "final_graceful_shutdown": "passed",
+        "final_instance_disk_integrity": "passed",
+        "host_side_credential_cleanup": "passed",
+        "master_checksum_unchanged": "passed",
+        "master_permissions_unchanged": "passed"
+    },
+    "performance": {
+        "clone_1": {
+            "ssh_ready_seconds": 10.87,
+            "cloud_init_confirmed_seconds": 11.29,
+            "restart_ssh_ready_seconds": 8.75,
+            "observed_ram_usage_mib": 257,
+            "final_overlay_storage_mib": 29
+        },
+        "clone_2": {
+            "ssh_ready_seconds": 9.67,
+            "cloud_init_confirmed_seconds": 10.03,
+            "restart_ssh_ready_seconds": 8.48,
+            "observed_ram_usage_mib": 259,
+            "final_overlay_storage_mib": 30
+        },
+        "averages": {
+            "ssh_ready_seconds": 10.27,
+            "cloud_init_confirmed_seconds": 10.66,
+            "restart_ssh_ready_seconds": 8.62,
+            "observed_ram_usage_mib": 258,
+            "overlay_storage_mib": 29.5
+        },
+        "measurement_environment": "WSL2 QEMU/KVM",
+        "measurement_runs": 2
+    },
+    "automated_tests": {
+        "total": 131,
+        "passed": 131,
+        "failed": 0
+    },
+    "limitations": [
+        "Verified in a local WSL2 QEMU/KVM environment.",
+        "Independent cryptographic signature verification remains pending.",
+        "The official cloud image was used without additional offline guest generalization inspection.",
+        "Production Libvirt integration remains unverified.",
+        "Production tenant authorization remains unverified.",
+        "Full production network isolation remains unverified.",
+        "VNC console access was not tested.",
+        "SSH password and root login rejection were not independently tested.",
+        "UEFI boot was verified; Secure Boot was not tested.",
+        "Host-side temporary credentials were removed; retired guest disks may contain cached provisioning data.",
+        "Performance measurements are local observations and not production guarantees."
+    ],
+    "status": "development_template_verified",
+    "approved_for_deployment": false
+}

@@ -1,0 +1,56 @@
+
+#!/bin/sh
+
+# PROVIDE: chmod777_firstboot
+# REQUIRE: FILESYSTEMS
+# BEFORE: NETWORKING sshd
+# KEYWORD: shutdown
+
+. /etc/rc.subr
+
+name="chmod777_firstboot"
+rcvar="chmod777_firstboot_enable"
+
+start_cmd="chmod777_firstboot_start"
+stop_cmd=":"
+
+chmod777_firstboot_start()
+{
+    marker="/var/db/chmod777/firstboot-completed"
+    mountpoint="/mnt/chmod777-seed"
+
+    if [ -f "$marker" ]; then
+        echo "First-boot already completed."
+        return 0
+    fi
+
+    mkdir -p "$mountpoint" || return 1
+
+    if ! mount -t cd9660 -o ro,nosuid,noexec /dev/iso9660/CHMOD777 "$mountpoint"; then
+        echo "Unable to mount first-boot seed."
+        return 1
+    fi
+
+    /usr/local/bin/python3 /opt/chmod777/guest_firstboot.py
+
+    result=$?
+
+    umount "$mountpoint"
+
+    if [ "$result" -ne 0 ] || [ ! -f "$marker" ]; then
+        echo "First-boot provisioning failed."
+        return 1
+    fi
+
+    sysrc sshd_enable=YES || return 1
+
+    echo "FreeBSD first-boot completed."
+
+    return 0
+}
+
+load_rc_config "$name"
+
+: ${chmod777_firstboot_enable:="NO"}
+
+run_rc_command "$1"
