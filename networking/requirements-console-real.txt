@@ -1,0 +1,2 @@
+-r requirements-console.txt
+asyncssh==2.24.2

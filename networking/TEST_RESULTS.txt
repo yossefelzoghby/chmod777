@@ -1,0 +1,27 @@
+test_allocator_config_mismatch (test_network.NetworkTests.test_allocator_config_mismatch) ... ok
+test_assignment (test_network.NetworkTests.test_assignment) ... ok
+test_attachment_idempotency (test_network.NetworkTests.test_attachment_idempotency) ... ok
+test_attachment_visibility (test_network.NetworkTests.test_attachment_visibility) ... ok
+test_concurrent_create (test_network.NetworkTests.test_concurrent_create) ... ok
+test_concurrent_different_owners (test_network.NetworkTests.test_concurrent_different_owners) ... ok
+test_disabled (test_network.NetworkTests.test_disabled) ... ok
+test_duplicate_mac (test_network.NetworkTests.test_duplicate_mac) ... ok
+test_excluded_subnet (test_network.NetworkTests.test_excluded_subnet) ... ok
+test_firewall_model (test_network.NetworkTests.test_firewall_model) ... ok
+test_idempotent_create (test_network.NetworkTests.test_idempotent_create) ... ok
+test_invalid_mac (test_network.NetworkTests.test_invalid_mac) ... ok
+test_mock_metrics (test_network.NetworkTests.test_mock_metrics) ... ok
+test_persistence (test_network.NetworkTests.test_persistence) ... ok
+test_pool_exhaustion (test_network.NetworkTests.test_pool_exhaustion) ... ok
+test_real_fail_closed (test_network.NetworkTests.test_real_fail_closed) ... ok
+test_reconcile (test_network.NetworkTests.test_reconcile) ... ok
+test_release_and_delete (test_network.NetworkTests.test_release_and_delete) ... ok
+test_unique_subnets (test_network.NetworkTests.test_unique_subnets) ... ok
+test_vm_ownership (test_network.NetworkTests.test_vm_ownership) ... ok
+test_wrong_owner (test_network.NetworkTests.test_wrong_owner) ... ok
+test_xml (test_network.NetworkTests.test_xml) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 0.314s
+
+OK
