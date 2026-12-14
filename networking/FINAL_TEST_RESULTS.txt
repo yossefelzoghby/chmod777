@@ -1,5 +1,9 @@
-Batch 3 standalone test evidence
-Python 3.13.5 — combined batches, mocked host calls; no privileged changes
+Review follow-up to b3cb2af — standalone regression evidence
+Python 3.13.5; Node v22.16.0
+Previous Windows baseline: 69 Python + 6 JavaScript passed; Vite 6.4.6 audit clean and build successful.
+New patch: npm ci/build and real host tests NOT RUN in this environment.
+No live packet enforcement, SSH/VNC display, host reboot or production integration evidence.
+
 test_default_deny (test_linux_worker.LinuxPlanTests.test_default_deny) ... ok
 test_delete_with_reservation_denied (test_linux_worker.LinuxPlanTests.test_delete_with_reservation_denied) ... ok
 test_duplicate_reservation (test_linux_worker.LinuxPlanTests.test_duplicate_reservation) ... ok
@@ -39,6 +43,28 @@ test_unique_subnets (test_network.NetworkTests.test_unique_subnets) ... ok
 test_vm_ownership (test_network.NetworkTests.test_vm_ownership) ... ok
 test_wrong_owner (test_network.NetworkTests.test_wrong_owner) ... ok
 test_xml (test_network.NetworkTests.test_xml) ... ok
+test_blocked_manifest_denies (test_review_regressions.RecoveryReviewTests.test_blocked_manifest_denies) ... ok
+test_hold_on_missing_rules (test_review_regressions.RecoveryReviewTests.test_hold_on_missing_rules) ... ok
+test_audit_replay_wrong_owner_no_secret (test_review_regressions.SessionReviewTests.test_audit_replay_wrong_owner_no_secret) ... ok
+test_create_csrf_missing_and_invalid (test_review_regressions.SessionReviewTests.test_create_csrf_missing_and_invalid) ... ok
+test_default_three (test_review_regressions.SessionReviewTests.test_default_three) ... ok
+test_delete_csrf (test_review_regressions.SessionReviewTests.test_delete_csrf) ... ok
+test_pagination (test_review_regressions.SessionReviewTests.test_pagination) ... ok
+test_safe_get_bad_origin_denied (test_review_regressions.SessionReviewTests.test_safe_get_bad_origin_denied) ... ok
+test_safe_get_without_origin (test_review_regressions.SessionReviewTests.test_safe_get_without_origin) ... ok
+test_simulated_event_flag (test_review_regressions.SessionReviewTests.test_simulated_event_flag) ... ok
+test_bridge_denied (test_review_regressions.WorkerReviewTests.test_bridge_denied) ... ok
+test_exact_nic_accepted (test_review_regressions.WorkerReviewTests.test_exact_nic_accepted) ... ok
+test_extra_nic_denied (test_review_regressions.WorkerReviewTests.test_extra_nic_denied) ... ok
+test_hostdev_denied (test_review_regressions.WorkerReviewTests.test_hostdev_denied) ... ok
+test_lease_confirmation (test_review_regressions.WorkerReviewTests.test_lease_confirmation) ... ok
+test_lease_mismatch_unconfirmed (test_review_regressions.WorkerReviewTests.test_lease_mismatch_unconfirmed) ... ok
+test_manifest_exact_plan_accepted (test_review_regressions.WorkerReviewTests.test_manifest_exact_plan_accepted) ... ok
+test_manifest_stale_denied (test_review_regressions.WorkerReviewTests.test_manifest_stale_denied) ... ok
+test_missing_filter_denied (test_review_regressions.WorkerReviewTests.test_missing_filter_denied) ... ok
+test_policy_drift_denies_admission (test_review_regressions.WorkerReviewTests.test_policy_drift_denies_admission) ... ok
+test_policy_must_include_plan (test_review_regressions.WorkerReviewTests.test_policy_must_include_plan) ... ok
+test_wrong_mac_denied (test_review_regressions.WorkerReviewTests.test_wrong_mac_denied) ... ok
 test_echo_and_resize (test_sessions.GatewayTests.test_echo_and_resize) ... ok
 test_http_reject_arbitrary_target (test_sessions.GatewayTests.test_http_reject_arbitrary_target) ... ok
 test_invalid_resize (test_sessions.GatewayTests.test_invalid_resize) ... ok
@@ -71,11 +97,10 @@ test_wrong_owner (test_sessions.SessionTests.test_wrong_owner) ... ok
 test_wrong_scope (test_sessions.SessionTests.test_wrong_scope) ... ok
 
 ----------------------------------------------------------------------
-Ran 69 tests in 0.744s
+Ran 91 tests in 0.993s
 
 OK
 
-Node v22.16.0 — protocol unit tests only
 
 > chmod777-console-demo@1.0.0 test
 > node --test console.test.js
@@ -84,47 +109,57 @@ TAP version 13
 # Subtest: scope only VM and method
 ok 1 - scope only VM and method
   ---
-  duration_ms: 1.731669
+  duration_ms: 1.13374
   type: 'test'
   ...
 # Subtest: reject target and method injection
 ok 2 - reject target and method injection
   ---
-  duration_ms: 0.621055
+  duration_ms: 1.035872
   type: 'test'
   ...
 # Subtest: secure URL with header ticket, no query
 ok 3 - secure URL with header ticket, no query
   ---
-  duration_ms: 0.419953
+  duration_ms: 0.296818
   type: 'test'
   ...
 # Subtest: reject insecure remote origin and bad token
 ok 4 - reject insecure remote origin and bad token
   ---
-  duration_ms: 0.233682
+  duration_ms: 0.168173
   type: 'test'
   ...
 # Subtest: same-origin authenticated POST
 ok 5 - same-origin authenticated POST
   ---
-  duration_ms: 0.361515
+  duration_ms: 0.367494
   type: 'test'
   ...
 # Subtest: no connection after denied authorization
 ok 6 - no connection after denied authorization
   ---
-  duration_ms: 0.370378
+  duration_ms: 0.186862
   type: 'test'
   ...
-1..6
-# tests 6
+# Subtest: CSRF token transmitted only as header
+ok 7 - CSRF token transmitted only as header
+  ---
+  duration_ms: 0.429027
+  type: 'test'
+  ...
+# Subtest: reject malformed CSRF token
+ok 8 - reject malformed CSRF token
+  ---
+  duration_ms: 0.161443
+  type: 'test'
+  ...
+1..8
+# tests 8
 # suites 0
-# pass 6
+# pass 8
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 87.863656
-
-Node syntax check and Bash syntax check passed. Browser package installation/build not executed: registry DNS unavailable (EAI_AGAIN). Live Linux/kernel/firewall/VM and browser rendering not tested.
+# duration_ms 68.788254

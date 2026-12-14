@@ -12,16 +12,17 @@ def iso(t):
 
 
 class SessionTracker:
-    def __init__(self, db_path, *, clock=time.time, idle_timeout=300, heartbeat_timeout=15, max_duration=3600, max_per_user=4):
+    def __init__(self, db_path, *, clock=time.time, idle_timeout=300, heartbeat_timeout=15, max_duration=3600, max_per_user=3):
         if str(db_path)==':memory:' or min(idle_timeout,heartbeat_timeout,max_duration,max_per_user)<=0:
             raise ValueError('Durable database and positive limits required')
-        self.path=str(db_path); self.clock=clock
+        self.path=str(db_path); self.clock=clock; self.simulated=True
         self.idle=idle_timeout; self.heartbeat_timeout=heartbeat_timeout; self.maximum=max_duration; self.limit=max_per_user
         Path(db_path).parent.mkdir(parents=True, exist_ok=True)
         with self.tx() as c:
             c.execute('''CREATE TABLE IF NOT EXISTS sessions(session_id TEXT PRIMARY KEY, owner_id TEXT NOT NULL, vm_id TEXT NOT NULL, method TEXT NOT NULL, state TEXT NOT NULL, issued REAL NOT NULL, connected REAL, heartbeat REAL, activity REAL, disconnected REAL, reason TEXT, estimated INTEGER NOT NULL DEFAULT 0)''')
             c.execute('''CREATE TABLE IF NOT EXISTS tickets(digest TEXT PRIMARY KEY, session_id TEXT UNIQUE NOT NULL REFERENCES sessions(session_id), expires REAL NOT NULL, used INTEGER NOT NULL DEFAULT 0)''')
             c.execute('''CREATE TABLE IF NOT EXISTS session_events(event_id TEXT PRIMARY KEY, payload TEXT NOT NULL, acknowledged INTEGER NOT NULL DEFAULT 0)''')
+            c.execute('CREATE TABLE IF NOT EXISTS security_audit(event_id TEXT PRIMARY KEY, payload TEXT NOT NULL)')
             c.execute('CREATE INDEX IF NOT EXISTS sessions_owner ON sessions(owner_id,state)')
             c.execute('CREATE INDEX IF NOT EXISTS sessions_vm ON sessions(vm_id,state)')
     @contextmanager
@@ -41,8 +42,26 @@ class SessionTracker:
         return dict(session_id=r['session_id'], owner_id=r['owner_id'], vm_id=r['vm_id'], method=r['method'], state=r['state'], connected_at=iso(r['connected']), last_heartbeat_at=iso(r['heartbeat']), last_activity_at=iso(r['activity']), disconnected_at=iso(r['disconnected']), duration_seconds=max(0,int(end-r['connected'])) if r['connected'] is not None else 0, termination_reason=r['reason'], estimated_end=bool(r['estimated']))
     def event(self,c,r,kind):
         event_id=str(uuid4()); p=self.public(r)
-        payload=dict(event_id=event_id,owner_id=p['owner_id'],resource_id=p['vm_id'],resource_type='vm',event_type=kind,occurred_at=iso(self.clock()),session=p, billable=False,source='console_gateway_standalone')
+        payload=dict(event_id=event_id,owner_id=p['owner_id'],resource_id=p['vm_id'],resource_type='vm',event_type=kind,occurred_at=iso(self.clock()),session=p, billable=False,source='console_gateway_standalone',simulated=self.simulated,state_after=p['state'])
         c.execute('INSERT INTO session_events(event_id,payload) VALUES (?,?)',(event_id,json.dumps(payload)))
+    def audit(self,operation,reason,*,actor=None,resource=None,session=None,result='denied'):
+        # All callers use fixed operation/reason labels, not exception messages or input strings.
+        def safe_id(value):
+            try: return uid(value) if value is not None else None
+            except NetworkError: return None
+        event_id=str(uuid4())
+        payload=dict(event_id=event_id,operation=operation,reason=reason,result=result,
+                     actor_id=safe_id(actor),resource_id=safe_id(resource),session_id=safe_id(session),
+                     occurred_at=iso(self.clock()),simulated=self.simulated)
+        with self.tx() as c: c.execute('INSERT INTO security_audit VALUES (?,?)',(event_id,json.dumps(payload)))
+    def audit_events(self):
+        # Internal operator only; do not expose to tenant HTTP routes.
+        with self.tx() as c: return [json.loads(r[0]) for r in c.execute('SELECT payload FROM security_audit ORDER BY rowid')]
+    def page(self,owner,limit=50,offset=0):
+        if type(limit) is not int or not 1<=limit<=100 or type(offset) is not int or not 0<=offset<=100000:
+            raise NetworkError('INVALID_INPUT','Invalid pagination')
+        with self.tx() as c:
+            return [self.public(r) for r in c.execute('SELECT * FROM sessions WHERE owner_id=? ORDER BY issued DESC,session_id LIMIT ? OFFSET ?',(uid(owner),limit,offset))]
     def get(self,sid):
         with self.tx() as c: return self.public(self.row(c,sid))
     def list(self,owner):

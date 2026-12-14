@@ -29,3 +29,6 @@ From repo root: `.\.venv\Scripts\python.exe -m unittest discover -s networking/t
 | Durable nonbilling usage events and dashboard | Accurate and deduplicated | Integration pending |
 
 Do not mark Task 3 fully complete before actual evidence. References: https://libvirt.org/formatnwfilter.html ; https://libvirt.org/formatnetwork.html ; https://novnc.com/noVNC/docs/API.html ; https://wiki.nftables.org/wiki-nftables/index.php/Bridge_filtering .
+
+## Review follow-up
+See `REVIEW_RESPONSE.md` for the newer code and remaining acceptance requirements. The root-controlled manifest and explicit admission hold have been added; real packet quarantine and boot-time enforcement are not yet demonstrated. Real gateway mode requires a backend-provided CSRF validator; the browser expects a same-origin server-injected CSRF meta value. Default remote-session quota is three. Do not regard the prior test counts as acceptance evidence.

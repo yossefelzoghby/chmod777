@@ -15,3 +15,5 @@ The firewall model is a unit-testable decision model for new IPv4 guest-originat
 ## Pending real host work
 
 Coordinate the actual host, LAN/DHCP ranges, VPN routes, existing Libvirt networks, Podman egress/published ports, and admin access before selecting the real pool. Task 1's real hypervisor adapter is pending. Implement a separately privileged allowlisted network worker and verify kernel enforcement before attaching or starting any guest. Install persistent default-deny host/forward/bridge rules, IPv4 and IPv6 policy, DHCP/DNS exceptions, source MAC/IP checks including DHCP bootstrap, and explicit egress. Cover established return traffic without permitting new cross-tenant traffic. Prevent raw VNC access. Reconcile host state, leases, counters, and drift; fail closed on policy failure. See firewall_rules/DEPLOYMENT.md. Static LAN address and two-device reboot tests are pending on dedicated host. Batch 2 covers console/session modules and proxy.
+
+Independent review follow-up: see `REVIEW_RESPONSE.md` for corrected validation, policy manifest, HTTP/CSRF and session changes and the remaining acceptance gates. Real mode remains guarded.

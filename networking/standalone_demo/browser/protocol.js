@@ -11,8 +11,10 @@ export function socketSpec(origin, method, ticket) {
   url.protocol=base.protocol==='https:'?'wss:':'ws:';
   return {url:url.href,protocols:['binary',`ticket.${ticket.ticket}`]};
 }
-export async function issueTicket(vm,method,fetcher=fetch){
-  const response=await fetcher('/api/v1/console/sessions',{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify(validateVm(vm,method))});
+export async function issueTicket(vm,method,fetcher=fetch,csrfToken=null){
+  const headers={'Content-Type':'application/json'};
+  if(csrfToken!==null){if(typeof csrfToken!=='string'||!csrfToken||/[\r\n]/.test(csrfToken))throw new Error('Invalid CSRF token');headers['X-CSRF-Token']=csrfToken;}
+  const response=await fetcher('/api/v1/console/sessions',{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',headers,body:JSON.stringify(validateVm(vm,method))});
   if(!response.ok) throw new Error('Authorization or guest availability denied');
   const body=await response.json(); return body.data??body;
 }

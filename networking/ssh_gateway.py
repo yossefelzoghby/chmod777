@@ -25,7 +25,10 @@ async def open_ssh(guest, key_provider):
     host_key=asyncssh.import_public_key(guest.ssh_host_key)
     key=key_provider(guest.vm_id,guest.owner_id)
     if not key: raise NetworkError('CREDENTIAL_UNAVAILABLE','Approved guest key unavailable')
-    conn=await asyncssh.connect(ip,port=22,username=guest.ssh_username,known_hosts=([host_key],[],[]),client_keys=[key],agent_path=None,config=None,preferred_auth=['publickey'],connect_timeout=10,login_timeout=10)
+    try:
+        conn=await asyncssh.connect(ip,port=22,username=guest.ssh_username,known_hosts=([host_key],[],[]),client_keys=[key],agent_path=None,config=None,preferred_auth=['publickey'],connect_timeout=10,login_timeout=10)
+    except asyncssh.HostKeyNotVerifiable:
+        raise NetworkError('SSH_HOST_KEY_REJECTED','SSH host key verification failed') from None
     try:
         proc=await conn.create_process(term_type='xterm-256color',term_size=(80,24),encoding=None,stderr=asyncssh.STDOUT)
         return SSHTransport(conn,proc)

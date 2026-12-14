@@ -6,8 +6,10 @@ NetworkManager remains unchanged until live acceptance and orchestration are agr
 from dataclasses import dataclass
 from ipaddress import IPv4Network, IPv4Address
 from pathlib import Path
-from xml.etree.ElementTree import Element, SubElement, tostring, fromstring
-import hashlib, json, os, re, subprocess, sys
+from xml.etree.ElementTree import Element, SubElement, tostring, fromstring, ParseError
+import hashlib, json, os, re, subprocess, sys, stat, tempfile
+from dataclasses import asdict
+from datetime import datetime, timezone
 from .network_manager import uid, NetworkError
 from .network_monitor import utc_now
 
@@ -109,11 +111,52 @@ class LinuxNetworkWorker:
     """Root-owned single operator; no shell, no user-supplied commands or file paths."""
     def __init__(self):
         if sys.platform!='linux' or os.geteuid()!=0: fail('Dedicated authorized Linux root worker required')
+    # The privileged operator owns this directory; never use a tenant-controlled path.
+    policy_directory = Path('/var/lib/chmod777-network')
+    def _manifest_path(self):
+        d=self.policy_directory
+        d.mkdir(mode=0o700,parents=True,exist_ok=True)
+        st=d.lstat()
+        if not stat.S_ISDIR(st.st_mode) or st.st_uid!=0 or st.st_mode & 0o077:
+            fail('Policy directory must be private and root-owned')
+        return d/'policy.json'
+    @staticmethod
+    def _plan_record(plan):
+        # JSON normalization also canonicalizes tuple/list representation.
+        return json.loads(json.dumps(asdict(plan),sort_keys=True))
+    def _read_manifest(self):
+        try:
+            p=self._manifest_path()
+            fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+            with os.fdopen(fd,'r',encoding='utf-8') as f:
+                st=os.fstat(f.fileno())
+                if not stat.S_ISREG(st.st_mode) or st.st_uid!=0 or st.st_mode & 0o077 or st.st_size>2_000_000:
+                    fail('Untrusted policy manifest')
+                return json.load(f)
+        except (OSError,ValueError): fail('Approved policy manifest unavailable')
+    def _write_manifest(self,manifest):
+        p=self._manifest_path()
+        fd,name=tempfile.mkstemp(dir=p.parent,prefix='.policy-')
+        try:
+            with os.fdopen(fd,'w',encoding='utf-8') as f:
+                json.dump(manifest,f,sort_keys=True); f.flush(); os.fsync(f.fileno())
+            os.replace(name,p)
+            dfd=os.open(p.parent,os.O_DIRECTORY)
+            try: os.fsync(dfd)
+            finally: os.close(dfd)
+        finally:
+            if os.path.exists(name): os.unlink(name)
+    def assert_approved(self,plan,policy_digest):
+        if not policy_digest or self.rules_digest()!=policy_digest:
+            fail('Approved policy missing or changed')
+        manifest=self._read_manifest()
+        if not isinstance(manifest,dict) or manifest.get('version')!=1 or manifest.get('blocked',False) or manifest.get('digest')!=policy_digest or not isinstance(manifest.get('plans'),list) or self._plan_record(plan) not in manifest['plans']:
+            fail('Network is not in current approved policy inventory')
     @staticmethod
     def _run(tool,*args,data=None):
         paths={'virsh':'/usr/bin/virsh','nft':'/usr/sbin/nft','ip':'/usr/sbin/ip'}
         try:
-            return subprocess.run([paths[tool],*args],input=data,text=True,capture_output=True,check=True,timeout=20,env={'PATH':'/usr/sbin:/usr/bin','LC_ALL':'C'}).stdout
+            return subprocess.run([paths[tool],*args],input=data,text=True,capture_output=True,check=True,timeout=20,env={'PATH':'/usr/sbin:/usr/bin','LC_ALL':'C','TZ':'UTC'}).stdout
         except (OSError,subprocess.SubprocessError): fail(f'{tool} operation failed')
     def virsh(self,*args): return self._run('virsh','-c','qemu:///system',*args)
     def rules_digest(self):
@@ -125,12 +168,17 @@ class LinuxNetworkWorker:
         data=[clean(json.loads(self._run('nft','-j','list','table',family,table))) for family,table in [('inet','chmod777_guard'),('bridge','chmod777_l2')]]
         return hashlib.sha256(json.dumps(data,sort_keys=True).encode()).hexdigest()
     def apply_policy(self,plans,*,uplink,approved_egress=(),management=()):
+        plans=tuple(plans)
         rules=render_rules(plans,uplink=uplink,approved_egress=approved_egress,management=management)
         self._run('nft','-c','-f','-',data=rules)
+        # Invalidate old approval before changing live rules. A failed apply remains denied.
+        self._write_manifest({'version':1,'digest':None,'plans':[]})
         self._run('nft','-f','-',data=rules)
-        return self.rules_digest()
+        digest=self.rules_digest()
+        self._write_manifest({'version':1,'digest':digest,'plans':[self._plan_record(p) for p in plans]})
+        return digest
     def create_tenant_network(self,plan,*,policy_digest):
-        if not policy_digest or self.rules_digest()!=policy_digest: fail('Approved policy missing or changed')
+        self.assert_approved(plan,policy_digest)
         if plan.same_tenant: fail('Same-tenant mode requires live spoofing acceptance first')
         # Reject existing names/UUIDs rather than overwrite. Also require clean-traffic.
         if plan.name in self.virsh('net-list','--all','--name').splitlines() or uid(plan.network_id) in self.virsh('net-list','--all','--uuid').splitlines(): fail('Network already exists; reconcile first')
@@ -140,7 +188,7 @@ class LinuxNetworkWorker:
         # Define through stdin, not caller-selected paths. No autostart before boot-order review.
         self._run('virsh','-c','qemu:///system','net-define','/dev/stdin',data=plan.network_xml())
         try:
-            if self.rules_digest()!=policy_digest: fail('Policy changed before start')
+            self.assert_approved(plan,policy_digest)
             self.virsh('net-start',uid(plan.network_id))
         except Exception:
             # Inactive definition may remain for safe operator reconciliation.
@@ -156,10 +204,51 @@ class LinuxNetworkWorker:
         # Check live domain NIC identity and fixed reservation; no guest-agent ownership claim.
         root=fromstring(self.virsh('dumpxml',uid(vm_id)))
         expected=fromstring(plan.interface_xml(vm_id))
+        # V1 supports exactly one approved NIC; reject any extra interface or hostdev.
+        interfaces=root.findall('./devices/interface')
+        if len(interfaces)!=1 or root.findall('./devices/hostdev'):
+            fail('Unsupported additional device or network interface')
         def signature(n):
-            return (n.find('mac').get('address'),n.find('source').get('network'),n.find('filterref').get('filter'),[(p.get('name'),p.get('value')) for p in n.findall('filterref/parameter')])
-        if not any(signature(n)==signature(expected) for n in root.findall('./devices/interface') if n.find('mac') is not None and n.find('source') is not None and n.find('filterref') is not None): fail('Live NIC does not match trusted assignment')
+            mac,source,fil,port=(n.find(k) for k in ('mac','source','filterref','port'))
+            if any(v is None for v in (mac,source,fil,port)):
+                fail('Required NIC security attributes missing')
+            if n.get('type')!='network' or source.get('bridge') or source.get('dev') or n.find('virtualport') is not None:
+                fail('Unauthorized NIC source')
+            actual=n.find('actual')
+            if actual is not None:
+                actual_source=actual.find('source')
+                if actual.get('type')!='bridge' or actual_source is None or actual_source.get('bridge')!=plan.bridge: fail('Unexpected resolved NIC source')
+            return (mac.get('address','').lower(),source.get('network'),fil.get('filter'),
+                    sorted((x.get('name',''),x.get('value','')) for x in fil.findall('parameter')),port.get('isolated'))
+        if signature(interfaces[0])!=signature(expected): fail('Live NIC does not match trusted assignment')
         return {'vm_id':uid(vm_id),'network_id':uid(plan.network_id),'mac':r.mac.lower(),'reserved_ip':r.ip,'private_ip':None,'timestamp':utc_now(),'simulated':False}
+    def assert_start_allowed(self,plan,vm_id,*,policy_digest):
+        # Trusted lifecycle worker must call under its deployment lock before every start.
+        self.assert_approved(plan,policy_digest)
+        if plan.same_tenant: fail('Same-tenant mode not accepted')
+        manifest=self._read_manifest()
+        plans=tuple(TenantPlan(x['network_id'],x['owner_id'],x['subnet'],tuple(Reservation(**r) for r in x['reservations']),x['same_tenant']) for x in manifest['plans'])
+        if not self.reconcile_networks(plans,policy_digest=policy_digest)['admission_allowed']: fail('Global inventory or firewall policy drift')
+        if uid(plan.network_id) not in self.virsh('net-list','--uuid').splitlines(): fail('Approved network inactive')
+        self.virsh('nwfilter-dumpxml','clean-traffic')
+        return self.get_vm_network(plan,vm_id)
+    def get_verified_lease(self,plan,vm_id):
+        """A current matching DHCP lease is evidence of assignment, not proof of liveness."""
+        result=self.get_vm_network(plan,vm_id)
+        result['lease_state']='unavailable'
+        try: text=self.virsh('net-dhcp-leases',uid(plan.network_id),'--mac',result['mac'])
+        except NetworkError: return result
+        result['lease_state']='unconfirmed'
+        for line in text.splitlines():
+            parts=line.split()
+            if len(parts)<5 or parts[2].lower()!=result['mac'] or parts[3]!='ipv4': continue
+            try:
+                expiry=datetime.strptime(' '.join(parts[:2]),'%Y-%m-%d %H:%M:%S').replace(tzinfo=timezone.utc)
+                address,mask=parts[4].split('/')
+                if IPv4Address(address)==IPv4Address(result['reserved_ip']) and int(mask)==24 and expiry>datetime.now(timezone.utc):
+                    result.update(private_ip=address,lease_state='confirmed',lease_expires_at=expiry.isoformat())
+            except (ValueError,TypeError): continue
+        return result
     def delete_tenant_network(self,plan):
         # Caller must release all resources and pass a fresh empty plan; verify no domain references.
         if plan.reservations: fail('Reservations remain')
@@ -175,5 +264,37 @@ class LinuxNetworkWorker:
         data=json.loads(self._run('ip','-j','-4','addr','show'))
         return {'timestamp':utc_now(),'simulated':False,'interfaces':[{'interface':i['ifname'],'interface_status':i.get('operstate'),'private_ips':[a['local'] for a in i.get('addr_info',[]) if any(IPv4Address(a['local']) in p for p in PRIVATE)]} for i in data]}
     def reconcile_networks(self,plans,*,policy_digest):
+        plans=tuple(plans)
         names=set(self.virsh('net-list','--all','--name').splitlines()); active=set(self.virsh('net-list','--name').splitlines()); expected={p.name for p in plans}
-        return {'timestamp':utc_now(),'missing':sorted(expected-names),'inactive':sorted(expected-active),'unexpected':sorted(n for n in names-expected if n.startswith('c7-')),'policy_matches':bool(policy_digest and self.rules_digest()==policy_digest),'simulated':False}
+        try:
+            manifest=self._read_manifest()
+            matched=bool(policy_digest and self.rules_digest()==policy_digest and manifest.get('version')==1 and not manifest.get('blocked',False) and manifest.get('digest')==policy_digest and sorted(manifest.get('plans',[]),key=lambda x:x['network_id'])==sorted((self._plan_record(p) for p in plans),key=lambda x:x['network_id']))
+        except (NetworkError,ValueError,TypeError,KeyError,AttributeError): matched=False
+        missing=sorted(expected-names); inactive=sorted(expected-active); unexpected=sorted(n for n in names-expected if n.startswith('c7-'))
+        return {'timestamp':utc_now(),'missing':missing,'inactive':inactive,'unexpected':unexpected,'policy_matches':matched,'admission_allowed':matched and not (missing or inactive or unexpected),'simulated':False}
+
+
+    def reconcile_and_hold(self,plans,*,policy_digest):
+        """Explicit trusted operator recovery command; serialize with all lifecycle actions.
+
+        Persist an admission hold before returning a quarantine recommendation. Do not
+        automatically destroy networks or guest storage; the host operator must stop or
+        isolate affected workloads using the agreed recovery policy. A hold is not packet
+        isolation and this method is not a background monitor.
+        """
+        plans=tuple(plans); suspect=[]
+        try:
+            report=self.reconcile_networks(plans,policy_digest=policy_digest)
+            for p in plans:
+                for reservation in p.reservations:
+                    try: self.get_vm_network(p,reservation.vm_id)
+                    except (NetworkError,ValueError,AttributeError,ParseError): suspect.append(uid(reservation.vm_id))
+        except (NetworkError,ValueError,AttributeError,ParseError):
+            report={'admission_allowed':False,'policy_matches':False,'inventory_unavailable':True}
+        if suspect or not report['admission_allowed']:
+            self._write_manifest({'version':1,'digest':None,'blocked':True,'plans':[self._plan_record(p) for p in plans]})
+            report['admission_allowed']=False
+            report['quarantine_required']=sorted({uid(r.vm_id) for p in plans for r in p.reservations})
+        else: report['quarantine_required']=[]
+        report['suspect_vm_ids']=sorted(set(suspect));report['quarantine_applied']=False
+        return report

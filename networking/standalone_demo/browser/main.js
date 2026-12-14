@@ -5,9 +5,12 @@ import '@xterm/xterm/css/xterm.css';
 import './style.css';
 import {issueTicket,socketSpec} from './protocol.js';
 const $=id=>document.getElementById(id), screen=$('screen'), status=$('status');
-let ws,term,rfb,observer,connecting=false,epoch=0;
+let ws,term,rfb,observer,connecting=false,epoch=0,timer=null,started=null;
+function updateTimer(){const seconds=started===null?0:Math.floor((performance.now()-started)/1000); $('duration').textContent=`Connection elapsed (local display): ${seconds}s`;}
+function startTimer(){started=performance.now();updateTimer();timer=setInterval(updateTimer,1000);}
+function stopTimer(){if(timer!==null)clearInterval(timer);timer=null;updateTimer();started=null;}
 function cleanup(){
-  epoch++; if(observer)observer.disconnect(); observer=null;
+  stopTimer();epoch++; if(observer)observer.disconnect(); observer=null;
   if(rfb){const old=rfb;rfb=null;old.disconnect();}
   if(ws){const old=ws;ws=null;old.close();}
   if(term){term.dispose();term=null;}
@@ -16,15 +19,17 @@ function cleanup(){
 function end(message){cleanup();status.textContent=message;}
 $('connect').addEventListener('submit',async event=>{
   event.preventDefault(); if(connecting||ws||rfb)return;
-  connecting=true;const current=++epoch; $('disconnect').disabled=false;status.textContent='Authorizing…';
+  started=null;updateTimer();connecting=true;const current=++epoch; $('disconnect').disabled=false;status.textContent='Authorizing…';
   const method=$('method').value;
   try{
-    const ticket=await issueTicket($('vm').value.trim(),method); if(current!==epoch)return;
+    const csrf=document.querySelector('meta[name=csrf-token]')?.content;
+    if(!csrf)throw new Error('Backend CSRF token unavailable');
+    const ticket=await issueTicket($('vm').value.trim(),method,fetch,csrf); if(current!==epoch)return;
     const spec=socketSpec(location.origin,method,ticket);
     if(method==='vnc'){
       rfb=new RFB(screen,spec.url,{shared:true,wsProtocols:spec.protocols});
       rfb.scaleViewport=true;rfb.resizeSession=true;
-      rfb.addEventListener('connect',()=>{if(current===epoch){connecting=false;status.textContent='VNC connected';$('special').disabled=false;}});
+      rfb.addEventListener('connect',()=>{if(current===epoch){connecting=false;status.textContent='VNC connected';startTimer();$('special').disabled=false;}});
       rfb.addEventListener('disconnect',()=>{if(current===epoch)end('VNC disconnected');});
       rfb.addEventListener('credentialsrequired',()=>{if(current===epoch)end('VNC requires an approved credential flow');});
       rfb.addEventListener('serververification',()=>{if(current===epoch)end('VNC server verification required');});
@@ -36,7 +41,7 @@ $('connect').addEventListener('submit',async event=>{
       term.onData(data=>{if(ws?.readyState===WebSocket.OPEN)ws.send(new TextEncoder().encode(data));});
       term.onResize(resize);
       observer=new ResizeObserver(()=>{if(term)fit.fit();});observer.observe(screen);
-      ws.onopen=()=>{if(current===epoch){connecting=false;status.textContent='SSH connected';resize();term.focus();}};
+      ws.onopen=()=>{if(current===epoch){connecting=false;status.textContent='SSH connected';startTimer();resize();term.focus();}};
       ws.onmessage=e=>{if(current===epoch&&e.data instanceof ArrayBuffer)term.write(new Uint8Array(e.data));};
       ws.onclose=()=>{if(current===epoch)end('SSH disconnected');};
       ws.onerror=()=>{if(current===epoch)end('SSH transport failed');};
