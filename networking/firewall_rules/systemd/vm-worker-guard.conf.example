@@ -1,0 +1,4 @@
+# Install only after agreeing on the real lifecycle worker service name.
+[Unit]
+Requires=chmod777-network-boot-guard.service
+After=chmod777-network-boot-guard.service

@@ -198,11 +198,11 @@ class LinuxNetworkWorker:
         try:
             return {'network_id':uid(plan.network_id),'interface':plan.bridge,'interface_status':(base/'operstate').read_text().strip(),'rx_bytes':int((base/'statistics/rx_bytes').read_text()),'tx_bytes':int((base/'statistics/tx_bytes').read_text()),'timestamp':utc_now(),'simulated':False}
         except OSError: fail('Interface metrics unavailable')
-    def get_vm_network(self,plan,vm_id):
+    def get_vm_network(self,plan,vm_id,*,inactive=False):
         r=next((r for r in plan.reservations if uid(r.vm_id)==uid(vm_id)),None)
         if not r: fail('VM not assigned')
         # Check live domain NIC identity and fixed reservation; no guest-agent ownership claim.
-        root=fromstring(self.virsh('dumpxml',uid(vm_id)))
+        root=fromstring(self.virsh('dumpxml',uid(vm_id),*(['--inactive'] if inactive else [])))
         expected=fromstring(plan.interface_xml(vm_id))
         # V1 supports exactly one approved NIC; reject any extra interface or hostdev.
         interfaces=root.findall('./devices/interface')
@@ -297,4 +297,103 @@ class LinuxNetworkWorker:
             report['quarantine_required']=sorted({uid(r.vm_id) for p in plans for r in p.reservations})
         else: report['quarantine_required']=[]
         report['suspect_vm_ids']=sorted(set(suspect));report['quarantine_applied']=False
+        return report
+
+    def verify_persistent_nic(self, plan, vm_id):
+        return self.get_vm_network(plan, vm_id, inactive=True)
+
+    def verify_network_definition(self, plan):
+        """Check both live and persistent network identity and fixed lease set."""
+        def check(xml):
+            root=fromstring(xml)
+            bridge=root.find('bridge'); forward=root.find('forward'); port=root.find('port')
+            ips=root.findall('ip')
+            if (root.findtext('uuid')!=uid(plan.network_id) or root.findtext('name')!=plan.name or
+                bridge is None or bridge.get('name')!=plan.bridge or forward is None or
+                forward.get('mode')!='nat' or forward.get('dev') or forward.get('managed') or
+                forward.findall('interface') or forward.findall('address') or forward.findall('pf') or
+                port is None or port.get('isolated')!=('no' if plan.same_tenant else 'yes') or len(ips)!=1):
+                fail('Network definition differs from approved plan')
+            ip=ips[0]
+            if ip.get('family','ipv4')!='ipv4' or ip.get('address')!=plan.gateway or ip.get('netmask')!='255.255.255.0' or ip.findall('dhcp/range') or root.findall('portgroup') or root.findall('route'):
+                fail('Unexpected network addressing or routes')
+            actual=[(x.get('mac','').lower(),x.get('ip')) for x in ip.findall('dhcp/host')]
+            if sorted(actual)!=sorted((r.mac.lower(),r.ip) for r in plan.reservations): fail('DHCP reservations differ from approved plan')
+        try:
+            check(self.virsh('net-dumpxml',uid(plan.network_id)))
+            check(self.virsh('net-dumpxml',uid(plan.network_id),'--inactive'))
+        except (ParseError,ValueError,TypeError,AttributeError): fail('Network definition unavailable or invalid')
+        return True
+
+    @staticmethod
+    def emergency_rules():
+        """Project bridge hold only; no unrelated firewall tables are removed."""
+        return '''add table inet chmod777_hold
+delete table inet chmod777_hold
+add table bridge chmod777_hold_l2
+delete table bridge chmod777_hold_l2
+table inet chmod777_hold {
+ chain input { type filter hook input priority -300; policy accept; iifname "c7*" drop; }
+ chain output { type filter hook output priority -300; policy accept; oifname "c7*" drop; }
+ chain forward { type filter hook forward priority -300; policy accept; iifname "c7*" drop; oifname "c7*" drop; }
+}
+table bridge chmod777_hold_l2 {
+ chain input { type filter hook input priority -300; policy accept; meta ibrname "c7*" drop; }
+ chain output { type filter hook output priority -300; policy accept; meta obrname "c7*" drop; }
+ chain forward { type filter hook forward priority -300; policy accept; meta ibrname "c7*" drop; meta obrname "c7*" drop; }
+}
+'''
+
+    def quarantine_present(self):
+        # Unknown status must deny admission. Table presence alone is NOT proof
+        # that packets are blocked; the operator must validate effective filtering.
+        try:
+            data=json.loads(self._run('nft','-j','list','tables'))
+            tables={(x['table']['family'],x['table']['name']) for x in data['nftables'] if 'table' in x}
+            return bool({('inet','chmod777_hold'),('bridge','chmod777_hold_l2')} & tables)
+        except (NetworkError,ValueError,KeyError,TypeError): return True
+
+    def apply_emergency_hold(self):
+        rules=self.emergency_rules()
+        self._run('nft','-c','-f','-',data=rules)
+        self._run('nft','-f','-',data=rules)
+
+    def reconcile_and_quarantine(self, plans, *, policy_digest):
+        """Candidate recovery policy: project-bridge deny and suspend known guests.
+
+        Suspend is not proof of isolation for non-project NICs or offloaded traffic.
+        Unknown domains/networks are reported, never stopped indiscriminately.
+        An operator must verify packet cessation and escalate failed isolation.
+        """
+        plans=tuple(plans)
+        try:
+            report=self.reconcile_and_hold(plans,policy_digest=policy_digest)
+            if report['admission_allowed']:
+                try:
+                    for p in plans:
+                        self.verify_network_definition(p)
+                        for r in p.reservations: self.verify_persistent_nic(p,r.vm_id)
+                    self.virsh('nwfilter-dumpxml','clean-traffic')
+                except (NetworkError,ParseError,ValueError,TypeError,AttributeError):
+                    report['admission_allowed']=False
+        except (NetworkError,ParseError,ValueError,TypeError,AttributeError,OSError):
+            report={'admission_allowed':False,'inventory_unavailable':True}
+        if report.get('admission_allowed') and not self.quarantine_present():
+            return {**report,'hold_installed':False,'suspended':[],'isolation_verified':False}
+        report['admission_allowed']=False
+        report['quarantine_required']=sorted({uid(r.vm_id) for p in plans for r in p.reservations})
+        report['hold_installed']=False; report['suspended']=[]; report['suspend_failed']=[]; report['isolation_verified']=False
+        try: self._write_manifest({'version':1,'digest':None,'blocked':True,'plans':[self._plan_record(p) for p in plans]})
+        except (NetworkError,OSError): report['manifest_hold_failed']=True
+        try: self.apply_emergency_hold(); report['hold_installed']=True
+        except (NetworkError,OSError): report['hold_failed']=True
+        try: active=set(self.virsh('list','--uuid').splitlines())
+        except NetworkError: active=set(); report['active_inventory_unavailable']=True
+        for vm in report['quarantine_required']:
+            if vm not in active: continue
+            try:
+                self.virsh('suspend',vm); report['suspended'].append(vm)
+            except NetworkError: report['suspend_failed'].append(vm)
+        # Do not claim effective isolation from successful command exit.
+        report['quarantine_applied']=False
         return report

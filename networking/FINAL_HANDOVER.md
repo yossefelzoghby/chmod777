@@ -32,3 +32,6 @@ Do not mark Task 3 fully complete before actual evidence. References: https://li
 
 ## Review follow-up
 See `REVIEW_RESPONSE.md` for the newer code and remaining acceptance requirements. The root-controlled manifest and explicit admission hold have been added; real packet quarantine and boot-time enforcement are not yet demonstrated. Real gateway mode requires a backend-provided CSRF validator; the browser expects a same-origin server-injected CSRF meta value. Default remote-session quota is three. Do not regard the prior test counts as acceptance evidence.
+
+### Production candidate follow-up to ae4ca8b
+See `PRODUCTION_CANDIDATE.md` for the adapter, durable lab reservation planning, operator-only policy staging, boot-deny service template and quarantine recovery candidate. Production mode remains guarded; actual host enforcement, lifecycle integration and acceptance remain unverified. Emergency hold command success or VM suspend success is not proof of packet isolation.
