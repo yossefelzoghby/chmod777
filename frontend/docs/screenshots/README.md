@@ -1,0 +1,1 @@
+Actual browser screenshots have not been captured in the restricted build environment. Run `npm run screenshots` after installing dependencies and Playwright Chromium. Review the synthetic screenshots before committing them. This directory intentionally contains no fabricated screenshots.
