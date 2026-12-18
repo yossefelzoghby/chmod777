@@ -1,12 +1,14 @@
 from fastapi import Depends, Request, Query, Header
 from sqlalchemy import select, update, or_, func
 from sqlalchemy.orm import Session
-from uuid import UUID
+from uuid import UUID, uuid4
 import secrets
 from backend.database.models import User, Quota, Resource, Job, JobEvent, Notification, RemoteSession, SecurityEvent, UsageEvent, OSTemplate, ImageAccess, TenantNetwork, VMDisk, ContainerVolume, TenantRuntimeIdentity, Reservation, AuditLog, now
 from backend.schemas.resources import VMCreate, ContainerCreate, DockerfileCreate, PullImage, BuildImage, Rename, VMUpdate, TicketConsume, TemplateToggle, CreditChange, PricingChange, Estimate, NetworkCreate, Sensitive, DiskExpand, PricingPlanChange
 from backend.services.control import allocation, check_capacity, enqueue, pending, fingerprint, finish, usage, QUOTA_FIELDS, capacity_lock, release_failed, cancel_reservation, configure_snapshot, emit_usage, image_in_use
-from backend.services.providers import TRANSITIONS, OperationContext
+from backend.services.providers import TRANSITIONS, OperationContext, MockCompute
+from backend.security.container_secrets import protect_config, container_fingerprint
+from backend.schemas.final_responses import EstimateResponse, WalletResponse, PlansResponse
 from backend.security.crypto import digest
 from backend.services.catalog import CATALOG, catalog, validate
 from backend.services.remote import close, view as remote_view, live_filter
@@ -16,7 +18,7 @@ PREFIX='/api/v1'
 def register_platform(app,db,current,permission,out,fail,utc,reauthorize):
     providers=app.state.providers
     def public(r):
-        return {'id':r.id,'owner_id':r.owner_id,'name':r.name,'kind':r.kind,'state':r.state,'config':{k:v for k,v in r.config.items() if k not in {'ssh_public_key','environment','dockerfile_snapshot'}},'created_at':utc(r.created_at),'mock':True}
+        return {'id':r.id,'owner_id':r.owner_id,'name':r.name,'kind':r.kind,'state':r.state,'config':{k:v for k,v in r.config.items() if k not in {'ssh_public_key','environment','environment_encrypted','dockerfile_snapshot'}},'created_at':utc(r.created_at),'mock':True}
     def job_view(j): return {'id':j.id,'job_id':j.id,'resource_id':j.resource_id,'operation':j.operation,'state':j.state,'error':j.error,'created_at':utc(j.created_at),'finished_at':utc(j.finished_at)}
     def owned(s,owner,rid,kind=None):
         q=select(Resource).where(Resource.id==str(rid),Resource.owner_id==owner,Resource.state!='deleted')
@@ -29,10 +31,10 @@ def register_platform(app,db,current,permission,out,fail,utc,reauthorize):
         if j and j.fingerprint!=fp: fail(409,'idempotency_conflict')
         return j
     def create_job(s,owner,kind,name,config,key,operation='create'):
-        fp=fingerprint(operation,[kind,name,config]); old=prior(s,owner,key,fp)
+        fp=container_fingerprint(app.state.container_secret_key,owner,operation,name,config) if kind=='container' else fingerprint(operation,[kind,name,config]); old=prior(s,owner,key,fp)
         if old: return old
         if not check_capacity(s,owner,allocation(kind,config),providers.host): fail(409,'quota_exceeded')
-        if not providers.billing.authorize(s,owner,config): fail(409,'insufficient_balance')
+        if not providers.billing.authorize(s,owner,{"resource_type":kind,"allocation":allocation(kind,config),"operation":operation}): fail(409,'insufficient_balance')
         if kind=='container':
             requested={(p['requested_host_port'],p['protocol']) for p in config.get('ports',[]) if p['requested_host_port'] is not None}
             if requested:
@@ -40,7 +42,9 @@ def register_platform(app,db,current,permission,out,fail,utc,reauthorize):
                     reservation=s.get(Reservation,other.id)
                     if reservation and reservation.released_at is not None: continue
                     if requested & {(p['requested_host_port'],p['protocol']) for p in other.config.get('ports',[]) if p['requested_host_port'] is not None}: fail(409,'host_port_unavailable')
-        r=Resource(owner_id=owner,kind=kind,name=name,config=config,state='creating');s.add(r);s.flush()
+        rid=str(uuid4())
+        stored=protect_config(app.state.container_secret_key,owner,rid,config) if kind=='container' else config
+        r=Resource(id=rid,owner_id=owner,kind=kind,name=name,config=stored,state='creating');s.add(r);s.flush()
         s.add(Reservation(resource_id=r.id,allocation=allocation(kind,config)))
         if kind=='vm': s.add(VMDisk(resource_id=r.id,size_gib=config['disk_gib']))
         if kind=='container':
@@ -58,7 +62,7 @@ def register_platform(app,db,current,permission,out,fail,utc,reauthorize):
             if image_in_use(s,r.id): fail(409,'image_in_use')
         if operation in {'start','restart','resume'}:
             if not check_capacity(s,owner,{k:0 for k in QUOTA_FIELDS},providers.host): fail(409,'quota_exceeded')
-            if not providers.billing.authorize(s,owner,r.config): fail(409,'insufficient_balance')
+            if not providers.billing.authorize(s,owner,{"resource_type":kind,"allocation":allocation(kind,r.config),"operation":operation}): fail(409,'insufficient_balance')
         return enqueue(s,owner,r,operation,key,fp)
     def key_header(key: str=Header(alias='Idempotency-Key',min_length=8,max_length=100,pattern=r'^[a-zA-Z0-9_.:-]+$')): return key
     @app.get(PREFIX+'/os/templates')
@@ -191,8 +195,8 @@ def register_platform(app,db,current,permission,out,fail,utc,reauthorize):
             if not validate(s,config,False): fail(422,'invalid_template_configuration')
             delta={k:v-allocation('vm',r.config)[k] for k,v in allocation('vm',config).items()}
             if not check_capacity(s,owner,delta,providers.host): fail(409,'quota_exceeded')
-            if not providers.billing.authorize(s,owner,config): fail(409,'insufficient_balance')
-            try: result=providers.virtualization.configure(s,r,config)
+            if not providers.billing.authorize(s,owner,{"resource_type":"vm","allocation":allocation("vm",config),"operation":"configure"}): fail(409,'insufficient_balance')
+            try: result=MockCompute().configure(s,r,config)
             except ValueError: fail(409,'provider_configuration_failed')
             if result.state!='stopped': fail(409,'provider_configuration_failed')
             j=enqueue(s,owner,r,'configure','mock-configure-'+secrets.token_hex(16),fingerprint('configure',config))
@@ -213,7 +217,7 @@ def register_platform(app,db,current,permission,out,fail,utc,reauthorize):
         old_alloc=allocation('vm',r.config);new_alloc=allocation('vm',config)
         reserved={k:max(v,old_alloc[k]) for k,v in new_alloc.items()}
         if not check_capacity(s,owner,{k:v-old_alloc[k] for k,v in reserved.items()},providers.host): fail(409,'quota_exceeded')
-        if not providers.billing.authorize(s,owner,config): fail(409,'insufficient_balance')
+        if not providers.billing.authorize(s,owner,{"resource_type":"vm","allocation":allocation("vm",config),"operation":"configure"}): fail(409,'insufficient_balance')
         s.merge(Reservation(resource_id=r.id,allocation=reserved))
         j=enqueue(s,owner,r,'configure',key,fp,payload=changes)
         return out(request,job_view(j))
@@ -304,7 +308,7 @@ def register_platform(app,db,current,permission,out,fail,utc,reauthorize):
     def add_billing(view):
         def billing(request:Request,identity=Depends(current),s:Session=Depends(db)):
             return out(request,providers.billing.view(s,identity[0].id,view))
-        app.add_api_route(PREFIX+'/billing/'+view,billing,methods=['GET'],name='billing_'+view)
+        app.add_api_route(PREFIX+'/billing/'+view,billing,methods=['GET'],name='billing_'+view,response_model={'wallet':WalletResponse,'pricing':PlansResponse}.get(view))
     for view in ['wallet','pricing','usage','transactions','summary']: add_billing(view)
     @app.get(PREFIX+'/admin/resources')
     def resources(request:Request,offset:int=Query(0,ge=0),limit:int=Query(25,ge=1,le=100),identity=Depends(permission('resource.manage_all')),s:Session=Depends(db)):
@@ -314,9 +318,11 @@ def register_platform(app,db,current,permission,out,fail,utc,reauthorize):
     def security(request:Request,identity=Depends(permission('security.read')),s:Session=Depends(db)):
         return out(request,[{'request_id':e.request_id,'code':e.code,'actor_id':e.actor_id,'timestamp':utc(e.timestamp)} for e in s.scalars(select(SecurityEvent).order_by(SecurityEvent.timestamp.desc()).limit(100))])
 
-    @app.post(PREFIX+'/billing/estimate')
+    @app.post(PREFIX+'/billing/estimate',response_model=EstimateResponse)
     def estimate(body:Estimate,request:Request,identity=Depends(current),s:Session=Depends(db)):
-        return out(request,providers.billing.estimate(s,body.resource_type,body.hours))
+        try: result=providers.billing.estimate(s,body)
+        except ValueError: fail(409,'pricing_version_changed')
+        return out(request,result)
     @app.get(PREFIX+'/admin/users/{user_id}/billing')
     def admin_wallet(user_id:UUID,request:Request,identity=Depends(permission('billing.adjust')),s:Session=Depends(db)):
         if not s.get(User,str(user_id)): fail(404,'not_found')

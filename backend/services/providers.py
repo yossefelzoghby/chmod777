@@ -7,6 +7,8 @@ from sqlalchemy.orm import Session
 from backend.database.models import Resource, MockRuntime, MockWallet, MockCredit, MockPricing, MockDebit, UsageEvent, User
 from sqlalchemy import select, func
 from backend.services.catalog import CATALOG
+from backend.services.billing_quotes import INITIAL_CREDIT_MILLI, DEFAULT_BASE, plan, quote
+from backend.schemas.resources import Estimate
 
 @dataclass(frozen=True)
 class Result:
@@ -47,7 +49,7 @@ class BillingProvider(Protocol):
     def authorize(self, s: Session, owner: str, config: dict) -> bool: ...
     def view(self, s: Session, owner: str, view: str) -> dict: ...
     def admin_transactions(self,s: Session,offset: int,limit: int) -> dict: ...
-    def estimate(self,s: Session,resource_type: str,hours: int) -> dict: ...
+    def estimate(self,s: Session,request: Estimate) -> dict: ...
     def credit(self,s: Session,owner: str,actor: str,amount: int,reason: str,request_id: str,idempotency_key: str) -> dict: ...
     def pricing(self,s: Session,resource_type: str,rate: int) -> dict: ...
 
@@ -107,18 +109,23 @@ class MockBilling:
         return owner not in self.denied and (wallet is None or wallet.balance_milli>0)
     def wallet(self,s,owner):
         row=s.get(MockWallet,owner)
-        return {'mock':True,'balance_milli':row.balance_milli if row else 100000,'initial_credit_milli':100000,'unit':'mCT'}
+        from decimal import Decimal
+        balance=row.balance_milli if row else INITIAL_CREDIT_MILLI
+        return {'mock':True,'balance_milli':balance,'initial_credit_milli':INITIAL_CREDIT_MILLI,'unit':'mCT','balance_ct':format(Decimal(balance)/1000,'f'),'initial_credit_ct':1000,'mct_per_ct':1000}
     def rate(self,s,kind):
         row=s.get(MockPricing,kind)
-        return row.rate_milli if row else {'vm':1000,'container':500,'image':100}[kind]
+        return row.rate_milli if row else DEFAULT_BASE[kind]
+    def pricing_plan(self,s,kind):
+        row=s.get(MockPricing,kind)
+        return plan(kind,row.rate_milli if row else DEFAULT_BASE[kind],row.version if row else 1)
     def view(self,s,owner,view):
         if view=='wallet': return self.wallet(s,owner)
-        if view=='pricing': return {'mock':True,'unit':'mCT/hour','plans':[{'resource_type':k,'rate_milli':self.rate(s,k)} for k in ('vm','container','image')]}
+        if view=='pricing': return {'mock':True,'unit':'mCT/hour','credit_unit':'mCT','mct_per_ct':1000,'plans':[self.pricing_plan(s,k) for k in ('vm','container','image')]}
         if view=='transactions':
             credits=[{'id':x.id,'amount_milli':x.amount_milli,'kind':'credit','created_at':x.created_at} for x in s.scalars(select(MockCredit).where(MockCredit.owner_id==owner).order_by(MockCredit.created_at.desc()).limit(100))]
             debits=[{'id':x.id,'amount_milli':-x.amount_milli,'kind':'debit','created_at':x.created_at} for x in s.scalars(select(MockDebit).where(MockDebit.owner_id==owner).order_by(MockDebit.created_at.desc()).limit(100))]
             records=sorted(credits+debits,key=lambda x:(x['created_at'],x['id']),reverse=True)[:100]
-            return {'mock':True,'records':records,'initial_credit_milli':100000}
+            return {'mock':True,'records':records,'initial_credit_milli':INITIAL_CREDIT_MILLI}
         if view=='usage':
             from backend.events.contract import serialize_usage
             return {'mock':True,'records':[serialize_usage(x) for x in s.scalars(select(UsageEvent).where(UsageEvent.owner_id==owner).order_by(UsageEvent.occurred_at.desc()).limit(100))]}
@@ -131,20 +138,34 @@ class MockBilling:
         combined=union_all(select(MockCredit.id,MockCredit.owner_id,MockCredit.amount_milli.label('amount_milli'),MockCredit.created_at,literal('credit').label('kind')),select(MockDebit.id,MockDebit.owner_id,(-MockDebit.amount_milli).label('amount_milli'),MockDebit.created_at,literal('debit').label('kind'))).subquery()
         rows=s.execute(select(combined).order_by(combined.c.created_at.desc(),combined.c.id).offset(offset).limit(limit)).mappings()
         return {'records':[dict(row) for row in rows],'offset':offset,'limit':limit}
-    def estimate(self,s,resource_type,hours): return {'mock':True,'estimated_milli':self.rate(s,resource_type)*hours,'unit':'mCT','hours':hours}
+    def estimate(self,s,request):
+        kind=request.resource_type
+        row=s.get(MockPricing,kind)
+        base,version=(row.rate_milli,row.version) if row else (DEFAULT_BASE[kind],1)
+        if request.pricing_version and request.pricing_version!=plan(kind,base,version)['pricing_version']:
+            raise ValueError('pricing_version_changed')
+        return quote(kind,base,version,request.seconds(),request.state,request.allocation.model_dump() if request.allocation else None)
     def credit(self,s,owner,actor,amount,reason,request_id,idempotency_key):
         previous=s.scalar(select(MockCredit).where(MockCredit.actor_id==actor,MockCredit.idempotency_key==idempotency_key))
         if previous:
             if (previous.owner_id,previous.amount_milli,previous.reason)!=(owner,amount,reason): raise ValueError('idempotency_conflict')
             return {**self.wallet(s,owner),'replayed':True}
         row=s.get(MockWallet,owner)
-        if row is None: row=MockWallet(owner_id=owner,balance_milli=100000);s.add(row)
+        if row is None: row=MockWallet(owner_id=owner,balance_milli=INITIAL_CREDIT_MILLI);s.add(row)
         row.balance_milli+=amount
         s.add(MockCredit(owner_id=owner,actor_id=actor,amount_milli=amount,reason=reason,request_id=request_id,idempotency_key=idempotency_key))
         return {**self.wallet(s,owner),'replayed':False}
     def pricing(self,s,resource_type,rate):
-        s.merge(MockPricing(id=resource_type,rate_milli=rate))
-        return {'mock':True,'resource_type':resource_type,'rate_milli':rate}
+        from backend.services.control import capacity_lock
+        capacity_lock(s)
+        row=s.get(MockPricing,resource_type)
+        if row:
+            row.rate_milli=rate
+            row.version+=1
+        else:
+            row=MockPricing(id=resource_type,rate_milli=rate,version=2);s.add(row)
+        s.flush()
+        return {'mock':True,**plan(resource_type,rate,row.version)}
 
 @dataclass
 class Providers:

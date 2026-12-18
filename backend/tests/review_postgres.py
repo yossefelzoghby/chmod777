@@ -13,7 +13,7 @@ from alembic.config import Config
 from backend.tests import postgres_smoke as smoke, postgres_concurrency as concurrency, postgres_recovery as recovery, postgres_backup_restore as backup
 from backend.database.models import Base
 ROOT=Path(__file__).resolve().parents[2]
-HEAD='0004_completion'; BASELINE='2c9dc95b4cdf'
+HEAD='0005_final_independent'; BASELINE='2c9dc95b4cdf'
 ROLES=('chmod777_app','chmod777_worker','postgres','chmod777_migration')
 
 def check(ok,label):
@@ -22,7 +22,16 @@ def check(ok,label):
 
 def main():
     if input('Stop API/workers. Confirm this is ONLY local synthetic chmod777_dev by typing YES: ')!='YES': raise SystemExit("Verification cancelled")
-    subprocess.run([sys.executable,'-m','pytest','-q','backend/tests'],cwd=ROOT,check=True)
+    from backend.security.container_secrets import checked_key
+    checked_key(os.getenv('CONTAINER_SECRET_KEY'))
+    print('Running automated tests (may take a few minutes)...',flush=True)
+    test_run=subprocess.run([sys.executable,'-m','pytest','-q','backend/tests'],cwd=ROOT,capture_output=True,text=True)
+    print(test_run.stdout,flush=True)
+    if test_run.stderr: print(test_run.stderr,flush=True)
+    test_run.check_returncode()
+    import re
+    match=re.search(r'(\d+ passed[^\n]*)',test_run.stdout)
+    test_summary=match.group(1) if match else 'pytest exited 0'
     passwords={role:getpass.getpass('Password for '+role+': ') for role in ROLES}
     def conn(role,db='chmod777_dev'):
         return psycopg.connect(host='127.0.0.1',port=5432,user=role,password=passwords[role],dbname=db,connect_timeout=5,autocommit=True)
@@ -43,7 +52,7 @@ def main():
             db='postgres' if role=='postgres' else 'chmod777_dev'
             with conn(role,db) as c: check(c.execute('SELECT current_user,current_database()').fetchone()==(role,db),'database identity '+role)
         with conn('chmod777_migration') as c:
-            check(c.execute('SELECT version_num FROM alembic_version').fetchone()[0] in (BASELINE,'0003_review',HEAD),'expected development revision')
+            check(c.execute('SELECT version_num FROM alembic_version').fetchone()[0] in (BASELINE,'0003_review','0004_completion',HEAD),'expected development revision')
             check(c.execute("SELECT count(*) FROM jobs WHERE state IN ('pending','running')").fetchone()[0]==0,'no unfinished development jobs')
         # Full PostgreSQL migration lifecycle only on a uniquely named disposable database.
         with conn('postgres','postgres') as admin:
@@ -66,6 +75,7 @@ def main():
         # Existing user approved running the local drill; no destructive downgrade of development.
         with conn('chmod777_migration') as c:
             revision=c.execute('SELECT version_num FROM alembic_version').fetchone()[0]
+            prior_wallets=c.execute('SELECT count(*),coalesce(sum(balance_milli),0) FROM mock_wallets').fetchone() if revision=='0004_completion' else None
         if revision!=HEAD:
             from tempfile import TemporaryDirectory
             # A pre-upgrade dump is retained only while applying the migration; migration is transactional.
@@ -78,11 +88,23 @@ def main():
             with c.transaction():
                 c.execute((ROOT/'backend/database/review-dev-grants.sql').read_text())
         with conn('chmod777_migration') as c:
-            check(c.execute('SELECT version_num FROM alembic_version').fetchone()==(HEAD,),'new development revision')
+            check(c.execute('SELECT version_num FROM alembic_version').fetchone()==(HEAD,),'new development revision '+HEAD)
+            server_version=c.execute('SHOW server_version').fetchone()[0]
+            print('PostgreSQL server:',server_version,flush=True)
             actual={r[0] for r in c.execute("SELECT tablename FROM pg_tables WHERE schemaname='public'")}
             check(actual==set(Base.metadata.tables)|{'alembic_version'},'development tables match models')
+            check(c.execute("SELECT count(*) FROM resources WHERE kind='container' AND config::jsonb ? 'environment'").fetchone()[0]==0,'no plaintext legacy container environment configuration')
+            if prior_wallets is not None:
+                count,total=c.execute('SELECT count(*),coalesce(sum(balance_milli),0) FROM mock_wallets').fetchone()
+                check(count==prior_wallets[0] and total==prior_wallets[1]+count*900000,'existing synthetic wallet credit delta preserved')
+            # Confirm persistent encryption key matches all migrated tokens without displaying plaintext.
+            from types import SimpleNamespace as NS
+            from backend.security.container_secrets import resolve_environment
+            for rid,owner,config in c.execute("SELECT id,owner_id,config FROM resources WHERE kind='container' AND config::jsonb ? 'environment_encrypted'"):
+                resolve_environment(os.environ['CONTAINER_SECRET_KEY'],NS(owner_id=owner,resource_id=rid,operation='create'),NS(owner_id=owner,id=rid,kind='container',config=config))
+            check(True,'persistent container key opens tenant-bound synthetic envelopes')
         with conn('chmod777_worker') as c:
-            for field in ('password_hash','mfa_encrypted'):
+            for field in ('password_hash','mfa_encrypted','mfa_pending_encrypted','email','email_verification_hash'):
                 try: c.execute(sql.SQL('SELECT {} FROM users LIMIT 1').format(sql.Identifier(field))).fetchall()
                 except psycopg.errors.InsufficientPrivilege: check(True,'worker denied '+field)
                 else: raise RuntimeError('Worker can read credential field '+field)
@@ -109,11 +131,13 @@ def main():
         run(passwords)
         from backend.tests.postgres_completion import run as completion_run
         completion_run(passwords)
+        from backend.tests.postgres_final_independent import run as final_run
+        final_run(passwords)
         # Restore probes require a synthetic remote-session row created above.
         backup.main()
     finally:
         passwords.clear()
-    (ROOT/'backend/final-local-evidence.md').write_text('# Review verification\n\nUTC: '+datetime.now(timezone.utc).isoformat()+'\n\n- pytest review suite: passed\n- PostgreSQL migration drill and new development revision: passed\n- PostgreSQL credential-column denial: passed\n- PostgreSQL smoke, concurrency, recovery, backup/restore: passed\n- PostgreSQL review feature and completion checks (typed resize, cancellation, container, admin billing): passed\n\nSynthetic/mock providers only. Real deployment, Member 2 template IDs/metadata and Member 4 billing engine remain subject to integration review.\n',encoding='utf-8')
+    (ROOT/'backend/final-local-evidence.md').write_text('# Review verification — 0005_final_independent\n\nUTC: '+datetime.now(timezone.utc).isoformat()+'\n\n- pytest review suite: '+test_summary+'\n- PostgreSQL server: '+server_version+'\n- PostgreSQL migration drill and new development revision: passed\n- PostgreSQL credential-column denial: passed\n- PostgreSQL smoke, concurrency, recovery, backup/restore: passed\n- PostgreSQL review feature and completion checks (typed resize, cancellation, container, admin billing): passed\n- PostgreSQL final independent checks (email verification/reset, secret storage, pricing quote/version): passed\n\nSynthetic/mock providers only. Real deployment, Member 2 template IDs/metadata and Member 4 billing engine remain subject to integration review.\n',encoding='utf-8')
     print('REVIEW LOCAL VERIFICATION PASSED — MOCK PROVIDERS ONLY')
     print('STOP before commit/push/PR; review evidence and remaining gates.')
     subprocess.run(['git','status','--short'],cwd=ROOT,check=True)

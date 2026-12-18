@@ -1,4 +1,4 @@
--- Dedicated synthetic chmod777_dev only. Run as DB owner/superuser after 0004_completion.
+-- Dedicated synthetic chmod777_dev only. Run as DB owner/superuser after 0005_final_independent.
 -- Baseline privileges remain; narrow worker user access before adding new grants.
 REVOKE SELECT ON users FROM chmod777_worker;
 REVOKE UPDATE ON users FROM chmod777_worker;

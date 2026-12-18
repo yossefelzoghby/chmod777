@@ -56,13 +56,13 @@ def run(passwords):
             require(expect(c.get(PREFIX+'/metrics'),200,'container quota')['allocated']['disk_gib']==7,'image, container and volume storage accounted')
             work(write(c,'/containers/'+ct['resource_id'],method='DELETE',key='ct-delete',code=202));work(write(c,'/images/'+iid,method='DELETE',key='img-delete',code=202))
             # Trusted synthetic posted debit fixture, not a charge calculation or browser endpoint.
-            with trusted.begin() as s: s.add(MockDebit(owner_id=uid,amount_milli=1250));s.get(MockWallet,uid).balance_milli=98750
+            with trusted.begin() as s: s.add(MockDebit(owner_id=uid,amount_milli=1250));s.get(MockWallet,uid).balance_milli=998750
             require(expect(c.get(PREFIX+'/billing/summary'),200,'billing summary')['spending_milli']==1250,'nonzero posted synthetic spending')
             expect(c.get(PREFIX+'/admin/billing'),403,'normal user admin billing denied')
             t=int(time.time());expect(a.post(PREFIX+'/auth/login',json={'username':'pg_admin_'+tag,'password':admin_pw,'otp':totp(secret,t//30)}),200,'synthetic MFA admin login')
             with patch('backend.main.now',lambda:t+30):
                 body={'password':admin_pw,'otp':totp(secret,(t+30)//30),'reason':'synthetic verification','amount_milli':500}
-                require(write(a,'/admin/users/'+uid+'/credits',body,key='credit')['balance_milli']==99250,'admin credit applied')
+                require(write(a,'/admin/users/'+uid+'/credits',body,key='credit')['balance_milli']==999250,'admin credit applied')
             summary=expect(a.get(PREFIX+'/admin/users/'+uid+'/billing'),200,'admin wallet and history');require(summary['summary']['spending_milli']==1250,'admin spending view')
             require(any(r['owner_id']==uid and r['amount_milli']==-1250 for r in expect(a.get(PREFIX+'/admin/billing?limit=100'),200,'admin global transactions')['transactions']['records']),'global debit view')
             write(a,'/auth/logout');write(c,'/auth/logout')

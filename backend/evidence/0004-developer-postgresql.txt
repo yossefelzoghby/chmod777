@@ -1,0 +1,218 @@
+User-provided successful Windows PostgreSQL verification, 2026-12-12; revision 0004_completion.
+Selected execution lines from the actual terminal output; prompts/paths omitted.
+82 passed, 1 warning in 93.28s (0:01:33)
+PASS: database identity chmod777_app
+PASS: database identity chmod777_worker
+PASS: database identity postgres
+PASS: database identity chmod777_migration
+PASS: expected development revision
+PASS: no unfinished development jobs
+Temporary migration database: chmod777_review_4b07ce54fedc
+PASS: 13 seeded templates on PostgreSQL
+No new upgrade operations detected.
+PASS: PostgreSQL upgrade/downgrade/reapply and metadata comparison
+Temporary migration database removed.
+PASS: pre-upgrade synthetic backup created
+PASS: new development revision
+PASS: development tables match models
+PASS: worker denied password_hash
+PASS: worker denied mfa_encrypted
+PASS: worker can read minimal user identity/status
+PASS: app can read mock runtime; cannot mutate it
+PASS: private billing consumer may acknowledge only; no credentials or event mutation
+PASS: PostgreSQL connection as chmod777_app
+PASS: PostgreSQL connection as chmod777_worker
+PASS: Register pg_a_7e7c3d09b1 (HTTP 201)
+PASS: Login pg_a_7e7c3d09b1 (HTTP 200)
+PASS: Authenticated profile (HTTP 200)
+PASS: Register pg_b_7e7c3d09b1 (HTTP 201)
+PASS: Login pg_b_7e7c3d09b1 (HTTP 200)
+PASS: Authenticated profile (HTTP 200)
+PASS: VM create queued (HTTP 202)
+PASS: Idempotent retry (HTTP 202)
+PASS: Cross-tenant VM denied (HTTP 404)
+PASS: Cross-tenant job denied (HTTP 404)
+PASS: Normal user admin access denied (HTTP 403)
+PASS: Read worker result (HTTP 200)
+PASS: Separate worker role completed mock provisioning
+PASS: start queued (HTTP 202)
+PASS: start job result (HTTP 200)
+PASS: start resource state (HTTP 200)
+PASS: shutdown queued (HTTP 202)
+PASS: shutdown job result (HTTP 200)
+PASS: shutdown resource state (HTTP 200)
+PASS: delete queued (HTTP 202)
+PASS: delete job result (HTTP 200)
+PASS: delete resource state (HTTP 404)
+PASS: CSRF protection (HTTP 403)
+PASS: Logout (HTTP 200)
+PASS: Revoked session denied (HTTP 401)
+PASS: Logout (HTTP 200)
+PASS: Revoked session denied (HTTP 401)
+POSTGRESQL SMOKE TEST PASSED (mock compute; no real VM created)
+PASS: Register pg_race_0d390bc0e5 (HTTP 201)
+PASS: Login synthetic user (HTTP 200)
+PASS: 4 concurrent identical requests produced exactly 1 job
+PASS: 5 concurrent requests; 2 accepted, 3 rejected by quota
+PASS: Read reserved resources (HTTP 200)
+PASS: Pending allocations counted exactly once
+PASS: Read creation job (HTTP 200)
+PASS: Read creation job (HTTP 200)
+PASS: Read creation job (HTTP 200)
+PASS: 2 competing worker threads produced 3 unique usage events
+PASS: Queue synthetic VM deletion (HTTP 202)
+PASS: Queue synthetic VM deletion (HTTP 202)
+PASS: Queue synthetic VM deletion (HTTP 202)
+PASS: Read released resources (HTTP 200)
+PASS: Resources released; 6 distinct lifecycle events retained
+PASS: Logout (HTTP 200)
+POSTGRESQL CONCURRENCY TEST PASSED (mock compute)
+PASS: Correct recovery worker identity
+PASS: No unfinished jobs before recovery drill
+PASS: Register synthetic recovery user (HTTP 201)
+PASS: Login recovery user (HTTP 200)
+PASS: Queue recovery VM (HTTP 202)
+PASS: Interrupted transaction rolls back to pending
+PASS: Interrupted mock runtime not persisted
+PASS: Interrupted transaction emits no usage event
+PASS: Retry picked up job
+PASS: Retry successfully provisions mock resource
+PASS: Exactly one successful usage event
+PASS: Queue cleanup of synthetic VM (HTTP 202)
+PASS: Worker picked up cleanup
+PASS: Read cleanup job (HTTP 200)
+PASS: Synthetic VM cleanup succeeded
+PASS: Logout recovery user (HTTP 200)
+POSTGRESQL RECOVERY TEST PASSED (injected mock interruption)
+PASS: register review user (HTTP 201)
+PASS: login review user (HTTP 200)
+PASS: catalog (HTTP 200)
+PASS: 13 catalog records
+CHECK: POST /vms
+PASS: /vms (HTTP 202)
+PASS: worker processed job
+PASS: job status (HTTP 200)
+PASS: job succeeded
+CHECK: PATCH /vms/31d91a07-4dfc-4893-bb6f-91c8fdef9437
+PASS: /vms/31d91a07-4dfc-4893-bb6f-91c8fdef9437 (HTTP 200)
+PASS: VM expansion persisted
+CHECK: POST /vms/31d91a07-4dfc-4893-bb6f-91c8fdef9437/start
+PASS: /vms/31d91a07-4dfc-4893-bb6f-91c8fdef9437/start (HTTP 202)
+PASS: worker processed job
+PASS: job status (HTTP 200)
+PASS: job succeeded
+CHECK: POST /vms/31d91a07-4dfc-4893-bb6f-91c8fdef9437/vnc/session
+PASS: /vms/31d91a07-4dfc-4893-bb6f-91c8fdef9437/vnc/session (HTTP 403)
+CHECK: POST /vms/31d91a07-4dfc-4893-bb6f-91c8fdef9437/ssh/session
+PASS: /vms/31d91a07-4dfc-4893-bb6f-91c8fdef9437/ssh/session (HTTP 201)
+CHECK: POST /sessions/44e7f2ff-f8af-4e2c-94ac-5ed1ecee4c18/mock-consume
+PASS: /sessions/44e7f2ff-f8af-4e2c-94ac-5ed1ecee4c18/mock-consume (HTTP 200)
+CHECK: POST /sessions/44e7f2ff-f8af-4e2c-94ac-5ed1ecee4c18/mock-consume
+PASS: /sessions/44e7f2ff-f8af-4e2c-94ac-5ed1ecee4c18/mock-consume (HTTP 409)
+CHECK: POST /vms/31d91a07-4dfc-4893-bb6f-91c8fdef9437/shutdown
+PASS: /vms/31d91a07-4dfc-4893-bb6f-91c8fdef9437/shutdown (HTTP 202)
+PASS: worker processed job
+PASS: job status (HTTP 200)
+PASS: job succeeded
+PASS: session records (HTTP 200)
+PASS: worker closed connection record
+CHECK: DELETE /vms/31d91a07-4dfc-4893-bb6f-91c8fdef9437
+PASS: /vms/31d91a07-4dfc-4893-bb6f-91c8fdef9437 (HTTP 202)
+PASS: worker processed job
+PASS: job status (HTTP 200)
+PASS: job succeeded
+CHECK: POST /images/pull
+PASS: /images/pull (HTTP 202)
+PASS: worker processed job
+PASS: job status (HTTP 200)
+PASS: job succeeded
+PASS: long reference (HTTP 200)
+PASS: long reference roundtrip
+PASS: image allocation (HTTP 200)
+PASS: image storage accounted
+CHECK: DELETE /images/0c490caf-ce0f-436b-874c-2279b6adf095
+PASS: /images/0c490caf-ce0f-436b-874c-2279b6adf095 (HTTP 202)
+PASS: worker processed job
+PASS: job status (HTTP 200)
+PASS: job succeeded
+PASS: released allocation (HTTP 200)
+PASS: storage released
+CHECK: POST /auth/logout
+PASS: /auth/logout (HTTP 200)
+POSTGRESQL REVIEW FEATURE CHECKS PASSED
+PASS: completion register (HTTP 201)
+PASS: completion login (HTTP 200)
+PASS: /vms (HTTP 202)
+PASS: /jobs/8813c272-2682-4770-a7ef-3d51db1739cb/cancel (HTTP 200)
+PASS: cancel allocation (HTTP 200)
+PASS: cancelled reservation released
+PASS: /vms (HTTP 202)
+PASS: worker handled typed job
+PASS: job status (HTTP 200)
+PASS: job completed
+PASS: /vms/f864d084-1d3e-46a6-83d6-2737bbcb65e5/configure (HTTP 202)
+PASS: queued reservation (HTTP 200)
+PASS: queued resize reserved capacity
+PASS: worker handled typed job
+PASS: job status (HTTP 200)
+PASS: job completed
+PASS: confirmed resize event persisted
+PASS: /vms/f864d084-1d3e-46a6-83d6-2737bbcb65e5 (HTTP 202)
+PASS: worker handled typed job
+PASS: job status (HTTP 200)
+PASS: job completed
+PASS: /images/pull (HTTP 202)
+PASS: worker handled typed job
+PASS: job status (HTTP 200)
+PASS: job completed
+PASS: /networks (HTTP 201)
+PASS: /containers (HTTP 422)
+PASS: /containers (HTTP 202)
+PASS: worker handled typed job
+PASS: job status (HTTP 200)
+PASS: job completed
+PASS: container quota (HTTP 200)
+PASS: image, container and volume storage accounted
+PASS: /containers/239b8380-c9be-45ec-b6c3-4fb1ac8be48f (HTTP 202)
+PASS: worker handled typed job
+PASS: job status (HTTP 200)
+PASS: job completed
+PASS: /images/8eab685f-c923-4174-8a19-3dae0403bd51 (HTTP 202)
+PASS: worker handled typed job
+PASS: job status (HTTP 200)
+PASS: job completed
+PASS: billing summary (HTTP 200)
+PASS: nonzero posted synthetic spending
+PASS: normal user admin billing denied (HTTP 403)
+PASS: synthetic MFA admin login (HTTP 200)
+PASS: /admin/users/315351ae-0a7e-4b80-b5da-c9d5df5a85f5/credits (HTTP 200)
+PASS: admin credit applied
+PASS: admin wallet and history (HTTP 200)
+PASS: admin spending view
+PASS: admin global transactions (HTTP 200)
+PASS: global debit view
+PASS: /auth/logout (HTTP 200)
+PASS: /auth/logout (HTTP 200)
+POSTGRESQL COMPLETION CHECKS PASSED — synthetic fixtures and mock runtime
+PASS: Source has expected 27 tables
+PASS: Custom-format database backup created
+Temporary restore database: chmod777_restore_f6e10a36d18f
+PASS: All table row counts match
+PASS: All column definitions and nullability match
+PASS: Constraint semantics, counts and enforcement flags match
+NOTE: Only equivalent PG18 enum array casts or generated NOT NULL names differ.
+PASS: Restored jobs_state_check rejects invalid value (SQLSTATE 23514)
+PASS: Restored resources_kind_check rejects invalid value (SQLSTATE 23514)
+PASS: Restored resources_state_check rejects invalid value (SQLSTATE 23514)
+PASS: Restored users_role_check rejects invalid value (SQLSTATE 23514)
+PASS: Restored users_status_check rejects invalid value (SQLSTATE 23514)
+PASS: Restored ck_remote_method rejects invalid value (SQLSTATE 23514)
+PASS: All indexes match
+PASS: Alembic revision matches
+PASS: Restored table/schema ACL checks match expected restrictions
+PASS: Restored app mock runtime read-only privilege matches
+PASS: Database-level CONNECT and CREATE restrictions match
+PASS: Source row counts and schema unchanged during drill
+Temporary restore database removed.
+POSTGRESQL BACKUP AND RESTORE TEST PASSED (synthetic data; temporary dump removed)
+REVIEW LOCAL VERIFICATION PASSED — MOCK PROVIDERS ONLY

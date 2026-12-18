@@ -16,7 +16,8 @@ from psycopg import sql
 
 HOST, PORT = '127.0.0.1', 5432
 SOURCE, OWNER = 'chmod777_dev', 'chmod777_migration'
-BIN = Path(r'C:\Program Files\PostgreSQL\18\bin')
+BIN = Path(os.getenv('PG_BIN', r'C:\Program Files\PostgreSQL\18\bin'))
+SUFFIX = '.exe' if os.name=='nt' else ''
 
 
 def connect(user, password, database):
@@ -29,7 +30,7 @@ def cli(tool, password, *args):
     env = os.environ.copy()
     env['PGPASSWORD'] = password
     env['PGCONNECT_TIMEOUT'] = '5'
-    subprocess.run([str(BIN / (tool + '.exe')), '-h', HOST, '-p', str(PORT),
+    subprocess.run([str(BIN / (tool + SUFFIX)), '-h', HOST, '-p', str(PORT),
                     '-U', OWNER, '-w', *map(str, args)], env=env, check=True)
 
 
@@ -38,8 +39,9 @@ def snapshot(c):
     counts = {}
     for t in tables:
         counts[t] = c.execute(sql.SQL('SELECT count(*) FROM public.{}').format(sql.Identifier(t))).fetchone()[0]
-    constraints = c.execute("""SELECT t.relname, p.conname, p.contype,
-        pg_get_constraintdef(p.oid), p.convalidated, p.conenforced,
+    enforced = "p.conenforced" if c.info.server_version>=180000 else "TRUE"
+    constraints = c.execute(f"""SELECT t.relname, p.conname, p.contype,
+        pg_get_constraintdef(p.oid), p.convalidated, {enforced},
         p.condeferrable, p.condeferred, p.connoinherit
         FROM pg_constraint p JOIN pg_class t ON t.oid=p.conrelid
         JOIN pg_namespace n ON n.oid=t.relnamespace WHERE n.nspname='public'
@@ -142,7 +144,7 @@ def compare_rows(expected, actual, label):
 
 
 def main():
-    for exe in ('pg_dump.exe', 'pg_restore.exe'):
+    for exe in ('pg_dump'+SUFFIX, 'pg_restore'+SUFFIX):
         if not (BIN / exe).is_file():
             raise RuntimeError(f'Missing {exe} in {BIN}')
     print('Use ONLY the local synthetic development database. Stop running API/workers first.')
@@ -167,7 +169,7 @@ def main():
                 admin.execute(sql.SQL('REVOKE ALL ON DATABASE {} FROM PUBLIC').format(sql.Identifier(target)))
                 # pg_dump without --create does not include database-level ACLs.
                 # Reapply the documented database CONNECT grants during restore.
-                admin.execute(sql.SQL('GRANT CONNECT ON DATABASE {} TO chmod777_app, chmod777_worker').format(sql.Identifier(target)))
+                admin.execute(sql.SQL('GRANT CONNECT ON DATABASE {} TO chmod777_app, chmod777_worker, chmod777_billing_consumer').format(sql.Identifier(target)))
                 print('Temporary restore database:', target, flush=True)
                 cli('pg_restore', owner_pw, '--exit-on-error', '--single-transaction', '--no-owner', '-d', target, dump)
                 with connect(OWNER, owner_pw, target) as restored:
@@ -187,6 +189,8 @@ def main():
                         has_column_privilege('chmod777_worker','public.users','password_hash','SELECT'),
                         has_column_privilege('chmod777_worker','public.users','mfa_encrypted','SELECT')""").fetchone()
                     check(privileges == (False, False, False, True, True, False, False), 'Restored table/schema ACL checks match expected restrictions')
+                    private_acl = """SELECT has_column_privilege('chmod777_worker','users','email_verification_hash','SELECT'),has_column_privilege('chmod777_worker','users','mfa_pending_encrypted','SELECT'),has_table_privilege('chmod777_billing_consumer','billing_delivery','INSERT'),has_table_privilege('chmod777_billing_consumer','usage_events','UPDATE')"""
+                    check(restored.execute(private_acl).fetchone()==source.execute(private_acl).fetchone()==(False,False,True,False),'Restored private account and billing ACL checks match')
                     mock_acl = """SELECT has_table_privilege('chmod777_app','public.mock_runtime_state','SELECT'),
                         has_any_column_privilege('chmod777_app','public.mock_runtime_state','INSERT'),
                         has_any_column_privilege('chmod777_app','public.mock_runtime_state','UPDATE'),

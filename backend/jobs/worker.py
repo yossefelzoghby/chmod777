@@ -37,6 +37,10 @@ def run_one(factory,providers):
         if r.kind=='image' and j.operation=='delete' and image_in_use(s,r.id):
             finish(s,j,'failed','image_in_use');return True
         if r.kind=='container' and j.operation in {'create','start','restart','resume'}:
+            if 'environment' in r.config:
+                if r.state=='creating':
+                    r.state='failed';release_failed(s,r,confirmed_no_runtime=providers.podman.confirms_absent(s,r))
+                finish(s,j,'failed','unprotected_environment');return True
             image=s.get(Resource,r.config.get('image_id'))
             network=s.get(TenantNetwork,r.config['network_id']) if r.config.get('network_id') else None
             if not image or image.kind!='image' or image.state!='stopped' or (image.owner_id!=owner and not s.get(ImageAccess,(image.id,owner))) or (r.config.get('network_id') and (not network or network.owner_id!=owner or not network.enabled)):
@@ -56,7 +60,7 @@ def run_one(factory,providers):
                 cancel_reservation(s,r,j);finish(s,j,'failed','invalid_configuration');return True
         if j.operation in {'create','start','restart','resume','pull','build','configure'}:
             q=s.get(Quota,owner); used=usage(s,owner); host=usage(s)
-            balance_ok=providers.billing.authorize(s,owner,config)
+            balance_ok=providers.billing.authorize(s,owner,{"resource_type":r.kind,"allocation":allocation(r.kind,config),"operation":j.operation})
             if not q or any(used[k]>getattr(q,k) for k in QUOTA_FIELDS) or any(host[k]>v for k,v in providers.host.capacity().items()) or not balance_ok or (r.kind=='vm' and j.operation=='create' and not validate(s,r.config)):
                 if r.state=='creating':
                     r.state='failed';release_failed(s,r,confirmed_no_runtime=provider.confirms_absent(s,r))
@@ -100,11 +104,23 @@ def run_one(factory,providers):
     return True
 
 def main():
-    from backend.main import create_app, Settings
-    app=create_app(Settings.from_env())
+    import os
+    from backend.services.providers import mock_providers
+    from sqlalchemy import create_engine, text
+    from sqlalchemy.orm import sessionmaker
+    database_url=os.environ['DATABASE_URL']
+    if os.getenv('APP_MODE','development')!='development' or not database_url.startswith('postgresql'):
+        raise RuntimeError('Only isolated PostgreSQL development worker is enabled')
+    # The mock worker needs no MFA key or secret decryption capability.
+    engine=create_engine(database_url,hide_parameters=True,pool_pre_ping=True)
+    with engine.connect() as conn:
+        if conn.execute(text('SELECT current_user')).scalar_one()!='chmod777_worker':
+            raise RuntimeError('Worker requires chmod777_worker database identity')
+    factory=sessionmaker(engine,expire_on_commit=False)
+    providers=mock_providers()
     while True:
         try:
-            if not run_one(app.state.sessions,app.state.providers): time.sleep(1)
+            if not run_one(factory,providers): time.sleep(1)
         except OperationalError:
             # Do not disclose connection strings or credentials in logs.
             log.warning('Database operation failed; retrying worker poll')

@@ -33,3 +33,19 @@ Final batch: admin reset requires `user.manage`, password, fresh TOTP, explicit 
 Worker grant patch explicitly revokes table-wide SELECT on users, grants id/status SELECT and last_login UPDATE only for row lock; deny password_hash and mfa_encrypted. Verify actual denied queries on PostgreSQL, not merely ORM behavior. Audit and usage events remain append-only for runtime roles.
 
 Completion: queued VM configuration uses an owned stopped VM, validated payload, CSRF and idempotency key; worker rechecks reservation, account and permissions. App has INSERT (not UPDATE/DELETE) on usage events for confirmed synchronous mock resize, and SELECT only on mock debit fixtures. Worker has narrow VM config/disk/reservation permissions and cannot read password or MFA fields. `chmod777_billing_consumer` is a NOLOGIN group with SELECT on usage events and SELECT/INSERT on acknowledgements, no credentials, no event mutation and no public route.
+
+
+## Final independent account and secret operations
+| Operation | User | Admin | Mock worker / private billing consumer |
+|---|---|---|---|
+| Register with email | public, ordinary user only | offline bootstrap for admin | denied |
+| Verify current email | own authenticated session + CSRF, single-use proof | own same contract | denied |
+| Change email | own + password | own + password + fresh OTP | denied |
+| Confirm ordinary recovery | valid verified-destination reset proof (generic public request) | offline admin recovery only | denied |
+| Rotate administrator MFA | denied | own + fresh password/OTP then newly enrolled OTP, same session | denied |
+| Allocation quote | own, non-billable | own, non-billable | receives sanitized authorization allocation only |
+| Container secret input | authorized own create; encrypted write-only | same | mock does not decrypt; future authorized provider resolves only matched typed context |
+
+Worker SQL role denied password hash, email, email verification hash, MFA credential
+and pending enrollment secret. Public API may not load a real compute adapter. Dedicated
+secret key is not an MFA key. Production guard unchanged.

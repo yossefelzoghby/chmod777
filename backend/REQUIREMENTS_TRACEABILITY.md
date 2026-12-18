@@ -14,12 +14,20 @@ This matrix is the consolidated source review, not a certification. All referenc
 | Wallet, pricing, credits, usage, transactions, notifications | services/providers.py; platform.py; events/contract.py; events/delivery.py; mock_wallets/mock_credits/mock_pricing/mock_debits | test_review_improvements.py: billing/replay/delivery; test_completion.py: nonzero posted spend, ordered ACK, insufficient balance; postgres_completion.py; no metering engine |
 | Admin dashboard | main.py; platform.py | admin/auth and billing tests; postgres_completion.py; cleanup status explicitly mock |
 | Provider integration | services/providers.py: OperationContext, protocols; contracts/review-api.md; integration-notes.md; OpenAPI and JSON schema | worker tests and provider delegation; real authenticated transport/leases/idempotent reconciliation still required |
-| PostgreSQL & backup, permissions and concurrency | tests/review_postgres.py; postgres_smoke.py; postgres_concurrency.py; postgres_recovery.py; postgres_review_features.py; postgres_completion.py; postgres_backup_restore.py | Run one-shot verifier on synthetic DB; 0004 not yet tested on actual PostgreSQL in author environment |
+| PostgreSQL & backup, permissions and concurrency | tests/review_postgres.py; postgres_smoke.py; postgres_concurrency.py; postgres_recovery.py; postgres_review_features.py; postgres_completion.py; postgres_backup_restore.py | Run one-shot verifier on synthetic DB; 0004 actual Windows PostgreSQL evidence archived; 0005 tested in isolated PostgreSQL 16.2; rerun on target PostgreSQL 18 |
 
 ## Original specification limits that must not be hidden
 - Production guard remains enabled; real HTTPS/WSS reverse proxy, deployment identity, worker transport/leases, trusted gateway and provider reconciliation must be integrated and reviewed. No privileged Docker fallback.
 - No real guest passwords or private keys are accepted; provisioned account or public SSH key choices are supported. Actual guest credential provisioning, image sizes, sandbox restrictions and network policies are integration work.
-- Real verified password reset service is not available; mock sink is explicitly test-only by default. Admin recovery remains offline. Fixed-window rate limiting is documented and retention maintenance is offline.
+- Email verification and verified reset contracts are implemented; actual mail delivery is not configured, mock sink is explicitly test-only by default. Admin recovery remains offline. Fixed-window rate limiting is documented and retention maintenance is offline.
 - Mock debit fixtures represent externally posted synthetic records and are not automatic financial transactions. Real billing schema, durable ledger consumer and charging are Member 4 dependencies. Consumer group has NOLOGIN; deployment must assign reviewed service identity.
 - OpenAPI is generated from route/input models; generic envelope and documented response examples are not a complete independently reviewed typed response schema for every endpoint. Exact external contract agreement and leader approval remain required.
 - Actual permanent data cleanup/anonymization retention, monitoring and physical storage release are not validated here. Do not claim real provider operation or final acceptance.
+
+
+## Final independent review (0005)
+- Credit policy: models.py, billing_quotes.py, providers.py, 0005 migration, quote schema/response; final regressions and PG checks.
+- Account: main.py, resources.py, verified delivery adapter, offline bootstrap/recovery and MFA rotation; actual DB permissions tested.
+- Container secrets: container_secrets.py, create_job, migration, owner/resource-scoped resolution and keyed idempotency; legacy data and PostgreSQL evidence.
+- Worker restriction: entrypoint identity and production guard, API adapter restriction, typed async workflow stays unchanged; real provider authorization still team gate.
+- Team contracts: contracts/final-independent-handoff.md, structured OpenAPI/JSON schemas; team agreement not yet confirmed.

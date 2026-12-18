@@ -47,3 +47,6 @@ Member 2 must confirm actual 13 catalog identifiers, versions, min resources, gu
 - Registry, tags and logs call provider methods; explicit requested host ports are reserved across all non-released containers. No socket exposure, no privileged operations.
 - Reset delivery adapter resolves a previously verified destination by immutable user ID, sends token privately, and failed delivery invalidates the token. Test sink only by default; no verified external delivery configured.
 - For each new successful resource operation, the usage-event reconciliation object includes source_sequence (positive per-resource counter) and legacy_order_unknown (true only for historical unsequenced events). Configure is a supported event type. Consumer must ACK after durable dedup/ledger commit; retry does not send subsequent events for that resource after a failed ACK. Transport/principal and financial ledger integration remain team gates.
+
+## Final independent additions
+See [final-independent-handoff.md](final-independent-handoff.md) for verified account/email/MFA, protected container environment and versioned non-billable allocation quote request/response examples.

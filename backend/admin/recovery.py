@@ -27,6 +27,7 @@ def recover(s, username, password, secret, code, key, reason, epoch):
     u.password_hash = PH.hash(password)
     u.mfa_encrypted = Fernet(key.encode()).encrypt(secret.encode()).decode()
     u.mfa_last_step = epoch // 30
+    u.mfa_pending_encrypted=None;u.mfa_pending_session_id=None;u.mfa_pending_expires_at=None
     s.execute(update(AuthSession).where(AuthSession.user_id == u.id, AuthSession.ended_at.is_(None)).values(ended_at=epoch))
     s.execute(update(PasswordReset).where(PasswordReset.user_id == u.id, PasswordReset.used_at.is_(None)).values(used_at=epoch))
     revoke_remote(s, u.id)

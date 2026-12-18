@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator, EmailStr
 from typing import Literal
 from uuid import UUID
 
@@ -36,7 +36,7 @@ class ContainerCreate(Strict):
     disk_gib: int = Field(ge=1,le=1000,strict=True)
 
     command: list[str] = Field(default_factory=list,max_length=32)
-    environment: dict[str,str] = Field(default_factory=dict,max_length=64)
+    environment: dict[str,str] = Field(default_factory=dict,max_length=64,repr=False,json_schema_extra={"writeOnly":True,"description":"Protected environment values; never returned by the API. Use synthetic values during development."})
     ports: list[Port] = Field(default_factory=list,max_length=32)
     volumes: list[Volume] = Field(default_factory=list,max_length=16)
     restart_policy: Literal['no','on-failure','unless-stopped']='no'
@@ -80,14 +80,41 @@ class QuotaPatch(Strict):
     otp: str = Field(pattern=r'^\d{6}$')
 
 class ResetRequest(Strict):
-    username: str = Field(min_length=3,max_length=64,pattern=r'^[a-zA-Z0-9_.-]+$')
+    username: str | None = Field(default=None,min_length=3,max_length=64,pattern=r'^[a-zA-Z0-9_.-]+$')
+    email: EmailStr | None = Field(default=None,max_length=254)
+
+    @model_validator(mode='after')
+    def one_identifier(self):
+        if (self.username is None) == (self.email is None): raise ValueError('provide exactly one account identifier')
+        return self
 
 class ResetConfirm(Strict):
     token: str = Field(min_length=32,max_length=128)
     new_password: str = Field(min_length=12,max_length=128)
 
 class ProfilePatch(Strict):
-    username: str = Field(min_length=3,max_length=64,pattern=r'^[a-zA-Z0-9_.-]+$')
+    username: str | None = Field(default=None,min_length=3,max_length=64,pattern=r'^[a-zA-Z0-9_.-]+$')
+    email: EmailStr | None = Field(default=None,max_length=254)
+    password: str | None = Field(default=None,min_length=12,max_length=128)
+    otp: str | None = Field(default=None,pattern=r'^\d{6}$')
+
+    @model_validator(mode='after')
+    def fields_required(self):
+        if self.username is None and self.email is None: raise ValueError('profile fields required')
+        if 'email' in self.model_fields_set and self.email is None: raise ValueError('email removal not supported')
+        return self
+
+class EmailConfirm(Strict):
+    token: str = Field(min_length=32,max_length=128)
+
+class MFAEnrollStart(Strict):
+    password: str = Field(min_length=12,max_length=128)
+    otp: str = Field(pattern=r'^\d{6}$')
+
+class MFAEnrollConfirm(Strict):
+    password: str = Field(min_length=12,max_length=128)
+    new_otp: str = Field(pattern=r'^\d{6}$')
+
 
 class VMUpdate(Strict):
     name: str | None = Field(default=None,min_length=1,max_length=100,pattern=r'^[a-zA-Z0-9_.-]+$')
@@ -115,9 +142,44 @@ class PricingChange(Sensitive):
 class PricingPlanChange(PricingChange):
     resource_type: Literal['vm','container','image']
 
+class PricingAllocation(Strict):
+    vcpu: float = Field(ge=0,le=32,strict=True,allow_inf_nan=False)
+    ram_mib: int = Field(ge=0,le=65536,strict=True)
+    disk_gib: int = Field(ge=1,le=17000,strict=True)
+
 class Estimate(Strict):
     resource_type: Literal['vm','container','image']
-    hours: int = Field(ge=1,le=720,strict=True)
+    hours: float | None = Field(default=None,gt=0,le=720,strict=True,allow_inf_nan=False)
+    duration_seconds: int | None = Field(default=None,ge=1,le=2592000,strict=True)
+    state: Literal['running','paused','stopped'] = 'running'
+    allocation: PricingAllocation | None = None
+    pricing_version: str | None = Field(default=None,min_length=1,max_length=80)
+
+    @model_validator(mode='after')
+    def validate_estimate(self):
+        from decimal import Decimal
+        if (self.hours is None) == (self.duration_seconds is None):
+            raise ValueError('provide exactly one duration')
+        if self.hours is not None:
+            seconds = Decimal(str(self.hours))*3600
+            # Accept fractional hours to whole-second precision; prefer duration_seconds.
+            if seconds != seconds.to_integral_value() or seconds < 1: raise ValueError('duration must resolve to whole seconds')
+        if self.allocation is None:
+            if self.duration_seconds is not None or self.state != 'running': raise ValueError('allocation required for duration or state quote')
+        else:
+            a=self.allocation
+            if self.resource_type == 'image':
+                if a.vcpu or a.ram_mib: raise ValueError('image storage only')
+            elif a.vcpu <= 0 or a.ram_mib < (256 if self.resource_type=='vm' else 64):
+                raise ValueError('compute allocation required')
+            elif self.resource_type=='vm' and not a.vcpu.is_integer():
+                raise ValueError('VM vCPU must be integral')
+        return self
+
+    def seconds(self):
+        from decimal import Decimal
+        return self.duration_seconds if self.duration_seconds is not None else int(Decimal(str(self.hours))*3600)
+
 
 class NetworkCreate(Strict):
     name: str = Field(min_length=1,max_length=100,pattern=r'^[a-zA-Z0-9_.-]+$')

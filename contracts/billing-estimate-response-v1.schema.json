@@ -1,0 +1,157 @@
+{
+  "$defs": {
+    "EstimateData": {
+      "properties": {
+        "mock": {
+          "title": "Mock",
+          "type": "boolean"
+        },
+        "billable": {
+          "title": "Billable",
+          "type": "boolean"
+        },
+        "estimated_milli": {
+          "title": "Estimated Milli",
+          "type": "integer"
+        },
+        "estimated_ct": {
+          "title": "Estimated Ct",
+          "type": "string"
+        },
+        "unit": {
+          "const": "mCT",
+          "title": "Unit",
+          "type": "string"
+        },
+        "resource_type": {
+          "enum": [
+            "vm",
+            "container",
+            "image"
+          ],
+          "title": "Resource Type",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "running",
+            "paused",
+            "stopped"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "duration_seconds": {
+          "title": "Duration Seconds",
+          "type": "integer"
+        },
+        "hours": {
+          "title": "Hours",
+          "type": "number"
+        },
+        "allocation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PricingAllocation"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pricing_version": {
+          "title": "Pricing Version",
+          "type": "string"
+        },
+        "applicable_rates": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Applicable Rates",
+          "type": "object"
+        },
+        "hourly_milli": {
+          "title": "Hourly Milli",
+          "type": "string"
+        },
+        "rounding": {
+          "title": "Rounding",
+          "type": "string"
+        },
+        "pricing_mode": {
+          "enum": [
+            "legacy_flat_mock",
+            "allocation_mock"
+          ],
+          "title": "Pricing Mode",
+          "type": "string"
+        }
+      },
+      "required": [
+        "mock",
+        "billable",
+        "estimated_milli",
+        "estimated_ct",
+        "unit",
+        "resource_type",
+        "state",
+        "duration_seconds",
+        "hours",
+        "allocation",
+        "pricing_version",
+        "applicable_rates",
+        "hourly_milli",
+        "rounding",
+        "pricing_mode"
+      ],
+      "title": "EstimateData",
+      "type": "object"
+    },
+    "PricingAllocation": {
+      "additionalProperties": false,
+      "properties": {
+        "vcpu": {
+          "maximum": 32,
+          "minimum": 0,
+          "title": "Vcpu",
+          "type": "number"
+        },
+        "ram_mib": {
+          "maximum": 65536,
+          "minimum": 0,
+          "title": "Ram Mib",
+          "type": "integer"
+        },
+        "disk_gib": {
+          "maximum": 17000,
+          "minimum": 1,
+          "title": "Disk Gib",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "vcpu",
+        "ram_mib",
+        "disk_gib"
+      ],
+      "title": "PricingAllocation",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "data": {
+      "$ref": "#/$defs/EstimateData"
+    },
+    "request_id": {
+      "title": "Request Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "data",
+    "request_id"
+  ],
+  "title": "EstimateResponse",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

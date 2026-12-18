@@ -1,7 +1,9 @@
 openapi: 3.1.0
 info:
   title: chmod777 control plane — mock integration
-  version: 0.2.0
+  version: 0.3.0
+  description: Independent control plane, mock providers only. Production is disabled.
+    202 means queued, not completed.
 paths:
   /api/v1/auth/register:
     post:
@@ -11,20 +13,36 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/Credentials'
+              $ref: '#/components/schemas/Registration'
         required: true
       responses:
         '201':
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/AccountResponse'
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security: []
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
   /api/v1/auth/login:
     post:
       summary: Login
@@ -40,13 +58,29 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/AccountResponse'
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security: []
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
   /api/v1/auth/me:
     get:
       summary: Me
@@ -56,7 +90,17 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/AccountResponse'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
   /api/v1/auth/logout:
     post:
       summary: Logout
@@ -67,6 +111,23 @@ paths:
           content:
             application/json:
               schema: {}
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
   /api/v1/account/password:
     post:
       summary: Password
@@ -84,11 +145,28 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
   /api/v1/admin/users:
     get:
       summary: List Users
@@ -144,11 +222,20 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
     post:
       summary: Create User
       operationId: create_user_api_v1_admin_users_post
@@ -165,11 +252,28 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
   /api/v1/admin/users/{user_id}:
     get:
       summary: Get User
@@ -188,11 +292,20 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
     delete:
       summary: Admin Delete
       operationId: admin_delete_api_v1_admin_users__user_id__delete
@@ -203,6 +316,12 @@ paths:
         schema:
           type: string
           title: User Id
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       requestBody:
         required: true
         content:
@@ -216,11 +335,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
   /api/v1/admin/users/{user_id}/resources:
     get:
       summary: User Resources
@@ -257,11 +386,20 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
   /api/v1/admin/audit:
     get:
       summary: Audit
@@ -291,11 +429,20 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
   /api/v1/admin/users/{user_id}/activate:
     post:
       summary: Admin Activate
@@ -307,6 +454,12 @@ paths:
         schema:
           type: string
           title: User Id
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       requestBody:
         required: true
         content:
@@ -320,11 +473,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
   /api/v1/admin/users/{user_id}/deactivate:
     post:
       summary: Admin Deactivate
@@ -336,6 +499,12 @@ paths:
         schema:
           type: string
           title: User Id
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       requestBody:
         required: true
         content:
@@ -349,11 +518,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
   /api/v1/admin/users/{user_id}/force-logout:
     post:
       summary: Admin Force-Logout
@@ -365,6 +544,12 @@ paths:
         schema:
           type: string
           title: User Id
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       requestBody:
         required: true
         content:
@@ -378,11 +563,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
   /api/v1/admin/users/{user_id}/soft-delete:
     post:
       summary: Admin Soft-Delete
@@ -394,6 +589,12 @@ paths:
         schema:
           type: string
           title: User Id
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       requestBody:
         required: true
         content:
@@ -407,11 +608,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
   /api/v1/account/heartbeat:
     post:
       summary: Heartbeat
@@ -422,6 +633,23 @@ paths:
           content:
             application/json:
               schema: {}
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
   /api/v1/account/session-duration:
     get:
       summary: Duration
@@ -432,6 +660,15 @@ paths:
           content:
             application/json:
               schema: {}
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
   /api/v1/account/profile:
     patch:
       summary: Profile
@@ -447,13 +684,176 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/AccountResponse'
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+  /api/v1/account/email/verification:
+    post:
+      summary: Email Verification
+      operationId: email_verification_api_v1_account_email_verification_post
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+  /api/v1/account/email/verification/confirm:
+    post:
+      summary: Confirm Email
+      operationId: confirm_email_api_v1_account_email_verification_confirm_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailConfirm'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+  /api/v1/account/mfa/enrollment:
+    post:
+      summary: Start Mfa
+      operationId: start_mfa_api_v1_account_mfa_enrollment_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MFAEnrollStart'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Invalid request fields (invalid_input)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+  /api/v1/account/mfa/enrollment/confirm:
+    post:
+      summary: Confirm Mfa
+      operationId: confirm_mfa_api_v1_account_mfa_enrollment_confirm_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MFAEnrollConfirm'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Invalid request fields (invalid_input)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
   /api/v1/auth/password-reset:
     post:
       summary: Reset Request
@@ -471,11 +871,26 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security: []
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
   /api/v1/auth/password-reset/confirm:
     post:
       summary: Reset Confirm
@@ -493,11 +908,26 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security: []
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
   /api/v1/admin/users/{user_id}/reset-password:
     post:
       summary: Admin Reset
@@ -510,6 +940,12 @@ paths:
           type: string
           format: uuid
           title: User Id
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       requestBody:
         required: true
         content:
@@ -523,11 +959,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
   /api/v1/admin/users/{user_id}/quota:
     patch:
       summary: Patch Quota
@@ -539,6 +985,12 @@ paths:
         schema:
           type: string
           title: User Id
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       requestBody:
         required: true
         content:
@@ -552,11 +1004,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
   /api/v1/admin/users/{user_id}/cleanup:
     post:
       summary: Cleanup
@@ -569,6 +1031,12 @@ paths:
           type: string
           format: uuid
           title: User Id
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       requestBody:
         required: true
         content:
@@ -582,11 +1050,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
   /api/v1/admin/users/{user_id}/delete-preview:
     get:
       summary: Preview
@@ -605,11 +1083,20 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
   /api/v1/os/templates:
     get:
       summary: Templates
@@ -620,6 +1107,15 @@ paths:
           content:
             application/json:
               schema: {}
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
   /api/v1/os/templates/{template}:
     get:
       summary: Template
@@ -638,11 +1134,20 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
   /api/v1/admin/os/templates/{template}:
     patch:
       summary: Toggle Template
@@ -654,6 +1159,12 @@ paths:
         schema:
           type: string
           title: Template
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       requestBody:
         required: true
         content:
@@ -667,11 +1178,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
   /api/v1/vms/import:
     post:
       summary: Create Vm
@@ -686,6 +1207,12 @@ paths:
           maxLength: 100
           pattern: ^[a-zA-Z0-9_.:-]+$
           title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       requestBody:
         required: true
         content:
@@ -699,11 +1226,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
   /api/v1/vms:
     post:
       summary: Create Vm
@@ -718,6 +1255,12 @@ paths:
           maxLength: 100
           pattern: ^[a-zA-Z0-9_.:-]+$
           title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       requestBody:
         required: true
         content:
@@ -731,11 +1274,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
     get:
       summary: Vm List
       operationId: vm_list_api_v1_vms_get
@@ -764,11 +1317,20 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
   /api/v1/containers:
     post:
       summary: Create Container
@@ -783,6 +1345,12 @@ paths:
           maxLength: 100
           pattern: ^[a-zA-Z0-9_.:-]+$
           title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       requestBody:
         required: true
         content:
@@ -796,11 +1364,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
     get:
       summary: Container List
       operationId: container_list_api_v1_containers_get
@@ -829,11 +1407,20 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
   /api/v1/dockerfiles:
     post:
       summary: Create Dockerfile
@@ -851,11 +1438,28 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
     get:
       summary: Dockerfile List
       operationId: dockerfile_list_api_v1_dockerfiles_get
@@ -884,11 +1488,20 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
   /api/v1/dockerfiles/{rid}:
     patch:
       summary: Edit Dockerfile
@@ -901,6 +1514,12 @@ paths:
           type: string
           format: uuid
           title: Rid
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       requestBody:
         required: true
         content:
@@ -914,11 +1533,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
     delete:
       summary: Delete Dockerfile
       operationId: delete_dockerfile_api_v1_dockerfiles__rid__delete
@@ -930,6 +1559,12 @@ paths:
           type: string
           format: uuid
           title: Rid
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       responses:
         '200':
           description: Successful Response
@@ -937,11 +1572,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
     get:
       summary: Dockerfile Detail
       operationId: dockerfile_detail_api_v1_dockerfiles__rid__get
@@ -960,11 +1605,20 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
   /api/v1/images/pull:
     post:
       summary: Pull
@@ -979,6 +1633,12 @@ paths:
           maxLength: 100
           pattern: ^[a-zA-Z0-9_.:-]+$
           title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       requestBody:
         required: true
         content:
@@ -992,11 +1652,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
   /api/v1/images/build:
     post:
       summary: Build
@@ -1011,6 +1681,12 @@ paths:
           maxLength: 100
           pattern: ^[a-zA-Z0-9_.:-]+$
           title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       requestBody:
         required: true
         content:
@@ -1024,11 +1700,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
   /api/v1/images/search:
     get:
       summary: Search Local
@@ -1049,11 +1735,20 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
   /api/v1/images/{rid}/share/{user_id}:
     post:
       summary: Share Image
@@ -1073,6 +1768,12 @@ paths:
           type: string
           format: uuid
           title: User Id
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       responses:
         '200':
           description: Successful Response
@@ -1080,11 +1781,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
     delete:
       summary: Unshare Image
       operationId: unshare_image_api_v1_images__rid__share__user_id__delete
@@ -1103,6 +1814,12 @@ paths:
           type: string
           format: uuid
           title: User Id
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       responses:
         '200':
           description: Successful Response
@@ -1110,11 +1827,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
   /api/v1/images/{rid}/scan:
     get:
       summary: Image Scan
@@ -1134,11 +1861,20 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
   /api/v1/networks:
     get:
       summary: Networks
@@ -1149,6 +1885,15 @@ paths:
           content:
             application/json:
               schema: {}
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
     post:
       summary: Create Network
       operationId: create_network_api_v1_networks_post
@@ -1165,11 +1910,28 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
   /api/v1/registry/search:
     get:
       summary: Search Registry
@@ -1190,11 +1952,20 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
   /api/v1/registry/tags:
     get:
       summary: Registry Tags
@@ -1214,11 +1985,20 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
   /api/v1/vms/{rid}:
     get:
       summary: Vm Detail
@@ -1238,11 +2018,20 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
     delete:
       summary: Vm Delete
       operationId: vm_delete_api_v1_vms__rid__delete
@@ -1263,6 +2052,12 @@ paths:
           maxLength: 100
           pattern: ^[a-zA-Z0-9_.:-]+$
           title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       responses:
         '202':
           description: Successful Response
@@ -1270,11 +2065,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
     patch:
       summary: Rename Vm
       operationId: rename_vm_api_v1_vms__rid__patch
@@ -1286,6 +2091,12 @@ paths:
           type: string
           format: uuid
           title: Rid
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       requestBody:
         required: true
         content:
@@ -1299,11 +2110,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
   /api/v1/vms/{rid}/start:
     post:
       summary: Vm Start
@@ -1325,6 +2146,12 @@ paths:
           maxLength: 100
           pattern: ^[a-zA-Z0-9_.:-]+$
           title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       responses:
         '202':
           description: Successful Response
@@ -1332,11 +2159,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
   /api/v1/vms/{rid}/shutdown:
     post:
       summary: Vm Shutdown
@@ -1358,6 +2195,12 @@ paths:
           maxLength: 100
           pattern: ^[a-zA-Z0-9_.:-]+$
           title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       responses:
         '202':
           description: Successful Response
@@ -1365,11 +2208,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
   /api/v1/vms/{rid}/force-stop:
     post:
       summary: Vm Force-Stop
@@ -1391,6 +2244,12 @@ paths:
           maxLength: 100
           pattern: ^[a-zA-Z0-9_.:-]+$
           title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       responses:
         '202':
           description: Successful Response
@@ -1398,11 +2257,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
   /api/v1/vms/{rid}/restart:
     post:
       summary: Vm Restart
@@ -1424,6 +2293,12 @@ paths:
           maxLength: 100
           pattern: ^[a-zA-Z0-9_.:-]+$
           title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       responses:
         '202':
           description: Successful Response
@@ -1431,11 +2306,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
   /api/v1/vms/{rid}/pause:
     post:
       summary: Vm Pause
@@ -1457,6 +2342,12 @@ paths:
           maxLength: 100
           pattern: ^[a-zA-Z0-9_.:-]+$
           title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       responses:
         '202':
           description: Successful Response
@@ -1464,11 +2355,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
   /api/v1/vms/{rid}/resume:
     post:
       summary: Vm Resume
@@ -1490,6 +2391,12 @@ paths:
           maxLength: 100
           pattern: ^[a-zA-Z0-9_.:-]+$
           title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       responses:
         '202':
           description: Successful Response
@@ -1497,11 +2404,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
   /api/v1/vms/{rid}/metrics:
     get:
       summary: Vm Metrics
@@ -1521,11 +2438,20 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
   /api/v1/containers/{rid}:
     get:
       summary: Container Detail
@@ -1545,11 +2471,20 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
     delete:
       summary: Container Delete
       operationId: container_delete_api_v1_containers__rid__delete
@@ -1570,6 +2505,12 @@ paths:
           maxLength: 100
           pattern: ^[a-zA-Z0-9_.:-]+$
           title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       responses:
         '202':
           description: Successful Response
@@ -1577,11 +2518,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
   /api/v1/containers/{rid}/start:
     post:
       summary: Container Start
@@ -1603,6 +2554,12 @@ paths:
           maxLength: 100
           pattern: ^[a-zA-Z0-9_.:-]+$
           title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       responses:
         '202':
           description: Successful Response
@@ -1610,11 +2567,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
   /api/v1/containers/{rid}/stop:
     post:
       summary: Container Stop
@@ -1636,6 +2603,12 @@ paths:
           maxLength: 100
           pattern: ^[a-zA-Z0-9_.:-]+$
           title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       responses:
         '202':
           description: Successful Response
@@ -1643,11 +2616,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
   /api/v1/containers/{rid}/restart:
     post:
       summary: Container Restart
@@ -1669,6 +2652,12 @@ paths:
           maxLength: 100
           pattern: ^[a-zA-Z0-9_.:-]+$
           title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       responses:
         '202':
           description: Successful Response
@@ -1676,11 +2665,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
   /api/v1/containers/{rid}/pause:
     post:
       summary: Container Pause
@@ -1702,6 +2701,12 @@ paths:
           maxLength: 100
           pattern: ^[a-zA-Z0-9_.:-]+$
           title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       responses:
         '202':
           description: Successful Response
@@ -1709,11 +2714,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
   /api/v1/containers/{rid}/resume:
     post:
       summary: Container Resume
@@ -1735,6 +2750,12 @@ paths:
           maxLength: 100
           pattern: ^[a-zA-Z0-9_.:-]+$
           title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       responses:
         '202':
           description: Successful Response
@@ -1742,11 +2763,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
   /api/v1/containers/{rid}/metrics:
     get:
       summary: Container Metrics
@@ -1766,11 +2797,20 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
   /api/v1/images:
     get:
       summary: Image List
@@ -1800,11 +2840,20 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
   /api/v1/images/{rid}:
     get:
       summary: Image Detail
@@ -1824,11 +2873,20 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
     delete:
       summary: Image Delete
       operationId: image_delete_api_v1_images__rid__delete
@@ -1849,6 +2907,12 @@ paths:
           maxLength: 100
           pattern: ^[a-zA-Z0-9_.:-]+$
           title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       responses:
         '202':
           description: Successful Response
@@ -1856,11 +2920,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
   /api/v1/vms/{rid}/configure:
     post:
       summary: Configure Vm
@@ -1882,6 +2956,12 @@ paths:
           maxLength: 100
           pattern: ^[a-zA-Z0-9_.:-]+$
           title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       requestBody:
         required: true
         content:
@@ -1895,11 +2975,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
   /api/v1/vms/{rid}/disk/expand:
     post:
       summary: Expand Disk
@@ -1912,6 +3002,12 @@ paths:
           type: string
           format: uuid
           title: Rid
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       requestBody:
         required: true
         content:
@@ -1925,11 +3021,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
   /api/v1/vms/{rid}/network:
     get:
       summary: Vm Network
@@ -1949,11 +3055,20 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
   /api/v1/vms/{rid}/usage:
     get:
       summary: Vm Usage
@@ -1973,11 +3088,20 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
   /api/v1/containers/{rid}/logs:
     get:
       summary: Logs
@@ -1997,11 +3121,20 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
   /api/v1/vms/{rid}/ssh/session:
     post:
       summary: Ssh Session
@@ -2014,6 +3147,12 @@ paths:
           type: string
           format: uuid
           title: Rid
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       responses:
         '201':
           description: Successful Response
@@ -2021,11 +3160,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
   /api/v1/vms/{rid}/vnc/session:
     post:
       summary: Vnc Session
@@ -2038,6 +3187,12 @@ paths:
           type: string
           format: uuid
           title: Rid
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       responses:
         '201':
           description: Successful Response
@@ -2045,11 +3200,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
   /api/v1/containers/{rid}/terminal/session:
     post:
       summary: Terminal Session
@@ -2062,6 +3227,12 @@ paths:
           type: string
           format: uuid
           title: Rid
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       responses:
         '201':
           description: Successful Response
@@ -2069,11 +3240,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
   /api/v1/sessions/{sid}/mock-consume:
     post:
       summary: Consume
@@ -2086,6 +3267,12 @@ paths:
           type: string
           format: uuid
           title: Sid
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       requestBody:
         required: true
         content:
@@ -2099,11 +3286,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
   /api/v1/sessions/{sid}/mock-heartbeat:
     post:
       summary: Heartbeat
@@ -2116,6 +3313,12 @@ paths:
           type: string
           format: uuid
           title: Sid
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       responses:
         '200':
           description: Successful Response
@@ -2123,11 +3326,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
   /api/v1/sessions:
     get:
       summary: Sessions
@@ -2138,6 +3351,15 @@ paths:
           content:
             application/json:
               schema: {}
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
   /api/v1/sessions/{sid}:
     delete:
       summary: Revoke Session
@@ -2150,6 +3372,12 @@ paths:
           type: string
           format: uuid
           title: Sid
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       responses:
         '200':
           description: Successful Response
@@ -2157,11 +3385,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
   /api/v1/jobs:
     get:
       summary: Jobs
@@ -2191,11 +3429,20 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
   /api/v1/jobs/{jid}:
     get:
       summary: Job
@@ -2215,11 +3462,20 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
   /api/v1/jobs/{jid}/cancel:
     post:
       summary: Cancel
@@ -2232,6 +3488,12 @@ paths:
           type: string
           format: uuid
           title: Jid
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       responses:
         '200':
           description: Successful Response
@@ -2239,11 +3501,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
   /api/v1/notifications:
     get:
       summary: Notifications
@@ -2254,6 +3526,15 @@ paths:
           content:
             application/json:
               schema: {}
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
   /api/v1/notifications/{nid}/acknowledge:
     post:
       summary: Acknowledge
@@ -2266,6 +3547,12 @@ paths:
           type: string
           format: uuid
           title: Nid
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       responses:
         '200':
           description: Successful Response
@@ -2273,11 +3560,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
   /api/v1/metrics:
     get:
       summary: Metrics
@@ -2288,6 +3585,15 @@ paths:
           content:
             application/json:
               schema: {}
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
   /api/v1/activity:
     get:
       summary: Activity
@@ -2298,6 +3604,15 @@ paths:
           content:
             application/json:
               schema: {}
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
   /api/v1/billing/wallet:
     get:
       summary: Billing Wallet
@@ -2307,7 +3622,17 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/WalletResponse'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
   /api/v1/billing/pricing:
     get:
       summary: Billing Pricing
@@ -2317,7 +3642,17 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/PlansResponse'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
   /api/v1/billing/usage:
     get:
       summary: Billing Usage
@@ -2328,6 +3663,15 @@ paths:
           content:
             application/json:
               schema: {}
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
   /api/v1/billing/transactions:
     get:
       summary: Billing Transactions
@@ -2338,6 +3682,15 @@ paths:
           content:
             application/json:
               schema: {}
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
   /api/v1/billing/summary:
     get:
       summary: Billing Summary
@@ -2348,6 +3701,15 @@ paths:
           content:
             application/json:
               schema: {}
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
   /api/v1/admin/resources:
     get:
       summary: Resources
@@ -2377,11 +3739,20 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
   /api/v1/admin/security:
     get:
       summary: Security
@@ -2392,6 +3763,15 @@ paths:
           content:
             application/json:
               schema: {}
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
   /api/v1/billing/estimate:
     post:
       summary: Estimate
@@ -2407,13 +3787,31 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/EstimateResponse'
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
   /api/v1/admin/users/{user_id}/billing:
     get:
       summary: Admin Wallet
@@ -2433,11 +3831,20 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
   /api/v1/admin/users/{user_id}/credits:
     post:
       summary: Admin Credit
@@ -2459,6 +3866,12 @@ paths:
           maxLength: 100
           pattern: ^[a-zA-Z0-9_.:-]+$
           title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       requestBody:
         required: true
         content:
@@ -2472,11 +3885,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
   /api/v1/admin/billing:
     get:
       summary: Admin Billing
@@ -2506,11 +3929,20 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
   /api/v1/admin/pricing/{resource_type}:
     patch:
       summary: Admin Pricing
@@ -2522,6 +3954,12 @@ paths:
         schema:
           type: string
           title: Resource Type
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
       requestBody:
         required: true
         content:
@@ -2535,11 +3973,21 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
   /api/v1/admin/pricing:
     patch:
       summary: Admin Pricing Plan
@@ -2557,11 +4005,28 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
   /api/v1/admin/infrastructure:
     get:
       summary: Infrastructure
@@ -2572,6 +4037,15 @@ paths:
           content:
             application/json:
               schema: {}
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
   /api/v1/admin/users/{user_id}/cleanup-status:
     get:
       summary: Cleanup Status
@@ -2591,13 +4065,86 @@ paths:
             application/json:
               schema: {}
         '422':
-          description: Validation Error
+          description: Invalid request fields (invalid_input)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default:
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - SessionCookie: []
 components:
   schemas:
+    AccountData:
+      properties:
+        id:
+          type: string
+          title: Id
+        username:
+          type: string
+          title: Username
+        role:
+          type: string
+          enum:
+          - user
+          - admin
+          title: Role
+        status:
+          type: string
+          enum:
+          - active
+          - inactive
+          - deleted
+          title: Status
+        created_at:
+          type: string
+          title: Created At
+        last_login:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Last Login
+        email:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Email
+        email_verified:
+          type: boolean
+          title: Email Verified
+        mfa_enrolled:
+          type: boolean
+          title: Mfa Enrolled
+      type: object
+      required:
+      - id
+      - username
+      - role
+      - status
+      - created_at
+      - last_login
+      - email
+      - email_verified
+      - mfa_enrolled
+      title: AccountData
+    AccountResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/AccountData'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: AccountResponse
     AdminAction:
       properties:
         reason:
@@ -2638,6 +4185,13 @@ components:
           maxLength: 128
           minLength: 12
           title: Password
+        email:
+          anyOf:
+          - type: string
+            maxLength: 254
+            format: email
+          - type: 'null'
+          title: Email
         admin_password:
           type: string
           maxLength: 128
@@ -2661,6 +4215,23 @@ components:
       - otp
       - reason
       title: AdminCreate
+    AllocationRates:
+      properties:
+        cpu_milli_per_vcpu_hour:
+          type: integer
+          title: Cpu Milli Per Vcpu Hour
+        ram_milli_per_gib_hour:
+          type: integer
+          title: Ram Milli Per Gib Hour
+        storage_milli_per_gib_hour:
+          type: integer
+          title: Storage Milli Per Gib Hour
+      type: object
+      required:
+      - cpu_milli_per_vcpu_hour
+      - ram_milli_per_gib_hour
+      - storage_milli_per_gib_hour
+      title: AllocationRates
     BuildImage:
       properties:
         dockerfile_id:
@@ -2742,6 +4313,9 @@ components:
           type: object
           maxProperties: 64
           title: Environment
+          description: Protected environment values; never returned by the API. Use
+            synthetic values during development.
+          writeOnly: true
         ports:
           items:
             $ref: '#/components/schemas/Port'
@@ -2777,25 +4351,6 @@ components:
       - ram_mib
       - disk_gib
       title: ContainerCreate
-    Credentials:
-      properties:
-        username:
-          type: string
-          maxLength: 64
-          minLength: 3
-          pattern: ^[a-zA-Z0-9_.-]+$
-          title: Username
-        password:
-          type: string
-          maxLength: 128
-          minLength: 12
-          title: Password
-      additionalProperties: false
-      type: object
-      required:
-      - username
-      - password
-      title: Credentials
     CreditChange:
       properties:
         reason:
@@ -2863,6 +4418,18 @@ components:
       - name
       - content
       title: DockerfileCreate
+    EmailConfirm:
+      properties:
+        token:
+          type: string
+          maxLength: 128
+          minLength: 32
+          title: Token
+      additionalProperties: false
+      type: object
+      required:
+      - token
+      title: EmailConfirm
     Estimate:
       properties:
         resource_type:
@@ -2873,16 +4440,135 @@ components:
           - image
           title: Resource Type
         hours:
-          type: integer
-          maximum: 720.0
-          minimum: 1.0
+          anyOf:
+          - type: number
+            maximum: 720.0
+            exclusiveMinimum: 0.0
+          - type: 'null'
           title: Hours
+        duration_seconds:
+          anyOf:
+          - type: integer
+            maximum: 2592000.0
+            minimum: 1.0
+          - type: 'null'
+          title: Duration Seconds
+        state:
+          type: string
+          enum:
+          - running
+          - paused
+          - stopped
+          title: State
+          default: running
+        allocation:
+          anyOf:
+          - $ref: '#/components/schemas/PricingAllocation'
+          - type: 'null'
+        pricing_version:
+          anyOf:
+          - type: string
+            maxLength: 80
+            minLength: 1
+          - type: 'null'
+          title: Pricing Version
       additionalProperties: false
       type: object
       required:
       - resource_type
-      - hours
       title: Estimate
+    EstimateData:
+      properties:
+        mock:
+          type: boolean
+          title: Mock
+        billable:
+          type: boolean
+          title: Billable
+        estimated_milli:
+          type: integer
+          title: Estimated Milli
+        estimated_ct:
+          type: string
+          title: Estimated Ct
+        unit:
+          type: string
+          const: mCT
+          title: Unit
+        resource_type:
+          type: string
+          enum:
+          - vm
+          - container
+          - image
+          title: Resource Type
+        state:
+          type: string
+          enum:
+          - running
+          - paused
+          - stopped
+          title: State
+        duration_seconds:
+          type: integer
+          title: Duration Seconds
+        hours:
+          type: number
+          title: Hours
+        allocation:
+          anyOf:
+          - $ref: '#/components/schemas/PricingAllocation'
+          - type: 'null'
+        pricing_version:
+          type: string
+          title: Pricing Version
+        applicable_rates:
+          additionalProperties:
+            type: integer
+          type: object
+          title: Applicable Rates
+        hourly_milli:
+          type: string
+          title: Hourly Milli
+        rounding:
+          type: string
+          title: Rounding
+        pricing_mode:
+          type: string
+          enum:
+          - legacy_flat_mock
+          - allocation_mock
+          title: Pricing Mode
+      type: object
+      required:
+      - mock
+      - billable
+      - estimated_milli
+      - estimated_ct
+      - unit
+      - resource_type
+      - state
+      - duration_seconds
+      - hours
+      - allocation
+      - pricing_version
+      - applicable_rates
+      - hourly_milli
+      - rounding
+      - pricing_mode
+      title: EstimateData
+    EstimateResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/EstimateData'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: EstimateResponse
     HTTPValidationError:
       properties:
         detail:
@@ -2917,6 +4603,40 @@ components:
       - username
       - password
       title: Login
+    MFAEnrollConfirm:
+      properties:
+        password:
+          type: string
+          maxLength: 128
+          minLength: 12
+          title: Password
+        new_otp:
+          type: string
+          pattern: ^\d{6}$
+          title: New Otp
+      additionalProperties: false
+      type: object
+      required:
+      - password
+      - new_otp
+      title: MFAEnrollConfirm
+    MFAEnrollStart:
+      properties:
+        password:
+          type: string
+          maxLength: 128
+          minLength: 12
+          title: Password
+        otp:
+          type: string
+          pattern: ^\d{6}$
+          title: Otp
+      additionalProperties: false
+      type: object
+      required:
+      - password
+      - otp
+      title: MFAEnrollStart
     NetworkCreate:
       properties:
         name:
@@ -2930,6 +4650,83 @@ components:
       required:
       - name
       title: NetworkCreate
+    PlanData:
+      properties:
+        resource_type:
+          type: string
+          enum:
+          - vm
+          - container
+          - image
+          title: Resource Type
+        rate_milli:
+          type: integer
+          title: Rate Milli
+        pricing_version:
+          type: string
+          title: Pricing Version
+        rates_by_state:
+          additionalProperties:
+            $ref: '#/components/schemas/AllocationRates'
+          propertyNames:
+            enum:
+            - running
+            - paused
+            - stopped
+          type: object
+          title: Rates By State
+        policy:
+          type: string
+          title: Policy
+      type: object
+      required:
+      - resource_type
+      - rate_milli
+      - pricing_version
+      - rates_by_state
+      - policy
+      title: PlanData
+    PlansData:
+      properties:
+        mock:
+          type: boolean
+          title: Mock
+        unit:
+          type: string
+          const: mCT/hour
+          title: Unit
+        credit_unit:
+          type: string
+          const: mCT
+          title: Credit Unit
+        mct_per_ct:
+          type: integer
+          title: Mct Per Ct
+        plans:
+          items:
+            $ref: '#/components/schemas/PlanData'
+          type: array
+          title: Plans
+      type: object
+      required:
+      - mock
+      - unit
+      - credit_unit
+      - mct_per_ct
+      - plans
+      title: PlansData
+    PlansResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/PlansData'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: PlansResponse
     Port:
       properties:
         requested_host_port:
@@ -2956,6 +4753,30 @@ components:
       required:
       - container_port
       title: Port
+    PricingAllocation:
+      properties:
+        vcpu:
+          type: number
+          maximum: 32.0
+          minimum: 0.0
+          title: Vcpu
+        ram_mib:
+          type: integer
+          maximum: 65536.0
+          minimum: 0.0
+          title: Ram Mib
+        disk_gib:
+          type: integer
+          maximum: 17000.0
+          minimum: 1.0
+          title: Disk Gib
+      additionalProperties: false
+      type: object
+      required:
+      - vcpu
+      - ram_mib
+      - disk_gib
+      title: PricingAllocation
     PricingChange:
       properties:
         reason:
@@ -3025,15 +4846,35 @@ components:
     ProfilePatch:
       properties:
         username:
-          type: string
-          maxLength: 64
-          minLength: 3
-          pattern: ^[a-zA-Z0-9_.-]+$
+          anyOf:
+          - type: string
+            maxLength: 64
+            minLength: 3
+            pattern: ^[a-zA-Z0-9_.-]+$
+          - type: 'null'
           title: Username
+        email:
+          anyOf:
+          - type: string
+            maxLength: 254
+            format: email
+          - type: 'null'
+          title: Email
+        password:
+          anyOf:
+          - type: string
+            maxLength: 128
+            minLength: 12
+          - type: 'null'
+          title: Password
+        otp:
+          anyOf:
+          - type: string
+            pattern: ^\d{6}$
+          - type: 'null'
+          title: Otp
       additionalProperties: false
       type: object
-      required:
-      - username
       title: ProfilePatch
     PullImage:
       properties:
@@ -3113,6 +4954,32 @@ components:
       - password
       - otp
       title: QuotaPatch
+    Registration:
+      properties:
+        username:
+          type: string
+          maxLength: 64
+          minLength: 3
+          pattern: ^[a-zA-Z0-9_.-]+$
+          title: Username
+        password:
+          type: string
+          maxLength: 128
+          minLength: 12
+          title: Password
+        email:
+          anyOf:
+          - type: string
+            maxLength: 254
+            format: email
+          - type: 'null'
+          title: Email
+      additionalProperties: false
+      type: object
+      required:
+      - username
+      - password
+      title: Registration
     ResetConfirm:
       properties:
         token:
@@ -3134,15 +5001,22 @@ components:
     ResetRequest:
       properties:
         username:
-          type: string
-          maxLength: 64
-          minLength: 3
-          pattern: ^[a-zA-Z0-9_.-]+$
+          anyOf:
+          - type: string
+            maxLength: 64
+            minLength: 3
+            pattern: ^[a-zA-Z0-9_.-]+$
+          - type: 'null'
           title: Username
+        email:
+          anyOf:
+          - type: string
+            maxLength: 254
+            format: email
+          - type: 'null'
+          title: Email
       additionalProperties: false
       type: object
-      required:
-      - username
       title: ResetRequest
     TemplateToggle:
       properties:
@@ -3342,3 +5216,84 @@ components:
       - target
       - size_gib
       title: Volume
+    WalletData:
+      properties:
+        mock:
+          type: boolean
+          title: Mock
+        balance_milli:
+          type: integer
+          title: Balance Milli
+        initial_credit_milli:
+          type: integer
+          title: Initial Credit Milli
+        unit:
+          type: string
+          const: mCT
+          title: Unit
+        balance_ct:
+          type: string
+          title: Balance Ct
+        initial_credit_ct:
+          type: integer
+          title: Initial Credit Ct
+        mct_per_ct:
+          type: integer
+          title: Mct Per Ct
+      type: object
+      required:
+      - mock
+      - balance_milli
+      - initial_credit_milli
+      - unit
+      - balance_ct
+      - initial_credit_ct
+      - mct_per_ct
+      title: WalletData
+    WalletResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/WalletData'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: WalletResponse
+    ErrorEnvelope:
+      type: object
+      required:
+      - error
+      - request_id
+      properties:
+        error:
+          type: object
+          required:
+          - code
+          - message
+          properties:
+            code:
+              type: string
+              examples:
+              - invalid_input
+              - not_found
+              - csrf_failed
+            message:
+              type: string
+        request_id:
+          type: string
+  securitySchemes:
+    SessionCookie:
+      type: apiKey
+      in: cookie
+      name: __Host-chmod777_session
+      description: 'Secure HttpOnly SameSite=Strict cookie; use browser credentials:
+        include.'
+    CsrfHeader:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+      description: Send the readable __Host-chmod777_csrf cookie value for authenticated
+        mutations.

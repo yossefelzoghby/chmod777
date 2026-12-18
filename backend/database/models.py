@@ -21,6 +21,13 @@ class User(Base):
     __table_args__ = (CheckConstraint("role IN ('user','admin')"), CheckConstraint("status IN ('active','inactive','deleted')"))
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
     username: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    email: Mapped[str | None] = mapped_column(String(254), unique=True, index=True)
+    email_verified_at: Mapped[int | None] = mapped_column(BigInteger)
+    email_verification_hash: Mapped[str | None] = mapped_column(String(64))
+    email_verification_expires_at: Mapped[int | None] = mapped_column(BigInteger)
+    mfa_pending_encrypted: Mapped[str | None] = mapped_column(Text)
+    mfa_pending_session_id: Mapped[str | None] = mapped_column(String(36))
+    mfa_pending_expires_at: Mapped[int | None] = mapped_column(BigInteger)
     password_hash: Mapped[str] = mapped_column(Text, nullable=False)
     role: Mapped[str] = mapped_column(String(16), default='user', nullable=False)
     status: Mapped[str] = mapped_column(String(16), default='active', nullable=False)
@@ -223,7 +230,7 @@ class MockWallet(Base):
     __tablename__ = 'mock_wallets'
     __table_args__ = (CheckConstraint('balance_milli >= 0'),)
     owner_id: Mapped[str] = mapped_column(ForeignKey('users.id'),primary_key=True)
-    balance_milli: Mapped[int] = mapped_column(BigInteger,default=100000)
+    balance_milli: Mapped[int] = mapped_column(BigInteger,default=1000000)
 
 class MockCredit(Base):
     __tablename__ = 'mock_credits'
@@ -242,6 +249,7 @@ class MockPricing(Base):
     __table_args__ = (CheckConstraint('rate_milli >= 0'),)
     id: Mapped[str] = mapped_column(String(32),primary_key=True)
     rate_milli: Mapped[int] = mapped_column(BigInteger)
+    version: Mapped[int] = mapped_column(Integer, default=1, server_default='1')
 
 class BillingDelivery(Base):
     """Durable consumer acknowledgement, not a financial ledger."""

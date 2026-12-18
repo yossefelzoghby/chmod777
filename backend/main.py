@@ -1,23 +1,25 @@
 """Independent mock control-plane implementation."""
 from dataclasses import dataclass
 from datetime import datetime, timezone
-import hmac, os, secrets
+import base64, hmac, os, secrets
 from uuid import UUID, uuid4
 from fastapi import FastAPI, Depends, HTTPException, Request, Response, Query
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, ConfigDict, Field, StrictBool
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, EmailStr
 from sqlalchemy import create_engine, select, update, func, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 from backend.database.models import Base, User, AuthSession, Quota, AuditLog, RateBucket, Resource, RemoteSession, PasswordReset, SecurityEvent, MockWallet, Notification, now
-from backend.services.providers import mock_providers
+from backend.services.providers import mock_providers, MockCompute
+from backend.security.container_secrets import checked_key
 from backend.services.control import deactivate_work, revoke_remote, usage, QUOTA_FIELDS, enqueue, pending, fingerprint
-from backend.schemas.resources import ProfilePatch, QuotaPatch, ResetRequest, ResetConfirm
-from backend.security.crypto import PH, digest, verify_password, verify_totp
+from backend.schemas.resources import ProfilePatch, QuotaPatch, ResetRequest, ResetConfirm, EmailConfirm, MFAEnrollStart, MFAEnrollConfirm
+from backend.security.crypto import PH, digest, verify_password, verify_totp, totp
 from backend.security.body_limit import BodyLimit
+from backend.schemas.final_responses import AccountResponse
 
 
 @dataclass(frozen=True)
@@ -28,10 +30,11 @@ class Settings:
     mode: str = 'development'
     idle_seconds: int = 900
     absolute_seconds: int = 28800
+    container_secret_key: str | None = None
 
     @classmethod
     def from_env(cls):
-        return cls(os.environ['DATABASE_URL'], os.environ['APP_ORIGIN'], os.environ['MFA_ENCRYPTION_KEY'], os.getenv('APP_MODE', 'development'))
+        return cls(os.environ['DATABASE_URL'], os.environ['APP_ORIGIN'], os.environ['MFA_ENCRYPTION_KEY'], os.getenv('APP_MODE', 'development'), container_secret_key=os.getenv('CONTAINER_SECRET_KEY'))
 
 
 class StrictModel(BaseModel):
@@ -43,7 +46,11 @@ class Credentials(StrictModel):
     password: str = Field(min_length=12, max_length=128)
 
 
-class AdminCreate(Credentials):
+class Registration(Credentials):
+    email: EmailStr | None = Field(default=None,max_length=254)
+
+
+class AdminCreate(Registration):
     admin_password: str = Field(min_length=12,max_length=128)
     otp: str = Field(pattern=r'^\d{6}$')
     reason: str = Field(min_length=3,max_length=500)
@@ -76,7 +83,7 @@ def utc(ts):
 
 
 def public_user(u):
-    return {'id': u.id, 'username': u.username, 'role': u.role, 'status': u.status, 'created_at': utc(u.created_at), 'last_login': utc(u.last_login)}
+    return {'id': u.id, 'username': u.username, 'role': u.role, 'status': u.status, 'created_at': utc(u.created_at), 'last_login': utc(u.last_login), 'email':u.email, 'email_verified':u.email_verified_at is not None, 'mfa_enrolled':u.mfa_encrypted is not None}
 
 
 def fail(status, code):
@@ -102,10 +109,17 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
         def enable_fks(connection, _):
             connection.execute('PRAGMA foreign_keys=ON')
     factory = sessionmaker(engine, expire_on_commit=False)
-    app = FastAPI(title='chmod777 control plane — mock integration', version='0.2.0')
+    app = FastAPI(title='chmod777 control plane — mock integration', version='0.3.0')
     app.state.engine = engine
     app.state.sessions = factory
     app.state.providers = providers or mock_providers()
+    # No real host adapter can be installed in the public API process during this phase.
+    if type(app.state.providers.virtualization) is not MockCompute or type(app.state.providers.podman) is not MockCompute:
+        raise RuntimeError('Real compute adapters are worker-only; API startup refused')
+    key=settings.container_secret_key or (Fernet.generate_key().decode() if settings.mode=='test' else os.getenv('CONTAINER_SECRET_KEY'))
+    app.state.container_secret_key=checked_key(key)
+    if hmac.compare_digest(app.state.container_secret_key,settings.mfa_key):
+        raise RuntimeError('Use separate MFA and container encryption keys')
     # Test-only delivery sink; development requires a real delivery adapter.
     from backend.services.reset_delivery import MockResetDelivery
     app.state.reset_delivery = reset_delivery if reset_delivery is not None else (MockResetDelivery() if settings.mode == 'test' else None)
@@ -177,7 +191,14 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
     def sensitive_limit(request: Request):
         throttle(request, 'sensitive', 10)
 
+    def clear_pending_mfa(u):
+        u.mfa_pending_encrypted=None
+        u.mfa_pending_session_id=None
+        u.mfa_pending_expires_at=None
+
     def revoke(s, user_id):
+        u=s.get(User,user_id)
+        if u: clear_pending_mfa(u)
         s.execute(update(AuthSession).where(AuthSession.user_id == user_id, AuthSession.ended_at.is_(None)).values(ended_at=now()))
         revoke_remote(s,user_id)
 
@@ -227,10 +248,10 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
         for name in (COOKIE, CSRF_COOKIE):
             response.delete_cookie(name, path='/', secure=True, httponly=(name==COOKIE), samesite='strict')
 
-    @app.post('/api/v1/auth/register', status_code=201)
-    def register(body: Credentials, request: Request, s: Session = Depends(db)):
+    @app.post('/api/v1/auth/register', status_code=201,response_model=AccountResponse)
+    def register(body: Registration, request: Request, s: Session = Depends(db)):
         throttle(request,'register',5)
-        u = User(username=body.username.lower(),password_hash=PH.hash(body.password),role='user',status='active')
+        u = User(username=body.username.lower(),email=body.email.lower() if body.email else None,password_hash=PH.hash(body.password),role='user',status='active')
         s.add(u)
         try:
             s.flush()
@@ -240,7 +261,7 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
             fail(409,'registration_unavailable')
         return out(request,public_user(u))
 
-    @app.post('/api/v1/auth/login')
+    @app.post('/api/v1/auth/login',response_model=AccountResponse)
     def login(body: Login, request: Request, response: Response, s: Session = Depends(db)):
         throttle(request,'login',10)
         u = s.scalar(select(User).where(User.username == body.username.lower()).with_for_update())
@@ -264,13 +285,14 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
         response.set_cookie(CSRF_COOKIE, csrf, secure=True, httponly=False, samesite='strict', path='/', max_age=settings.absolute_seconds)
         return out(request,public_user(u))
 
-    @app.get('/api/v1/auth/me')
+    @app.get('/api/v1/auth/me',response_model=AccountResponse)
     def me(request: Request, identity=Depends(current)):
         return out(request,public_user(identity[0]))
 
     @app.post('/api/v1/auth/logout')
     def logout(request: Request,response: Response,identity=Depends(current),s: Session=Depends(db)):
         identity[1].ended_at=now()
+        if identity[0].mfa_pending_session_id==identity[1].id: clear_pending_mfa(identity[0])
         from backend.services.remote import close_matching
         close_matching(s,'logout',auth_session_id=identity[1].id)
         s.commit()
@@ -359,21 +381,104 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
         # Sum of session intervals, not work time. Cap open sessions at idle/absolute expiry.
         return out(request,{'seconds':session_seconds(s,identity[0].id),'definition':'sum_of_sessions_not_active_work','billed':False})
 
-    @app.patch('/api/v1/account/profile')
+    @app.patch('/api/v1/account/profile',response_model=AccountResponse)
     def profile(body:ProfilePatch,request:Request,identity=Depends(current),s:Session=Depends(db)):
-        identity[0].username=body.username.lower()
+        u=identity[0]
+        if body.email is not None and body.email.lower()!=u.email:
+            sensitive_limit(request)
+            if not body.password or not verify_password(u.password_hash,body.password) or (u.role=='admin' and not verify_totp(u,body.otp,settings.mfa_key,now())):
+                fail(401,'invalid_credentials')
+            u.email=body.email.lower()
+            u.email_verified_at=None
+            u.email_verification_hash=None
+            u.email_verification_expires_at=None
+            invalidate_resets(s,u.id)
+        if body.username is not None: u.username=body.username.lower()
         try: s.flush()
         except IntegrityError: fail(409,'profile_unavailable')
-        return out(request,public_user(identity[0]))
+        return out(request,public_user(u))
+
+    @app.post('/api/v1/account/email/verification',status_code=202,dependencies=[Depends(sensitive_limit)])
+    def email_verification(request:Request,identity=Depends(current),s:Session=Depends(db)):
+        u=identity[0]
+        if not u.email: fail(409,'email_required')
+        if u.email_verified_at is not None: return out(request,{'accepted':True,'already_verified':True})
+        delivery=app.state.reset_delivery
+        if delivery is None or not callable(getattr(delivery,'deliver_verification',None)): fail(503,'verification_delivery_unavailable')
+        token=secrets.token_urlsafe(32)
+        token_hash=digest(token)
+        u.email_verification_hash=token_hash
+        u.email_verification_expires_at=now()+900
+        uid,email=u.id,u.email
+        s.commit()
+        try: delivery.deliver_verification(uid,email,token,900)
+        except Exception:
+            with factory.begin() as failed:
+                failed.execute(update(User).where(User.id==uid,User.email_verification_hash==token_hash).values(email_verification_hash=None,email_verification_expires_at=None))
+                failed.add(SecurityEvent(request_id=request.state.request_id,code='verification_delivery_failed',actor_id=uid))
+            fail(503,'verification_delivery_unavailable')
+        return out(request,{'accepted':True,'already_verified':False})
+
+    @app.post('/api/v1/account/email/verification/confirm',dependencies=[Depends(sensitive_limit)],response_model=AccountResponse)
+    def confirm_email(body:EmailConfirm,request:Request,identity=Depends(current)):
+        u=identity[0]
+        if not u.email or not u.email_verification_hash or not u.email_verification_expires_at or u.email_verification_expires_at<=now() or not hmac.compare_digest(digest(body.token),u.email_verification_hash):
+            fail(400,'invalid_verification')
+        u.email_verified_at=now()
+        u.email_verification_hash=None
+        u.email_verification_expires_at=None
+        return out(request,public_user(u))
+
+    @app.post('/api/v1/account/mfa/enrollment',dependencies=[Depends(sensitive_limit)])
+    def start_mfa(body:MFAEnrollStart,request:Request,identity=Depends(permission('user.manage'))):
+        u,session=identity
+        if not verify_password(u.password_hash,body.password) or not verify_totp(u,body.otp,settings.mfa_key,now()):
+            fail(401,'invalid_credentials')
+        secret=base64.b32encode(secrets.token_bytes(20)).decode()
+        u.mfa_pending_encrypted=Fernet(settings.mfa_key.encode()).encrypt(secret.encode()).decode()
+        u.mfa_pending_session_id=session.id
+        u.mfa_pending_expires_at=now()+300
+        # Delivered only over the authenticated HTTPS, no-store response; never logged.
+        return out(request,{'secret':secret,'algorithm':'SHA1','digits':6,'period_seconds':30,'expires_in_seconds':300})
+
+    @app.post('/api/v1/account/mfa/enrollment/confirm',dependencies=[Depends(sensitive_limit)])
+    def confirm_mfa(body:MFAEnrollConfirm,request:Request,response:Response,identity=Depends(permission('user.manage')),s:Session=Depends(db)):
+        u,session=identity
+        t=now()
+        if not verify_password(u.password_hash,body.password): fail(401,'invalid_credentials')
+        if not u.mfa_pending_encrypted or u.mfa_pending_session_id!=session.id or not u.mfa_pending_expires_at or u.mfa_pending_expires_at<=t:
+            fail(400,'invalid_enrollment')
+        secret=Fernet(settings.mfa_key.encode()).decrypt(u.mfa_pending_encrypted.encode()).decode()
+        step=t//30
+        if not hmac.compare_digest(totp(secret,step),body.new_otp): fail(400,'invalid_enrollment')
+        u.mfa_encrypted=u.mfa_pending_encrypted
+        u.mfa_last_step=step
+        revoke(s,u.id)
+        invalidate_resets(s,u.id)
+        s.add(AuditLog(actor_id=u.id,target_id=u.id,action='mfa_rotate',reason='Authenticated factor rotation',request_id=request.state.request_id,result='succeeded'))
+        s.commit()
+        clear_cookies(response)
+        return out(request,{'mfa_enrolled':True,'reauthentication_required':True})
+
+    def verified_destination(u):
+        delivery=app.state.reset_delivery
+        if delivery is None: return None
+        # The account itself owns the verified address, never a caller-controlled destination.
+        if u.email is not None:
+            return u.email if u.email_verified_at is not None else None
+        # Legacy username-based synthetic fixtures exist only in isolated test mode.
+        if settings.mode=='test':
+            try: return delivery.resolve_verified_destination(u.id,u.username)
+            except Exception: return None
+        return None
 
     @app.post('/api/v1/auth/password-reset',status_code=202)
     def reset_request(body:ResetRequest,request:Request,s:Session=Depends(db)):
         throttle(request,'reset-request',5)
-        u=s.scalar(select(User).where(User.username==body.username.lower()).with_for_update())
-        # Real email delivery is not configured; test-only synthetic token sink.
+        u=s.scalar(select(User).where(User.email==body.email.lower() if body.email else User.username==body.username.lower()).with_for_update())
+        # Never reveal account presence or accept an unverified email destination.
         if u and u.status=='active' and u.role=='user' and app.state.reset_delivery is not None:
-            try: destination=app.state.reset_delivery.resolve_verified_destination(u.id,u.username)
-            except Exception: destination=None
+            destination=verified_destination(u)
             if not destination: return out(request,{'accepted':True})
             token=secrets.token_urlsafe(32)
             s.execute(update(PasswordReset).where(PasswordReset.user_id==u.id,PasswordReset.used_at.is_(None)).values(used_at=now()))
@@ -408,8 +513,7 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
         if target.role!='user' or target.status!='active': fail(409,'active_user_required')
         # A real verified delivery channel must be agreed before deployment.
         if app.state.reset_delivery is None: fail(503,'reset_delivery_unavailable')
-        try: destination=app.state.reset_delivery.resolve_verified_destination(target.id,target.username)
-        except Exception: destination=None
+        destination=verified_destination(target)
         if not destination: fail(503,'reset_delivery_unavailable')
         token=secrets.token_urlsafe(32)
         invalidate_resets(s,target.id)
@@ -429,7 +533,7 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
         actor=identity[0]
         record_admin_attempt(request,actor,actor.id,'create_user',body.reason)
         if not verify_password(actor.password_hash,body.admin_password) or not verify_totp(actor,body.otp,settings.mfa_key,now()): fail(401,'invalid_credentials')
-        u=User(username=body.username.lower(),password_hash=PH.hash(body.password),role='user',status='active');s.add(u)
+        u=User(username=body.username.lower(),email=body.email.lower() if body.email else None,password_hash=PH.hash(body.password),role='user',status='active');s.add(u)
         try: s.flush();s.add(Quota(user_id=u.id));s.add(MockWallet(owner_id=u.id));s.flush()
         except IntegrityError: fail(409,'registration_unavailable')
         s.add(AuditLog(actor_id=actor.id,target_id=u.id,action='create',reason=body.reason,request_id=request.state.request_id,result='succeeded'))
@@ -491,9 +595,18 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
         sensitive_limit(request)
         if not verify_password(actor.password_hash,body.password) or not verify_totp(actor,body.otp,settings.mfa_key,now()): fail(401,'invalid_credentials')
     register_platform(app,db,current,permission,out,fail,utc,reauthorize)
+    from backend.api.openapi_contract import attach_contract
+    attach_contract(app)
     app.add_middleware(BodyLimit)
     return app
 
 
 def app_factory():
-    return create_app(Settings.from_env())
+    settings=Settings.from_env()
+    app=create_app(settings)
+    if settings.mode=='development':
+        with app.state.engine.connect() as conn:
+            if conn.execute(text('SELECT current_user')).scalar_one()!='chmod777_app':
+                app.state.engine.dispose()
+                raise RuntimeError('Public API requires chmod777_app database identity')
+    return app

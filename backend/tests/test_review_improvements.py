@@ -112,7 +112,7 @@ def test_container_network_volume_and_sharing(setup):
 
 def test_admin_billing_and_security_events(setup,monkeypatch):
     app,c,_=setup;uid=data(register(c),201)['id'];login(c)
-    assert data(c.get('/api/v1/billing/wallet'))['balance_milli']==100000
+    assert data(c.get('/api/v1/billing/wallet'))['balance_milli']==1000000
     assert data(write(c,'/billing/estimate',{'resource_type':'vm','hours':2}))['estimated_milli']==2000
     assert c.get('/api/v1/admin/billing').status_code==403
     j=data(create(c),202)
@@ -122,11 +122,11 @@ def test_admin_billing_and_security_events(setup,monkeypatch):
     assert admin_login(c).status_code==200
     t=int(time.time())+30;monkeypatch.setattr('backend.main.now',lambda:t)
     body={'reason':'test credit','password':PW,'otp':totp(SECRET,t//30),'amount_milli':2500}
-    assert data(write(c,f'/admin/users/{uid}/credits',body,key='credit-001'))['balance_milli']==102500
+    assert data(write(c,f'/admin/users/{uid}/credits',body,key='credit-001'))['balance_milli']==1002500
     assert data(c.get(f'/api/v1/admin/users/{uid}/billing'))['transactions']['records'][0]['amount_milli']==2500
     t+=30;body['otp']=totp(SECRET,t//30)
     assert data(write(c,f'/admin/users/{uid}/credits',body,key='credit-001'))['replayed']
-    assert data(c.get(f'/api/v1/admin/users/{uid}/billing'))['wallet']['balance_milli']==102500
+    assert data(c.get(f'/api/v1/admin/users/{uid}/billing'))['wallet']['balance_milli']==1002500
     t+=30;data(write(c,'/admin/pricing/vm',{'reason':'test pricing','password':PW,'otp':totp(SECRET,t//30),'rate_milli':500},method='PATCH'))
     assert data(write(c,'/billing/estimate',{'resource_type':'vm','hours':2}))['estimated_milli']==1000
     assert data(c.get('/api/v1/admin/infrastructure'))['mock']

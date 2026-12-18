@@ -50,7 +50,7 @@ def test_registry_provider_delegation(setup,monkeypatch):
 def test_billing_posted_fixture_summary_and_admin_permissions(setup,monkeypatch):
     app,c,_=setup;uid=data(register(c),201)['id'];login(c)
     with app.state.sessions.begin() as s:
-        s.add(MockDebit(owner_id=uid,amount_milli=750));s.get(MockWallet,uid).balance_milli=99250
+        s.add(MockDebit(owner_id=uid,amount_milli=750));s.get(MockWallet,uid).balance_milli=999250
     assert data(c.get('/api/v1/billing/summary'))['spending_milli']==750
     assert data(c.get('/api/v1/billing/transactions'))['records'][0]['amount_milli']==-750
     assert c.get('/api/v1/admin/billing').status_code==403

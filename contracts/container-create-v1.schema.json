@@ -115,9 +115,11 @@
       "additionalProperties": {
         "type": "string"
       },
+      "description": "Protected environment values; never returned by the API. Use synthetic values during development.",
       "maxProperties": 64,
       "title": "Environment",
-      "type": "object"
+      "type": "object",
+      "writeOnly": true
     },
     "ports": {
       "items": {
@@ -167,5 +169,6 @@
     "disk_gib"
   ],
   "title": "ContainerCreate",
-  "type": "object"
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
 }
