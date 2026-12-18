@@ -1,0 +1,120 @@
+# CHMOD777 - Task 2 OS Provisioning Handover
+
+## Current Status
+
+- Branch: feature/os-provisioning
+- Required operating systems: 13
+- Locally verified operating systems: 8
+- Pending operating systems: 5
+- Documented verification checks: 460/460 passed
+- Automated regression tests: 161/161 passed
+- Production-approved templates: 0
+- Production deployment: Disabled
+
+## Completed Operating Systems
+
+| Operating System | Status |
+|---|---|
+| Ubuntu Desktop | Locally verified |
+| Debian | Locally verified |
+| CentOS Stream | Locally verified |
+| Rocky Linux | Locally verified |
+| Fedora | Locally verified |
+| Linux Mint | Locally verified |
+| Arch Linux | Locally verified |
+| FreeBSD | Locally verified |
+
+## FreeBSD Implementation
+
+- Installed and verified official FreeBSD 14.5-RELEASE.
+- Verified the official ISO checksum and signed checksum manifest.
+- Verified BIOS boot under QEMU/KVM.
+- Installed Python and firstboot runtime dependencies.
+- Implemented secure FreeBSD firstboot provisioning.
+- Prepared a generalized read-only master template.
+- Removed temporary master SSH administration credentials.
+- Created independent QCOW2 overlay disks and seed configurations.
+- Verified unique system identities and SSH host keys.
+- Enforced public-key-only SSH authentication.
+- Verified rejection of root login and unauthorized SSH keys.
+- Verified restricted system access and filesystem separation.
+- Corrected home-directory traversal permissions.
+- Verified persistence after restarting without seed media.
+- Verified fail-closed behavior when the provisioning seed is missing.
+- Verified final disk integrity and master checksum preservation.
+- Removed temporary host-side SSH credentials and test seed images.
+- Added five permanent FreeBSD security regression tests.
+- Documented 85 successful FreeBSD verification checks.
+
+## FreeBSD Storage Measurements
+
+- Virtual disk capacity: 20 GiB
+- Corrected master allocated storage: Approximately 1.59 GiB
+- Clone A final overlay: Approximately 10.38 MiB
+- Clone B final overlay: Approximately 10.38 MiB
+
+The corrected development master is freebsd-v2.qcow2.
+
+Master images and runtime artifacts are stored locally outside Git.
+They are not distributed through this repository.
+
+The original master and retired test instances must remain excluded
+from production template registration.
+
+## Remaining Operating Systems
+
+1. Bedrock Linux
+2. Windows 10
+3. Windows 11
+4. Windows Server 2022 Desktop
+5. Windows Server 2022 Core
+
+## Outstanding Integration and Production Requirements
+
+- Complete provisioning-manager integration.
+- Complete production KVM/Libvirt integration.
+- Verify production tenant authorization.
+- Verify production network isolation.
+- Implement and verify authenticated production VNC access.
+- Implement secure production credential delivery.
+- Verify automatic seed detachment before tenant access.
+- Complete independent host-key authentication where pending.
+- Resolve outstanding OS-specific compatibility requirements.
+- Perform controlled performance and resource benchmarks.
+- Complete trusted template registration and approval.
+- Verify all remaining operating systems.
+
+Production deployment must remain disabled until these requirements
+are independently verified and approved.
+
+## Important Security Notes
+
+- Do not commit SSH private keys, passwords, tokens or seed images.
+- Do not commit QCOW2 disks, installation ISOs or runtime artifacts.
+- Never modify a shared master template while instances use it.
+- Use independent copy-on-write overlays for test instances.
+- Preserve strict SSH authentication policies during testing.
+- Host-side credential deletion is not forensic erasure.
+- Local development verification does not imply production readiness.
+
+## Regression Testing
+
+Run:
+
+python3 -m unittest discover -s provisioning/tests -v
+
+Expected baseline at handover: 161/161 tests passing.
+
+## Relevant Documentation
+
+- provisioning/README.md
+- provisioning/OS_COMPATIBILITY.txt
+- provisioning/verification/
+- provisioning/verification/arch-linux.json
+- provisioning/verification/freebsd.json
+
+## Recommended Next Step
+
+Review the existing Bedrock Linux provisioning implementation,
+verify its installation sources, and continue local verification
+without changing production approval flags.
