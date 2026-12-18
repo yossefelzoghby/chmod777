@@ -1,4 +1,3 @@
-
 #!/usr/bin/env bash
 
 set -euo pipefail
@@ -40,9 +39,14 @@ fi
 
 systemctl is-enabled --quiet chmod777-firstboot.service
 
-if [[ "$ID" == "linuxmint" ]]; then
+if [[ "$ID" == "linuxmint" || "$ID" == "arch" ]]; then
 
-    if [[ "$(hostname)" != "mint-master" ]]; then
+    case "$ID" in
+        linuxmint) MASTER_HOSTNAME="mint-master" ;;
+        arch) MASTER_HOSTNAME="arch-master" ;;
+    esac
+
+    if [[ "$(hostname)" != "$MASTER_HOSTNAME" ]]; then
         echo "Unexpected master hostname."
         exit 1
     fi
@@ -55,9 +59,13 @@ if [[ "$ID" == "linuxmint" ]]; then
 
         passwd -l templateadmin
 
-        systemctl stop lightdm.service
-        systemctl stop ssh.socket
-        systemctl stop ssh.service
+        if [[ "$ID" == "linuxmint" ]]; then
+            systemctl stop lightdm.service
+            systemctl stop ssh.socket
+            systemctl stop ssh.service
+        else
+            systemctl stop sshd.service
+        fi
 
         loginctl terminate-user templateadmin || true
 
@@ -87,6 +95,10 @@ if [[ "$ID" == "linuxmint" ]]; then
     fi
 
     test ! -e /home/templateadmin
+
+    rm -f /etc/sudoers.d/90-chmod777-templateadmin
+
+    test ! -e /etc/sudoers.d/90-chmod777-templateadmin
 
     echo "PASS: Temporary administrator removed"
 
@@ -120,6 +132,25 @@ truncate -s 0 /etc/machine-id
 rm -f /var/lib/dbus/machine-id
 ln -s /etc/machine-id /var/lib/dbus/machine-id
 
+if [[ "$ID" == "arch" ]]; then
+    rm -f /boot/loader/random-seed
+
+    test ! -e /boot/loader/random-seed
+    test ! -e /root/.ssh/authorized_keys
+
+    test -d /etc/pacman.d/gnupg
+    test ! -L /etc/pacman.d/gnupg
+
+    gpgconf --homedir /etc/pacman.d/gnupg --kill all || true
+
+    rm -rf -- /etc/pacman.d/gnupg
+
+    test ! -e /etc/pacman.d/gnupg
+
+    echo "PASS: Arch package keyring removed"
+    echo "PASS: Arch boot identity cleaned"
+fi
+
 echo "===== CLEANING TEMPORARY DATA ====="
 
 rm -f /root/.bash_history
@@ -142,11 +173,7 @@ sync
 
 echo "===== TEMPLATE GENERALIZATION COMPLETED ====="
 
-if [[ "$ID" == "linuxmint" ]]; then
-    echo "Shutting down generalized master."
-    systemctl poweroff
-else
-    echo "Shut down the guest immediately."
-fi
+echo "Shutting down generalized master."
+systemctl poweroff
 
 echo "Do not reboot the master template."

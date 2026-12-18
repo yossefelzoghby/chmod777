@@ -82,7 +82,7 @@ development preparation path.
 | CentOS Stream | Passed (core provisioning) |
 | Rocky Linux | Passed (core provisioning) |
 | Linux Mint | Passed (core provisioning) |
-| Arch Linux | Pending |
+| Arch Linux | Local Verified |
 | FreeBSD | Pending |
 | Bedrock Linux | Pending |
 | Windows 10 | Pending |
@@ -497,18 +497,19 @@ See:
 - verification/rocky-linux.json
 - verification/fedora.json
 - verification/linux-mint.json
+- verification/arch-linux.json
 
 ## Current Status
 
 Required OS templates: 13
 
-Locally verified required templates: 6
+Locally verified required templates: 7
 
-Pending local verification: 7
+Pending local verification: 6
 
 Production-approved templates: 0
 
-Automated tests passed: 148
+Automated tests passed: 156
 
 Automated tests failed: 0
 
@@ -524,7 +525,9 @@ Fedora documented verification checks: 48/48
 
 Linux Mint documented verification checks: 70/70
 
-Total documented verification checks: 288/288
+Arch Linux documented verification checks: 87/87
+
+Total documented verification checks: 375/375
 
 Production deployment: Disabled
 
@@ -692,3 +695,90 @@ not collected.
 - Production approval remains pending.
 
 See verification/linux-mint.json for detailed results.
+
+
+## Arch Linux Verification
+
+- Operating system: Arch Linux (rolling release)
+- Architecture: x86_64
+- Source: Official 2026.12.01 installation ISO
+- Source SHA-256 checksum: Verified
+- Official PGP signature: Verified
+- Signing key fingerprint: Verified
+- Kernel: 7.3.9-arch1-1
+- OpenSSH: 10.6p2
+- CPU: 2 vCPU
+- RAM: 2048 MiB
+- Virtual disk: 20 GiB
+- Firmware: UEFI with systemd-boot
+- Provisioning: Custom Linux Firstboot
+- Independent instances tested: 2
+- Documented verification checks: 87/87
+- Automated regression tests: 156/156
+
+### Verified Functionality
+
+- Secure master installation and generalization.
+- Offline verification of removed master identities.
+- Read-only master template with permissions 0400.
+- Independent QCOW2 overlays and UEFI NVRAM.
+- Independent VM and owner identifiers.
+- Independent hostnames and machine IDs.
+- Independent MAC addresses and local service ports.
+- Secure custom Firstboot execution.
+- Independent SSH host keys authenticated offline.
+- Public-key-only SSH authentication.
+- Non-root tenant accounts without privileged groups.
+- Root and removed administrator login rejection.
+- Cross-tenant SSH key rejection.
+- Cross-tenant filesystem isolation.
+- Independent Pacman keyrings and GPG key identifiers.
+- Restart without provisioning media.
+- Machine identity and tenant data persistence.
+- Firstboot skipped after successful provisioning.
+- Graceful shutdown and final QCOW2 integrity checks.
+- Master checksum preservation.
+- Test and installation credential cleanup.
+
+### Arch Linux Storage Measurements
+
+| Measurement | Clone A | Clone B |
+|---|---|---|
+| Allocated RAM | 2048 MiB | 2048 MiB |
+| Virtual disk | 20 GiB | 20 GiB |
+| Final overlay storage | 131 MiB | 131 MiB |
+
+Average overlay storage: Approximately 131 MiB.
+
+Master storage consumption: Approximately 1.46 GiB.
+
+Controlled boot timing and guest RAM measurements were
+not collected.
+
+### Arch Linux Implementation Improvements
+
+- Arch-compatible SSH service startup dependencies.
+- SSH socket and generator activation restrictions.
+- Explicit PAM and authorized key source configuration.
+- OpenSSH effective configuration parsing compatibility.
+- Per-instance Pacman keyring initialization.
+- Removal of inherited package signing identities.
+- Extended Firstboot timeout for keyring initialization.
+- Secure temporary administrator removal.
+- Eight additional automated Arch security tests.
+
+### Arch Linux Limitations
+
+- Verification was performed in local WSL2 QEMU/KVM.
+- Arch was tested as a headless operating system.
+- Authenticated production VNC access remains unverified.
+- Production Libvirt and network integration remain pending.
+- Production tenant authorization remains unverified.
+- Secure production credential delivery remains pending.
+- Secure Boot and audio functionality were not tested.
+- Controlled performance benchmarks were not performed.
+- Host-side credential deletion is not forensic erasure.
+- Retired test disks must not be registered for production.
+- Production approval remains pending.
+
+See verification/arch-linux.json for detailed results.

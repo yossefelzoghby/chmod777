@@ -14,13 +14,13 @@ STATE_DIR = Path("/var/lib/chmod777")
 COMPLETED_FILE = STATE_DIR / "firstboot-completed"
 
 
-def run_command(*arguments):
+def run_command(*arguments, timeout=60):
     return subprocess.run(
         arguments,
         check=True,
         capture_output=True,
         text=True,
-        timeout=60
+        timeout=timeout
     )
 
 
@@ -230,11 +230,14 @@ def configure_ssh_security():
     config = directory / "00-chmod777-security.conf"
 
     config.write_text(
+        "UsePAM yes\n"
         "PermitRootLogin no\n"
         "PasswordAuthentication no\n"
         "KbdInteractiveAuthentication no\n"
         "PermitEmptyPasswords no\n"
         "PubkeyAuthentication yes\n"
+        "AuthorizedKeysFile .ssh/authorized_keys\n"
+        "AuthorizedKeysCommand none\n"
         "AuthenticationMethods publickey\n",
         encoding="utf-8"
     )
@@ -259,20 +262,49 @@ def configure_ssh_security():
     ).stdout
 
     required = [
+        "usepam yes",
         "permitrootlogin no",
         "passwordauthentication no",
         "kbdinteractiveauthentication no",
         "permitemptypasswords no",
         "pubkeyauthentication yes",
+        "authorizedkeysfile .ssh/authorized_keys",
+        "authorizedkeyscommand none",
         "authenticationmethods publickey"
     ]
 
-    settings = effective.splitlines()
+    settings = set()
+
+    for line in effective.splitlines():
+        parts = line.split(maxsplit=1)
+
+        if len(parts) == 2:
+            settings.add(
+                f"{parts[0].lower()} {parts[1]}"
+            )
 
     if not all(item in settings for item in required):
         raise RuntimeError(
             "SSH security validation failed."
         )
+
+
+def configure_arch_package_keyring():
+    keyring = Path("/etc/pacman.d/gnupg")
+
+    if keyring.exists() or keyring.is_symlink():
+        raise RuntimeError(
+            "Arch package keyring was not generalized."
+        )
+
+    run_command("pacman-key", "--init", timeout=120)
+
+    run_command(
+        "pacman-key", "--populate", "archlinux",
+        timeout=120
+    )
+
+    print("Arch package keyring initialized.")
 
 
 def apply_firstboot():
@@ -309,6 +341,9 @@ def apply_firstboot():
         raise RuntimeError(
             "Provisioning configuration does not match guest OS."
         )
+
+    if config["os_id"] == "arch-linux":
+        configure_arch_package_keyring()
 
     configure_ssh_security()
 

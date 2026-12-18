@@ -1,4 +1,3 @@
-
 #!/usr/bin/env bash
 
 set -euo pipefail
@@ -67,6 +66,41 @@ install -d -m 755 \
 install -m 644 \
     "$SCRIPT_DIR/ssh-firstboot.conf" \
     "/etc/systemd/system/${SSH_SERVICE}.d/10-firstboot.conf"
+
+if [[ "$ID" == "arch" ]]; then
+
+    command -v pacman-key >/dev/null
+
+    install -d -m 755 \
+        /etc/systemd/system/chmod777-firstboot.service.d
+
+    printf '[Service]\nTimeoutStartSec=480\n' \
+        > /etc/systemd/system/chmod777-firstboot.service.d/20-arch-timeout.conf
+
+    echo "===== CONFIGURING ARCH SSH KEY GENERATION ====="
+
+    install -d -m 755 \
+        /etc/systemd/system/sshdgenkeys.service.d
+
+    install -m 644 \
+        "$SCRIPT_DIR/ssh-firstboot.conf" \
+        /etc/systemd/system/sshdgenkeys.service.d/10-firstboot.conf
+
+    echo "===== DISABLING ARCH SSH SOCKET ACTIVATION ====="
+
+    systemctl mask sshd@.service
+
+    install -d -m 755 /etc/systemd/system-generators
+
+    GENERATOR=/etc/systemd/system-generators/systemd-ssh-generator
+
+    if [[ -e "$GENERATOR" || -L "$GENERATOR" ]]; then
+        test "$(readlink "$GENERATOR")" = /dev/null
+    else
+        ln -s /dev/null "$GENERATOR"
+    fi
+
+fi
 
 if [[ "$ID" == "linuxmint" ]]; then
 
