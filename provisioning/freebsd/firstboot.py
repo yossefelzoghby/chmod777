@@ -24,6 +24,13 @@ def generate_freebsd_config(
 
     hostname = validate_hostname(hostname)
     username = validate_username(username)
+
+    if username in {
+        "root", "admin", "administrator",
+        "daemon", "bin", "sys", "nobody", "toor",
+        "templateadmin", "operator", "wheel"
+    }:
+        raise ValueError("Reserved FreeBSD username.")
     public_key = validate_ssh_key(ssh_public_key)
 
     return {

@@ -83,7 +83,7 @@ development preparation path.
 | Rocky Linux | Passed (core provisioning) |
 | Linux Mint | Passed (core provisioning) |
 | Arch Linux | Local Verified |
-| FreeBSD | Pending |
+| FreeBSD | Local Verified |
 | Bedrock Linux | Pending |
 | Windows 10 | Pending |
 | Windows 11 | Pending |
@@ -498,18 +498,19 @@ See:
 - verification/fedora.json
 - verification/linux-mint.json
 - verification/arch-linux.json
+- verification/freebsd.json
 
 ## Current Status
 
 Required OS templates: 13
 
-Locally verified required templates: 7
+Locally verified required templates: 8
 
-Pending local verification: 6
+Pending local verification: 5
 
 Production-approved templates: 0
 
-Automated tests passed: 156
+Automated tests passed: 161
 
 Automated tests failed: 0
 
@@ -527,7 +528,9 @@ Linux Mint documented verification checks: 70/70
 
 Arch Linux documented verification checks: 87/87
 
-Total documented verification checks: 375/375
+FreeBSD documented verification checks: 85/85
+
+Total documented verification checks: 460/460
 
 Production deployment: Disabled
 
@@ -782,3 +785,34 @@ not collected.
 - Production approval remains pending.
 
 See verification/arch-linux.json for detailed results.
+
+
+## FreeBSD 14.5 Verification
+
+- Architecture: amd64
+- Firmware: BIOS
+- CPU: 2 vCPU
+- RAM: 2048 MiB
+- Virtual disk: 20 GiB
+- Independent instances tested: 2
+- Documented verification checks: 85/85
+- Automated regression tests: 161/161
+- Master storage: Approximately 1.59 GiB
+- Clone A overlay: Approximately 10.38 MiB
+- Clone B overlay: Approximately 10.38 MiB
+
+Verified public-key-only authentication, independent guest identities,
+cross-clone SSH key rejection, filesystem separation, persistent data,
+restart without seed media, and missing-seed fail-closed behavior.
+
+The corrected master template is freebsd-v2.qcow2.
+The original master and retired test disks are excluded from deployment.
+
+Verification was limited to local WSL2 QEMU/KVM.
+Production network isolation, Libvirt integration, tenant authorization,
+independent out-of-band host-key authentication, and authenticated
+production VNC remain unverified.
+
+Production approval remains pending.
+
+See verification/freebsd.json for detailed results.

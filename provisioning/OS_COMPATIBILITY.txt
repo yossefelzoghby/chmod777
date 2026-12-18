@@ -20,7 +20,7 @@ CentOS Stream 10             Cloud-init            LOCAL VERIFIED
 Rocky Linux 9.9              Cloud-init            LOCAL VERIFIED
 Linux Mint 22.3              Linux Firstboot       LOCAL VERIFIED
 Arch Linux                   Linux Firstboot       LOCAL VERIFIED
-FreeBSD 14                   FreeBSD Firstboot     PENDING
+FreeBSD 14.5                 FreeBSD Firstboot     LOCAL VERIFIED
 Bedrock Linux 0.7            Bedrock Firstboot     PENDING
 Windows 10 22H2              Windows Sysprep       PENDING
 Windows 11 25H2              Windows Sysprep       PENDING
@@ -597,6 +597,45 @@ Production approval remains pending.
 Verification report: verification/arch-linux.json
 
 
+FREEBSD 14.5 VERIFICATION
+================================================
+
+Operating system: FreeBSD 14.5-RELEASE amd64
+Firmware: BIOS
+Provisioning: Custom FreeBSD Firstboot
+Independent instances tested: 2
+Documented verification checks: 85/85
+Automated regression tests: 161/161
+
+Verified functionality:
+- Secure master preparation and corrected offline template.
+- Independent QCOW2 overlays and Seed ISO configurations.
+- Independent guest identities and SSH host keys.
+- Public-key-only authentication and root login rejection.
+- Secure home, SSH directory and authorized key permissions.
+- Cross-clone key rejection and filesystem separation.
+- Restart without provisioning media and persistent user data.
+- Missing-seed fail-closed behavior.
+- Final disk integrity and master checksum preservation.
+- Host-side installation and test credential cleanup.
+
+Storage measurements:
+Master allocated storage: Approximately 1.59 GiB
+Clone A overlay: Approximately 10.38 MiB
+Clone B overlay: Approximately 10.38 MiB
+
+Limitations:
+Local WSL2 QEMU/KVM verification only.
+Full provisioning-manager and production Libvirt integration pending.
+Production network isolation and tenant authorization unverified.
+Independent out-of-band SSH host-key authentication unverified.
+Automatic seed detachment and authenticated production VNC pending.
+Host credential removal is not forensic erasure.
+Production approval remains pending.
+
+Verification report: verification/freebsd.json
+
+
 OUTSTANDING PRODUCTION REQUIREMENTS
 ================================================
 
@@ -633,10 +672,10 @@ SUMMARY
 ================================================
 
 Required templates:             13
-Locally verified templates:      7
-Pending local verification:      6
+Locally verified templates:      8
+Pending local verification:      5
 Production-approved templates:   0
-Automated tests passed:         156
+Automated tests passed:         161
 Automated tests failed:           0
 
 Ubuntu documented checks:       37/37
@@ -646,7 +685,8 @@ Rocky documented checks:        48/48
 Fedora documented checks:       48/48
 Linux Mint documented checks:   70/70
 Arch Linux documented checks:  87/87
-Total documented checks:       375/375
+FreeBSD documented checks:     85/85
+Total documented checks:       460/460
 
 Local verification refers to the completed core provisioning
 tests. Outstanding OS-specific checks are documented above.

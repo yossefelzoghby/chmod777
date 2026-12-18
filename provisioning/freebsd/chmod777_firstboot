@@ -1,9 +1,7 @@
-
 #!/bin/sh
 
 # PROVIDE: chmod777_firstboot
-# REQUIRE: FILESYSTEMS
-# BEFORE: NETWORKING sshd
+# REQUIRE: LOGIN
 # KEYWORD: shutdown
 
 . /etc/rc.subr
@@ -12,39 +10,86 @@ name="chmod777_firstboot"
 rcvar="chmod777_firstboot_enable"
 
 start_cmd="chmod777_firstboot_start"
-stop_cmd=":"
+stop_cmd="chmod777_firstboot_stop"
 
 chmod777_firstboot_start()
 {
+    umask 077
+
     marker="/var/db/chmod777/firstboot-completed"
+    prepared="/var/db/chmod777/firstboot-prepared"
     mountpoint="/mnt/chmod777-seed"
+    device="/dev/iso9660/CHMOD777"
 
-    if [ -f "$marker" ]; then
-        echo "First-boot already completed."
-        return 0
-    fi
-
-    mkdir -p "$mountpoint" || return 1
-
-    if ! mount -t cd9660 -o ro,nosuid,noexec /dev/iso9660/CHMOD777 "$mountpoint"; then
-        echo "Unable to mount first-boot seed."
+    if [ "$(sysrc -n sshd_enable)" != "NO" ]; then
+        echo "Unsafe SSH startup configuration."
         return 1
     fi
 
-    /usr/local/bin/python3 /opt/chmod777/guest_firstboot.py
-
-    result=$?
-
-    umount "$mountpoint"
-
-    if [ "$result" -ne 0 ] || [ ! -f "$marker" ]; then
-        echo "First-boot provisioning failed."
+    if [ -e "$prepared" ]; then
+        echo "Incomplete previous provisioning detected."
         return 1
     fi
 
-    sysrc sshd_enable=YES || return 1
+    if [ ! -f "$marker" ]; then
+        mkdir -p "$mountpoint" || return 1
+        chmod 700 "$mountpoint" || return 1
 
-    echo "FreeBSD first-boot completed."
+        attempts=0
+
+        while [ ! -c "$device" ] && [ "$attempts" -lt 30 ]; do
+            sleep 1
+            attempts=$((attempts + 1))
+        done
+
+        if ! mount -t cd9660 -o ro,nosuid,noexec "$device" "$mountpoint"; then
+            echo "Unable to mount first-boot seed."
+            return 1
+        fi
+
+        if ! /usr/local/bin/python3 /opt/chmod777/guest_firstboot.py; then
+            umount "$mountpoint" || true
+            echo "First-boot provisioning failed."
+            return 1
+        fi
+
+        if ! umount "$mountpoint"; then
+            echo "Seed unmount failed."
+            return 1
+        fi
+
+        [ -f "$prepared" ] || return 1
+        [ ! -e "$marker" ] || return 1
+
+        sysrc entropy_boot_file=/boot/entropy || return 1
+        sysrc entropy_file=/entropy || return 1
+        sysrc entropy_dir=/var/db/entropy || return 1
+
+        service random saveseed || return 1
+
+        [ -s /boot/entropy ] || return 1
+        [ -s /entropy ] || return 1
+
+        echo "PASS: Fresh guest entropy cache created"
+
+        mv "$prepared" "$marker" || return 1
+    fi
+
+    /usr/sbin/sshd -t || return 1
+
+    if ! service sshd onestatus >/dev/null 2>&1; then
+        service sshd onestart || return 1
+    fi
+
+    echo "FreeBSD first-boot completed. SSH available."
+    return 0
+}
+
+chmod777_firstboot_stop()
+{
+    if service sshd onestatus >/dev/null 2>&1; then
+        service sshd onestop || return 1
+    fi
 
     return 0
 }

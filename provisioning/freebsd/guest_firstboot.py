@@ -1,7 +1,7 @@
-
 import json
 import os
 import pwd
+import grp
 import re
 import uuid
 import subprocess
@@ -12,6 +12,7 @@ from pathlib import Path
 CONFIG_PATH = Path("/mnt/chmod777-seed/firstboot.json")
 STATE_DIR = Path("/var/db/chmod777")
 COMPLETED_FILE = STATE_DIR / "firstboot-completed"
+PREPARED_FILE = STATE_DIR / "firstboot-prepared"
 
 
 def run_command(*arguments):
@@ -25,7 +26,10 @@ def run_command(*arguments):
 
 
 def validate_config(config):
-    if config.get("schema_version") != 1:
+    if not isinstance(config, dict):
+        raise ValueError("Invalid configuration.")
+
+    if type(config.get("schema_version")) is not int or config["schema_version"] != 1:
         raise ValueError("Invalid configuration version.")
 
     if config.get("os_id") != "freebsd":
@@ -53,7 +57,8 @@ def validate_config(config):
 
     if username in {
         "root", "admin", "administrator",
-        "daemon", "bin", "sys", "nobody", "toor"
+        "daemon", "bin", "sys", "nobody", "toor",
+        "templateadmin", "operator", "wheel"
     }:
         raise ValueError("Reserved username.")
 
@@ -106,6 +111,18 @@ def configure_user(username, public_key):
     else:
         raise ValueError("Guest account already exists.")
 
+    home_root = Path("/home")
+
+    if home_root.is_symlink():
+        raise RuntimeError("Unexpected home root symlink.")
+
+    home_root.mkdir(mode=0o755, exist_ok=True)
+
+    if not home_root.is_dir() or home_root.stat().st_uid != 0:
+        raise RuntimeError("Invalid home root.")
+
+    home_root.chmod(0o711)
+
     run_command(
         "pw", "useradd",
         "-n", username,
@@ -116,7 +133,31 @@ def configure_user(username, public_key):
 
     account = pwd.getpwnam(username)
 
-    ssh_directory = Path(account.pw_dir) / ".ssh"
+    groups = {
+        grp.getgrgid(gid).gr_name
+        for gid in os.getgrouplist(username, account.pw_gid)
+    }
+
+    if account.pw_uid == 0 or groups.intersection(
+        {"wheel", "operator", "root", "sudo", "admin"}
+    ):
+        raise RuntimeError("Unexpected privileged account.")
+
+    home = Path(account.pw_dir)
+
+    if not home.is_dir() or home.is_symlink():
+        raise RuntimeError("Invalid home directory.")
+
+    ownership = home.stat()
+
+    if (ownership.st_uid, ownership.st_gid) != (
+        account.pw_uid, account.pw_gid
+    ):
+        raise RuntimeError("Invalid home ownership.")
+
+    home.chmod(0o700)
+
+    ssh_directory = home / ".ssh"
 
     ssh_directory.mkdir(mode=0o700, exist_ok=False)
 
@@ -149,6 +190,8 @@ def configure_ssh_security():
         "KbdInteractiveAuthentication no\n"
         "PermitEmptyPasswords no\n"
         "PubkeyAuthentication yes\n"
+        "AuthenticationMethods publickey\n"
+        "AuthorizedKeysCommand none\n"
         "AuthorizedKeysFile .ssh/authorized_keys\n"
         "UsePAM yes\n"
         "Subsystem sftp internal-sftp\n",
@@ -171,7 +214,12 @@ def configure_ssh_security():
         "permitrootlogin no",
         "passwordauthentication no",
         "kbdinteractiveauthentication no",
-        "pubkeyauthentication yes"
+        "pubkeyauthentication yes",
+        "permitemptypasswords no",
+        "authenticationmethods publickey",
+        "authorizedkeyscommand none",
+        "authorizedkeysfile .ssh/authorized_keys",
+        "usepam yes"
     ]
 
     if not all(
@@ -195,8 +243,10 @@ def apply_firstboot():
     if os.uname().sysname != "FreeBSD":
         raise RuntimeError("FreeBSD guest required.")
 
-    if COMPLETED_FILE.exists():
-        raise RuntimeError("First-boot already completed.")
+    os.umask(0o077)
+
+    if COMPLETED_FILE.exists() or PREPARED_FILE.exists():
+        raise RuntimeError("Existing first-boot state.")
 
     with CONFIG_PATH.open("r", encoding="utf-8") as file:
         config = json.load(file)
@@ -210,12 +260,12 @@ def apply_firstboot():
 
     STATE_DIR.mkdir(mode=0o700, exist_ok=True)
 
-    COMPLETED_FILE.write_text(
-        config["vm_id"],
-        encoding="utf-8"
-    )
+    STATE_DIR.chmod(0o700)
 
-    COMPLETED_FILE.chmod(0o600)
+    with PREPARED_FILE.open("x", encoding="utf-8") as file:
+        file.write(config["vm_id"])
+
+    PREPARED_FILE.chmod(0o600)
 
     print("FreeBSD first-boot configuration completed.")
 
