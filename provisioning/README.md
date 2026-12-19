@@ -84,7 +84,7 @@ development preparation path.
 | Linux Mint | Passed (core provisioning) |
 | Arch Linux | Local Verified |
 | FreeBSD | Local Verified |
-| Bedrock Linux | Pending |
+| Bedrock Linux | Local Verified |
 | Windows 10 | Pending |
 | Windows 11 | Pending |
 | Windows Server 2022 Desktop | Pending |
@@ -499,18 +499,19 @@ See:
 - verification/linux-mint.json
 - verification/arch-linux.json
 - verification/freebsd.json
+- verification/bedrock-linux.json
 
 ## Current Status
 
 Required OS templates: 13
 
-Locally verified required templates: 8
+Locally verified required templates: 9
 
-Pending local verification: 5
+Pending local verification: 4
 
 Production-approved templates: 0
 
-Automated tests passed: 161
+Automated tests passed: 174
 
 Automated tests failed: 0
 
@@ -530,7 +531,9 @@ Arch Linux documented verification checks: 87/87
 
 FreeBSD documented verification checks: 85/85
 
-Total documented verification checks: 460/460
+Bedrock documented verification checks: 55/55
+
+Total documented verification checks: 515/515
 
 Production deployment: Disabled
 
@@ -816,3 +819,18 @@ production VNC remain unverified.
 Production approval remains pending.
 
 See verification/freebsd.json for detailed results.
+
+
+## Bedrock Linux 0.7.31 Verification
+
+- Debian 12 base converted inside a disposable KVM guest.
+- UEFI, 2 vCPU, 4096 MiB RAM and 30 GiB QCOW2.
+- Two independent corrected instances and one sanitized-master smoke test.
+- Secure SSH provisioning, identity and storage isolation.
+- Missing-seed and unsupported-schema fail-closed behavior.
+- Template manager validation and instance disk creation.
+- Documented verification checks: 55/55.
+- Automated regression tests: 174/174.
+
+Production integration and approval remain pending.
+See verification/bedrock-linux.json for evidence and limitations.

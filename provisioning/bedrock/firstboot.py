@@ -36,7 +36,7 @@ def generate_bedrock_config(
         "username": username,
         "ssh_public_key": public_key,
         "bedrock": {
-            "conversion_required": True,
+            "conversion_required": False,
             "verify_conversion": True,
             "base_distribution": "debian",
             "init_system": "systemd"

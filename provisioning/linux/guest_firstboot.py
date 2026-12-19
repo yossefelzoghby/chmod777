@@ -1,3 +1,4 @@
+import time
 
 import json
 import os
@@ -43,13 +44,43 @@ def validate_config(config):
     if not isinstance(config, dict):
         raise ValueError("Invalid firstboot configuration.")
 
-    if config.get("schema_version") != 1:
+    if type(config.get("schema_version")) is not int or config.get("schema_version") != 1:
         raise ValueError("Unsupported configuration version.")
 
     os_id = config.get("os_id")
 
-    if os_id not in {"arch-linux", "linux-mint"}:
+    if os_id not in {"arch-linux", "linux-mint", "bedrock-linux"}:
         raise ValueError("Unsupported operating system.")
+
+    if os_id == "bedrock-linux":
+        bedrock = config.get("bedrock")
+        if not isinstance(bedrock, dict):
+            raise ValueError("Missing Bedrock configuration.")
+
+        if (
+            bedrock.get("conversion_required") is not False
+            or bedrock.get("verify_conversion") is not True
+            or bedrock.get("base_distribution") != "debian"
+            or bedrock.get("init_system") != "systemd"
+        ):
+            raise ValueError("Invalid Bedrock configuration.")
+
+        security = config.get("security")
+        if not isinstance(security, dict):
+            raise ValueError("Missing security configuration.")
+
+        for setting in (
+            "disable_root_login",
+            "disable_password_authentication",
+            "regenerate_ssh_host_keys",
+            "regenerate_machine_id",
+            "lock_default_accounts"
+        ):
+            if security.get(setting) is not True:
+                raise ValueError("Unsafe Bedrock security configuration.")
+
+        if config.get("network") != {"method": "dhcp"}:
+            raise ValueError("Unsupported Bedrock network configuration.")
 
     vm_id = config.get("vm_id")
 
@@ -307,6 +338,47 @@ def configure_arch_package_keyring():
     print("Arch package keyring initialized.")
 
 
+def verify_bedrock_guest():
+    version = run_command("/bedrock/bin/brl", "version").stdout.strip()
+
+    if not version.startswith("Bedrock Linux 0.7."):
+        raise RuntimeError("Bedrock conversion verification failed.")
+
+    required = {"bedrock: enabled", "debian: enabled"}
+    deadline = time.monotonic() + 60
+
+    while True:
+        status = {
+            line.strip()
+            for line in run_command(
+                "/bedrock/bin/brl", "status", timeout=5
+            ).stdout.splitlines()
+        }
+
+        if required.issubset(status):
+            break
+
+        if time.monotonic() >= deadline:
+            raise RuntimeError(
+                f"Required Bedrock strata are not enabled. "
+                f"Observed status: {sorted(status)}"
+            )
+
+        time.sleep(2)
+
+    init = run_command("ps", "-p", "1", "-o", "comm=").stdout.strip()
+
+    if init != "systemd":
+        raise RuntimeError("Unsupported Bedrock init system.")
+
+    machine_id = Path("/etc/machine-id").read_text().strip()
+
+    if not re.fullmatch(r"[0-9a-f]{32}", machine_id):
+        raise RuntimeError("Invalid machine identity.")
+
+    print("Bedrock guest verification completed.")
+
+
 def apply_firstboot():
     if os.geteuid() != 0:
         raise PermissionError("Root privileges required.")
@@ -334,7 +406,8 @@ def apply_firstboot():
 
     expected_os = {
         "linux-mint": "linuxmint",
-        "arch-linux": "arch"
+        "arch-linux": "arch",
+        "bedrock-linux": "debian"
     }
 
     if os_release.get("ID") != expected_os[config["os_id"]]:
@@ -344,6 +417,9 @@ def apply_firstboot():
 
     if config["os_id"] == "arch-linux":
         configure_arch_package_keyring()
+
+    if config["os_id"] == "bedrock-linux":
+        verify_bedrock_guest()
 
     configure_ssh_security()
 

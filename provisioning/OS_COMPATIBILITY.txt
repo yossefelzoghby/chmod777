@@ -1,7 +1,7 @@
 CHMOD777 - OPERATING SYSTEM COMPATIBILITY MATRIX
 ================================================
 
-Last updated: 2026-12-18
+Last updated: 2026-12-19
 Architecture: x86_64
 Development hypervisor: QEMU/KVM
 Development environment: Ubuntu WSL2
@@ -21,7 +21,7 @@ Rocky Linux 9.9              Cloud-init            LOCAL VERIFIED
 Linux Mint 22.3              Linux Firstboot       LOCAL VERIFIED
 Arch Linux                   Linux Firstboot       LOCAL VERIFIED
 FreeBSD 14.5                 FreeBSD Firstboot     LOCAL VERIFIED
-Bedrock Linux 0.7            Bedrock Firstboot     PENDING
+Bedrock Linux 0.7.31         Bedrock Firstboot     LOCAL VERIFIED
 Windows 10 22H2              Windows Sysprep       PENDING
 Windows 11 25H2              Windows Sysprep       PENDING
 Windows Server 2022 Desktop  Windows Sysprep       PENDING
@@ -636,6 +636,25 @@ Production approval remains pending.
 Verification report: verification/freebsd.json
 
 
+
+BEDROCK LINUX 0.7.31 VERIFICATION
+================================================
+
+Base distribution: Debian 12
+Firmware: UEFI
+Provisioning: Bedrock Firstboot
+Independent corrected instances: 2
+Sanitized master smoke instances: 1
+Documented verification checks: 55/55
+Automated regression tests: 174/174
+Template manager verification: PASS
+
+Local verification only.
+Production approval remains pending.
+
+Verification report: verification/bedrock-linux.json
+
+
 OUTSTANDING PRODUCTION REQUIREMENTS
 ================================================
 
@@ -672,10 +691,10 @@ SUMMARY
 ================================================
 
 Required templates:             13
-Locally verified templates:      8
-Pending local verification:      5
+Locally verified templates:      9
+Pending local verification:      4
 Production-approved templates:   0
-Automated tests passed:         161
+Automated tests passed:         174
 Automated tests failed:           0
 
 Ubuntu documented checks:       37/37
@@ -686,7 +705,8 @@ Fedora documented checks:       48/48
 Linux Mint documented checks:   70/70
 Arch Linux documented checks:  87/87
 FreeBSD documented checks:     85/85
-Total documented checks:       460/460
+Bedrock documented checks:      55/55
+Total documented checks:       515/515
 
 Local verification refers to the completed core provisioning
 tests. Outstanding OS-specific checks are documented above.

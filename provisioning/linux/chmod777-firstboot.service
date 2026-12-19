@@ -1,7 +1,7 @@
 
 [Unit]
 Description=CHMOD777 Secure Guest Firstboot Provisioning
-After=local-fs.target
+After=local-fs.target bedrock-fix-mounts.service
 Before=ssh.service sshd.service lightdm.service
 ConditionPathExists=!/var/lib/chmod777/firstboot-completed
 
