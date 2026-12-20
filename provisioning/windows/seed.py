@@ -5,6 +5,8 @@ import subprocess
 
 from pathlib import Path
 
+from provisioning.windows.offline import publish_file
+
 from provisioning.image_manager import (
     STORAGE_ROOT,
     initialize_storage
@@ -95,7 +97,7 @@ def create_windows_seed(
 
         seed_file.chmod(0o600)
 
-        os.link(seed_file, destination)
+        publish_file(seed_file, destination)
 
     return {
         "vm_id": vm_id,

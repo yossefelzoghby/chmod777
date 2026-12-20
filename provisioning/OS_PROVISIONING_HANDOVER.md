@@ -1,5 +1,24 @@
 # CHMOD777 - Task 2 OS Provisioning Handover
 
+## Latest checkpoint — Windows 10 completed
+
+This checkpoint supersedes earlier progress figures and pending lists below.
+
+- Locally verified operating systems: 10/13 (76.92%).
+- Automated regression tests: 183/183.
+- Documented verification checks: 527/527.
+- Windows 10 Pro 22H2: locally verified, legacy restricted.
+- Production deployment: disabled.
+
+### Remaining operating systems
+
+1. Windows 11 Pro
+2. Windows Server 2022 Desktop Experience
+3. Windows Server 2022 Core
+
+See `verification/windows-10.json` for Windows 10 evidence.
+
+
 ## Current Status
 
 - Branch: feature/os-provisioning

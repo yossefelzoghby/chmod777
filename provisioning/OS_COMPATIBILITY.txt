@@ -22,7 +22,7 @@ Linux Mint 22.3              Linux Firstboot       LOCAL VERIFIED
 Arch Linux                   Linux Firstboot       LOCAL VERIFIED
 FreeBSD 14.5                 FreeBSD Firstboot     LOCAL VERIFIED
 Bedrock Linux 0.7.31         Bedrock Firstboot     LOCAL VERIFIED
-Windows 10 22H2              Windows Sysprep       PENDING
+Windows 10 22H2              Windows Sysprep       VERIFIED
 Windows 11 25H2              Windows Sysprep       PENDING
 Windows Server 2022 Desktop  Windows Sysprep       PENDING
 Windows Server 2022 Core     Windows Sysprep       PENDING
@@ -646,7 +646,7 @@ Provisioning: Bedrock Firstboot
 Independent corrected instances: 2
 Sanitized master smoke instances: 1
 Documented verification checks: 55/55
-Automated regression tests: 174/174
+Automated regression tests: 183/183
 Template manager verification: PASS
 
 Local verification only.
@@ -706,9 +706,18 @@ Linux Mint documented checks:   70/70
 Arch Linux documented checks:  87/87
 FreeBSD documented checks:     85/85
 Bedrock documented checks:      55/55
-Total documented checks:       515/515
+Total documented checks:       527/527
 
 Local verification refers to the completed core provisioning
 tests. Outstanding OS-specific checks are documented above.
 
 Production deployment remains disabled.
+
+WINDOWS 10 LOCAL VERIFICATION
+-----------------------------
+Windows 10 Pro 22H2: VERIFIED
+Security classification: LEGACY RESTRICTED
+Production deployment: DISABLED
+OS coverage: 10/13 (76.92%)
+Automated tests: 183/183
+Documented verification checks: 527/527

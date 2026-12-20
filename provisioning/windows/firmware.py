@@ -5,6 +5,8 @@ import tempfile
 
 from pathlib import Path
 
+from provisioning.windows.offline import publish_file
+
 from provisioning.catalog_manager import get_template
 from provisioning.template_manager import validate_vm_id
 from provisioning.image_manager import STORAGE_ROOT
@@ -77,9 +79,10 @@ def prepare_windows_firmware(vm_id, os_id):
 
         temporary_file.chmod(0o600)
 
-        os.link(
+        publish_file(
             temporary_file,
-            destination
+            destination,
+            firmware_variables.stat().st_size
         )
 
     return {

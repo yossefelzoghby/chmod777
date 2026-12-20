@@ -85,7 +85,7 @@ development preparation path.
 | Arch Linux | Local Verified |
 | FreeBSD | Local Verified |
 | Bedrock Linux | Local Verified |
-| Windows 10 | Pending |
+| Windows 10 | Verified locally (legacy restricted) |
 | Windows 11 | Pending |
 | Windows Server 2022 Desktop | Pending |
 | Windows Server 2022 Core | Pending |
@@ -533,7 +533,7 @@ FreeBSD documented verification checks: 85/85
 
 Bedrock documented verification checks: 55/55
 
-Total documented verification checks: 515/515
+Total documented verification checks: 527/527
 
 Production deployment: Disabled
 
@@ -830,7 +830,27 @@ See verification/freebsd.json for detailed results.
 - Missing-seed and unsupported-schema fail-closed behavior.
 - Template manager validation and instance disk creation.
 - Documented verification checks: 55/55.
-- Automated regression tests: 174/174.
+- Automated regression tests: 183/183.
 
 Production integration and approval remain pending.
 See verification/bedrock-linux.json for evidence and limitations.
+
+## Windows 10 Provisioning Verification
+
+Windows 10 Pro 22H2 has successfully completed local provisioning verification.
+
+- Generalized QCOW2 template using Windows Sysprep.
+- Automated offline answer-file injection into an independent instance.
+- Standard tenant account and graphical login verified.
+- Administrator and Guest accounts disabled.
+- Firewall profiles enabled.
+- Independent firmware variables and disk storage.
+- Guest data persistence and master integrity verified.
+- Selected setup files audited for residual plaintext credentials.
+- Production deployment remains disabled.
+
+Current OS coverage: 10/13 (76.92%).
+Automated regression tests: 183/183.
+Documented verification checks: 527/527.
+
+Detailed evidence is recorded in `verification/windows-10.json`.

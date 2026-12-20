@@ -86,6 +86,34 @@ def generate_unattend_xml(
         "oobeSystem"
     )
 
+    oobe_settings = add_element(oobe, "OOBE")
+
+    add_element(oobe_settings, "HideEULAPage", "true")
+    add_element(oobe_settings, "HideOnlineAccountScreens", "true")
+    add_element(oobe_settings, "HideWirelessSetupInOOBE", "true")
+    add_element(oobe_settings, "ProtectYourPC", "3")
+
+    settings = root.find(
+        f"{{{UNATTEND_NS}}}settings[@pass='oobeSystem']"
+    )
+
+    international = add_element(
+        settings,
+        "component",
+        attributes={
+            "name": "Microsoft-Windows-International-Core",
+            "processorArchitecture": "amd64",
+            "publicKeyToken": "31bf3856ad364e35",
+            "language": "neutral",
+            "versionScope": "nonSxS"
+        }
+    )
+
+    add_element(international, "InputLocale", "en-US")
+    add_element(international, "SystemLocale", "en-US")
+    add_element(international, "UILanguage", "en-US")
+    add_element(international, "UserLocale", "en-US")
+
     user_accounts = add_element(
         oobe,
         "UserAccounts"

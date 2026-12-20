@@ -4,6 +4,14 @@ from provisioning.catalog_manager import validate_profile
 
 from pathlib import Path
 
+from provisioning.windows.unattend import generate_unattend_xml
+from provisioning.windows.offline import (
+    inject_windows_answer,
+    sync_file,
+    sync_directory,
+    OfflineCleanupError
+)
+
 from provisioning.windows.identity import (
     generate_windows_identity
 )
@@ -25,7 +33,9 @@ def prepare_windows_instance(
     vm_id,
     os_id,
     computer_name,
-    username
+    username,
+    *,
+    disk_path=None
 ):
 
     identity = generate_windows_identity(
@@ -51,12 +61,23 @@ def prepare_windows_instance(
             os_id
         )
 
-        seed = create_windows_seed(
-            vm_id,
-            os_id,
-            computer_name,
-            username
-        )
+        if os_id == "windows-10" and disk_path is not None:
+            config = generate_unattend_xml(
+                vm_id, os_id, computer_name, username
+            )
+
+            inject_windows_answer(
+                vm_id, disk_path, config["xml_content"]
+            )
+
+            seed = {
+                "seed_path": None,
+                "password": config["password"]
+            }
+        else:
+            seed = create_windows_seed(
+                vm_id, os_id, computer_name, username
+            )
 
         return {
             "vm_id": vm_id,
@@ -80,7 +101,7 @@ def prepare_windows_instance(
 
     except Exception:
 
-        if seed is not None:
+        if seed is not None and seed["seed_path"]:
             Path(
                 seed["seed_path"]
             ).unlink(missing_ok=True)
@@ -133,11 +154,15 @@ def prepare_windows_test_vm(
             disk_gib=resources["disk_gib"]
         )
 
+        sync_file(disk["disk_path"])
+        sync_directory(Path(disk["disk_path"]).parent)
+
         artifacts = prepare_windows_instance(
             vm_id=vm_id,
             os_id=os_id,
             computer_name=identity["computer_name"],
-            username=identity["username"]
+            username=identity["username"],
+            disk_path=disk["disk_path"]
         )
 
         return {
@@ -148,6 +173,9 @@ def prepare_windows_test_vm(
             "test_only": True,
             "approved_for_deployment": False
         }
+
+    except OfflineCleanupError:
+        raise
 
     except Exception:
 
