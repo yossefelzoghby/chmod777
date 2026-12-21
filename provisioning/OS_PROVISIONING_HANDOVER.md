@@ -6,7 +6,7 @@ This checkpoint supersedes earlier progress figures and pending lists below.
 
 - Locally verified operating systems: 10/13 (76.92%).
 - Automated regression tests: 185/185.
-- Documented verification checks: 527/527.
+- Documented verification checks: 554/554.
 - Windows 10 Pro 22H2: locally verified, legacy restricted.
 - Production deployment: disabled.
 
@@ -145,10 +145,11 @@ without changing production approval flags.
 - Secure Boot and TPM 2.0 verified in a real guest.
 - VM A: 14/14 verification checks passed.
 - VM B: successful boot, login and disk integrity check.
-- VM B offline filesystem audit remains incomplete because
-  Dislocker and LibBDE could not parse its BitLocker header.
+- VM B native and privileged Windows audits completed successfully.
 - Automated regression tests: 185/185 passed.
-- Fully verified OS coverage remains 10/13 (76.92%).
+- Fully verified OS coverage: 11/13 (84.62%).
 - Windows 11 remains unavailable for production deployment.
 - Remaining systems: Windows Server 2022 Desktop and Core.
 - Evidence: `verification/windows-11.json`.
+
+- Windows 11 final guest verification: 27/27 passed.

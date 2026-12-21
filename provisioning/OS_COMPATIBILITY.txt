@@ -23,7 +23,7 @@ Arch Linux                   Linux Firstboot       LOCAL VERIFIED
 FreeBSD 14.5                 FreeBSD Firstboot     LOCAL VERIFIED
 Bedrock Linux 0.7.31         Bedrock Firstboot     LOCAL VERIFIED
 Windows 10 22H2              Windows Sysprep       VERIFIED
-Windows 11 25H2              Windows Sysprep       PARTIAL
+Windows 11 25H2              Windows Sysprep       VERIFIED
 Windows Server 2022 Desktop  Windows Sysprep       PENDING
 Windows Server 2022 Core     Windows Sysprep       PENDING
 
