@@ -1,0 +1,54 @@
+{
+    "os_id": "ubuntu",
+    "operating_system": "Ubuntu Desktop 24.04.5 LTS",
+    "environment": "Ubuntu WSL2 QEMU/KVM",
+    "resources": {
+        "vcpu": 2,
+        "ram_mib": 4096,
+        "disk_gib": 30
+    },
+    "firmware": "BIOS",
+    "performance": {
+        "ssh_ready_seconds": 12.96,
+        "cloud_init_confirmed_seconds": 15.85,
+        "desktop_service_confirmed_seconds": 16.87,
+        "observed_ram_usage_mib": 815,
+        "final_overlay_allocated_bytes": 167714816,
+        "measurement_runs": 1
+    },
+    "verification": {
+        "secure_master_import": "passed",
+        "template_registration": "passed",
+        "registered_master_validation": "passed",
+        "unified_provisioning": "passed",
+        "independent_overlay": "passed",
+        "cloud_init_seed_creation": "passed",
+        "kvm_boot": "passed",
+        "ssh_authentication": "passed",
+        "guest_identity": "passed",
+        "cloud_init_completion": "passed",
+        "desktop_service": "passed",
+        "graceful_shutdown": "passed",
+        "instance_disk_integrity": "passed",
+        "master_checksum_unchanged": "passed",
+        "master_read_only": "passed",
+        "host_credential_cleanup": "passed",
+        "temporary_seed_cleanup": "passed"
+    },
+    "automated_tests": {
+        "passed": 253,
+        "failed": 0
+    },
+    "limitations": [
+        "Verified in a local WSL2 QEMU/KVM environment.",
+        "Only Ubuntu exercised in this standalone demo.",
+        "Ubuntu UEFI boot remains unverified.",
+        "Graphical login was not retested in this run.",
+        "Production Libvirt integration remains pending.",
+        "Production authorization and network isolation remain pending.",
+        "Main server template registration remains pending."
+    ],
+    "status": "development_demo_verified",
+    "test_only": true,
+    "approved_for_deployment": false
+}

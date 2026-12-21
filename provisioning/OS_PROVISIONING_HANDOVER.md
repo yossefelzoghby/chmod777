@@ -1,6 +1,68 @@
 # CHMOD777 - Task 2 OS Provisioning Handover
 
-## Latest checkpoint — Windows 10 completed
+
+## Latest Development Checkpoint — 2026-12-21
+
+This checkpoint supersedes earlier progress figures.
+
+| Requirement | Current Status |
+|---|---|
+| Operating system catalog | 13 configurations |
+| Locally verified operating systems | 10/13 |
+| OS verification coverage | 76.92% |
+| Automated regression tests | 253/253 passed |
+| Catalog verification metadata | Implemented |
+| Development template registry | Implemented and tested |
+| Secure master image importer | Implemented and tested |
+| Unified provisioning interface | Implemented and tested |
+| Backend integration adapter | Implemented and independently tested |
+| Integration documentation | Completed |
+| Standalone provisioning demo | Verified with a real Ubuntu VM |
+| Main server registration guide | Completed |
+| Main server image registration | Pending |
+| Production-approved templates | 0 |
+| Production deployment | Disabled |
+
+### Latest Ubuntu Standalone Verification
+
+- Registered master successfully imported and verified.
+- Independent QCOW2 overlay and Cloud-init seed created.
+- SSH readiness: 12.96 seconds.
+- Cloud-init confirmation: 15.85 seconds.
+- Desktop service confirmation: 16.87 seconds.
+- Graceful shutdown and disk integrity verified.
+- Master checksum remained unchanged.
+- Temporary host credentials and seed removed.
+- Ubuntu BIOS boot verified; UEFI remains unverified.
+
+### Deferred Operating Systems
+
+- Windows 11: Pending independent verification.
+- Windows Server 2022 Desktop: Excluded from current scope.
+- Windows Server 2022 Core: Excluded from current scope.
+
+### Remaining Deployment Requirements
+
+- Transfer and register verified master images on the main server.
+- Obtain the Bedrock Linux and Windows 10 master images.
+- Integrate with backend, virtualization and networking components.
+- Verify production authorization, credential delivery and isolation.
+- Complete outstanding OS-specific security and compatibility checks.
+- Obtain explicit production deployment approval.
+
+### Integration and Demonstration Documentation
+
+- [Integration Guide](INTEGRATION_GUIDE.md)
+- [Server Registration Guide](SERVER_REGISTRATION.md)
+- [Standalone Demo Results](standalone_demo_results.json)
+
+Local development verification does not constitute production approval.
+The original 13-OS definition of done has not been fully satisfied.
+
+---
+
+
+## Historical checkpoint — Windows 10 completed
 
 This checkpoint supersedes earlier progress figures and pending lists below.
 
@@ -19,7 +81,7 @@ This checkpoint supersedes earlier progress figures and pending lists below.
 See `verification/windows-10.json` for Windows 10 evidence.
 
 
-## Current Status
+## Historical Status
 
 - Branch: feature/os-provisioning
 - Required operating systems: 13
@@ -132,7 +194,7 @@ Expected baseline at handover: 161/161 tests passing.
 - provisioning/verification/arch-linux.json
 - provisioning/verification/freebsd.json
 
-## Recommended Next Step
+## Historical Recommended Next Step
 
 Review the existing Bedrock Linux provisioning implementation,
 verify its installation sources, and continue local verification

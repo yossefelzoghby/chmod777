@@ -20,7 +20,37 @@
             "ssh": true,
             "vnc": true,
             "provisioning_method": "freebsd_firstboot",
-            "available": false
+            "available": false,
+            "architecture": "x86_64",
+            "template_format": "qcow2",
+            "template_reference": "freebsd.qcow2",
+            "template_sha256": "ba7fdd715f2d05bb2b7474360faa5f3fe3139938aa5a23c39bb96a8c35aa0150",
+            "verified_version": "14.5-RELEASE",
+            "verification_status": "locally_verified",
+            "verification_reference": "verification/freebsd.json",
+            "last_tested_date": "2026-12-18",
+            "approved_for_deployment": false,
+            "description": "FreeBSD Unix-like operating system.",
+            "minimum_resources": {
+                "vcpu": 2,
+                "ram_mib": 2048,
+                "disk_gib": 20
+            },
+            "recommended_resources": {
+                "vcpu": 2,
+                "ram_mib": 2048,
+                "disk_gib": 20
+            },
+            "resource_profile_source": "local_test_profile",
+            "logo_reference": null,
+            "support_status": "requires_release_support_review",
+            "firmware_verification": "locally_verified",
+            "production_access_verified": {
+                "ssh": false,
+                "vnc": false
+            },
+            "availability_reason": "Production integration and template approval pending.",
+            "reported_architecture": "amd64"
         },
         {
             "os_id": "arch-linux",
@@ -40,7 +70,36 @@
             "ssh": true,
             "vnc": true,
             "provisioning_method": "linux_firstboot",
-            "available": false
+            "available": false,
+            "architecture": "x86_64",
+            "template_format": "qcow2",
+            "template_reference": "arch-linux.qcow2",
+            "template_sha256": "99ffed0de1f26a0363812b47742e813beeaa80a9ae263e1595d6d867db44427e",
+            "verified_version": "Rolling release",
+            "verification_status": "locally_verified",
+            "verification_reference": "verification/arch-linux.json",
+            "last_tested_date": "2026-12-18",
+            "approved_for_deployment": false,
+            "description": "Arch Linux rolling-release environment.",
+            "minimum_resources": {
+                "vcpu": 2,
+                "ram_mib": 2048,
+                "disk_gib": 20
+            },
+            "recommended_resources": {
+                "vcpu": 2,
+                "ram_mib": 2048,
+                "disk_gib": 20
+            },
+            "resource_profile_source": "local_test_profile",
+            "logo_reference": null,
+            "support_status": "requires_release_support_review",
+            "firmware_verification": "locally_verified",
+            "production_access_verified": {
+                "ssh": false,
+                "vnc": false
+            },
+            "availability_reason": "Production integration and template approval pending."
         },
         {
             "os_id": "ubuntu",
@@ -60,7 +119,36 @@
             "ssh": true,
             "vnc": true,
             "provisioning_method": "cloud_init",
-            "available": false
+            "available": false,
+            "architecture": "x86_64",
+            "template_format": "qcow2",
+            "template_reference": "ubuntu.qcow2",
+            "template_sha256": "7d350628505470662bacebe01799d8be575584dcf0bed0c9be8a45cf0f5364ec",
+            "verified_version": "24.04.5 LTS",
+            "verification_status": "locally_verified",
+            "verification_reference": "verification/ubuntu-desktop.json",
+            "last_tested_date": "2026-12-14",
+            "approved_for_deployment": false,
+            "description": "Ubuntu LTS graphical desktop environment.",
+            "minimum_resources": {
+                "vcpu": 2,
+                "ram_mib": 4096,
+                "disk_gib": 30
+            },
+            "recommended_resources": {
+                "vcpu": 2,
+                "ram_mib": 4096,
+                "disk_gib": 30
+            },
+            "resource_profile_source": "local_test_profile",
+            "logo_reference": null,
+            "support_status": "requires_release_support_review",
+            "firmware_verification": "unverified",
+            "production_access_verified": {
+                "ssh": false,
+                "vnc": false
+            },
+            "availability_reason": "Production integration and template approval pending."
         },
         {
             "os_id": "linux-mint",
@@ -80,7 +168,36 @@
             "ssh": true,
             "vnc": true,
             "provisioning_method": "linux_firstboot",
-            "available": false
+            "available": false,
+            "architecture": "x86_64",
+            "template_format": "qcow2",
+            "template_reference": "linux-mint.qcow2",
+            "template_sha256": "cffa2920795e68175b5a97411b7a57f07b4e93f02fd7f5cd99f16c99b065fcb9",
+            "verified_version": "22.3 (Zena)",
+            "verification_status": "locally_verified",
+            "verification_reference": "verification/linux-mint.json",
+            "last_tested_date": "2026-12-14",
+            "approved_for_deployment": false,
+            "description": "Linux Mint Cinnamon graphical desktop.",
+            "minimum_resources": {
+                "vcpu": 2,
+                "ram_mib": 4096,
+                "disk_gib": 30
+            },
+            "recommended_resources": {
+                "vcpu": 2,
+                "ram_mib": 4096,
+                "disk_gib": 30
+            },
+            "resource_profile_source": "local_test_profile",
+            "logo_reference": null,
+            "support_status": "requires_release_support_review",
+            "firmware_verification": "locally_verified",
+            "production_access_verified": {
+                "ssh": false,
+                "vnc": false
+            },
+            "availability_reason": "Production integration and template approval pending."
         },
         {
             "os_id": "fedora",
@@ -100,7 +217,36 @@
             "ssh": true,
             "vnc": true,
             "provisioning_method": "cloud_init",
-            "available": false
+            "available": false,
+            "architecture": "x86_64",
+            "template_format": "qcow2",
+            "template_reference": "fedora.qcow2",
+            "template_sha256": "464f948f1c43ee85a78bc186e3aef106ae262391884d58cde8211857e99b95f7",
+            "verified_version": "44 (Workstation Edition)",
+            "verification_status": "locally_verified",
+            "verification_reference": "verification/fedora.json",
+            "last_tested_date": "2026-12-14",
+            "approved_for_deployment": false,
+            "description": "Fedora Workstation graphical desktop.",
+            "minimum_resources": {
+                "vcpu": 2,
+                "ram_mib": 4096,
+                "disk_gib": 30
+            },
+            "recommended_resources": {
+                "vcpu": 2,
+                "ram_mib": 4096,
+                "disk_gib": 30
+            },
+            "resource_profile_source": "local_test_profile",
+            "logo_reference": null,
+            "support_status": "requires_release_support_review",
+            "firmware_verification": "locally_verified",
+            "production_access_verified": {
+                "ssh": false,
+                "vnc": false
+            },
+            "availability_reason": "Production integration and template approval pending."
         },
         {
             "os_id": "debian",
@@ -120,7 +266,36 @@
             "ssh": true,
             "vnc": true,
             "provisioning_method": "cloud_init",
-            "available": false
+            "available": false,
+            "architecture": "x86_64",
+            "template_format": "qcow2",
+            "template_reference": "debian.qcow2",
+            "template_sha256": "9db1cb53bb66abcf179d5cf6ff10d8dd7d69c814f3dca9350d02288b048f566c",
+            "verified_version": "13 (trixie)",
+            "verification_status": "locally_verified",
+            "verification_reference": "verification/debian.json",
+            "last_tested_date": "2026-12-14",
+            "approved_for_deployment": false,
+            "description": "Debian GNU/Linux server environment.",
+            "minimum_resources": {
+                "vcpu": 2,
+                "ram_mib": 2048,
+                "disk_gib": 20
+            },
+            "recommended_resources": {
+                "vcpu": 2,
+                "ram_mib": 2048,
+                "disk_gib": 20
+            },
+            "resource_profile_source": "local_test_profile",
+            "logo_reference": null,
+            "support_status": "requires_release_support_review",
+            "firmware_verification": "locally_verified",
+            "production_access_verified": {
+                "ssh": false,
+                "vnc": false
+            },
+            "availability_reason": "Production integration and template approval pending."
         },
         {
             "os_id": "bedrock-linux",
@@ -140,7 +315,36 @@
             "ssh": true,
             "vnc": true,
             "provisioning_method": "bedrock_firstboot",
-            "available": false
+            "available": false,
+            "architecture": "x86_64",
+            "template_format": "qcow2",
+            "template_reference": "bedrock-linux.qcow2",
+            "template_sha256": "af33efee77cce487ee70580407af2286f4be445b092d9587a4014261e154d72f",
+            "verified_version": "0.7.31 Poki",
+            "verification_status": "locally_verified",
+            "verification_reference": "verification/bedrock-linux.json",
+            "last_tested_date": "2026-12-19",
+            "approved_for_deployment": false,
+            "description": "Bedrock Linux multi-distribution environment.",
+            "minimum_resources": {
+                "vcpu": 2,
+                "ram_mib": 4096,
+                "disk_gib": 30
+            },
+            "recommended_resources": {
+                "vcpu": 2,
+                "ram_mib": 4096,
+                "disk_gib": 30
+            },
+            "resource_profile_source": "local_test_profile",
+            "logo_reference": null,
+            "support_status": "requires_release_support_review",
+            "firmware_verification": "locally_verified",
+            "production_access_verified": {
+                "ssh": false,
+                "vnc": false
+            },
+            "availability_reason": "Production integration and template approval pending."
         },
         {
             "os_id": "centos-stream",
@@ -160,7 +364,36 @@
             "ssh": true,
             "vnc": true,
             "provisioning_method": "cloud_init",
-            "available": false
+            "available": false,
+            "architecture": "x86_64",
+            "template_format": "qcow2",
+            "template_reference": "centos-stream.qcow2",
+            "template_sha256": "2067bb82cdef4b32a4a6f2dd0dc799a336fcc314164a939fbdb732bb8162c70a",
+            "verified_version": "10 (Coughlan)",
+            "verification_status": "locally_verified",
+            "verification_reference": "verification/centos-stream.json",
+            "last_tested_date": "2026-12-14",
+            "approved_for_deployment": false,
+            "description": "CentOS Stream enterprise Linux server.",
+            "minimum_resources": {
+                "vcpu": 2,
+                "ram_mib": 2048,
+                "disk_gib": 25
+            },
+            "recommended_resources": {
+                "vcpu": 2,
+                "ram_mib": 2048,
+                "disk_gib": 25
+            },
+            "resource_profile_source": "local_test_profile",
+            "logo_reference": null,
+            "support_status": "requires_release_support_review",
+            "firmware_verification": "locally_verified",
+            "production_access_verified": {
+                "ssh": false,
+                "vnc": false
+            },
+            "availability_reason": "Production integration and template approval pending."
         },
         {
             "os_id": "rocky-linux",
@@ -180,7 +413,36 @@
             "ssh": true,
             "vnc": true,
             "provisioning_method": "cloud_init",
-            "available": false
+            "available": false,
+            "architecture": "x86_64",
+            "template_format": "qcow2",
+            "template_reference": "rocky-linux.qcow2",
+            "template_sha256": "9495171bb8be87e34a2b5cb864f6e604907daf5422901947c8aa6b159b71a7d4",
+            "verified_version": "9.9 (Blue Onyx)",
+            "verification_status": "locally_verified",
+            "verification_reference": "verification/rocky-linux.json",
+            "last_tested_date": "2026-12-14",
+            "approved_for_deployment": false,
+            "description": "Rocky Linux enterprise Linux server.",
+            "minimum_resources": {
+                "vcpu": 2,
+                "ram_mib": 2048,
+                "disk_gib": 25
+            },
+            "recommended_resources": {
+                "vcpu": 2,
+                "ram_mib": 2048,
+                "disk_gib": 25
+            },
+            "resource_profile_source": "local_test_profile",
+            "logo_reference": null,
+            "support_status": "requires_release_support_review",
+            "firmware_verification": "locally_verified",
+            "production_access_verified": {
+                "ssh": false,
+                "vnc": false
+            },
+            "availability_reason": "Production integration and template approval pending."
         },
         {
             "os_id": "windows-10",
@@ -201,7 +463,36 @@
             "vnc": true,
             "provisioning_method": "windows_sysprep",
             "security_status": "legacy_restricted",
-            "available": false
+            "available": false,
+            "architecture": "x86_64",
+            "template_format": "qcow2",
+            "template_reference": "windows-10.qcow2",
+            "template_sha256": "becadfcd31637d1ffb44d7ea99e730ebeeb52a09acdc61ed4189462ab28ec839",
+            "verified_version": "22H2",
+            "verification_status": "locally_verified",
+            "verification_reference": "verification/windows-10.json",
+            "last_tested_date": null,
+            "approved_for_deployment": false,
+            "description": "Windows 10 Pro legacy restricted environment.",
+            "minimum_resources": {
+                "vcpu": 4,
+                "ram_mib": 6144,
+                "disk_gib": 64
+            },
+            "recommended_resources": {
+                "vcpu": 4,
+                "ram_mib": 6144,
+                "disk_gib": 64
+            },
+            "resource_profile_source": "local_test_profile",
+            "logo_reference": null,
+            "support_status": "legacy_restricted",
+            "firmware_verification": "locally_verified",
+            "production_access_verified": {
+                "ssh": false,
+                "vnc": false
+            },
+            "availability_reason": "Production integration and template approval pending."
         },
         {
             "os_id": "windows-11",

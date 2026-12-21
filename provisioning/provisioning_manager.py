@@ -105,9 +105,43 @@ def prepare_instance(
     vm_id,
     os_id,
     identity_config,
-    trusted_context
+    trusted_context,
+    *,
+    development=False,
+    credential_sink=None
 ):
-    """Validate a provisioning request before deployment."""
+    """
+    Common provisioning entry point.
+
+    Default mode preserves deployment validation.
+    Explicit development mode prepares registered
+    template artifacts through the trusted worker interface.
+
+    Development mode must never be selected directly
+    from untrusted browser input.
+    """
+
+    if type(development) is not bool:
+        raise ValueError("Invalid provisioning mode.")
+
+    if development:
+
+        from provisioning.registered_provisioning import (
+            prepare_registered_instance
+        )
+
+        return prepare_registered_instance(
+            vm_id=vm_id,
+            os_id=os_id,
+            identity_config=identity_config,
+            trusted_context=trusted_context,
+            credential_sink=credential_sink
+        )
+
+    if credential_sink is not None:
+        raise ValueError(
+            "Credential handler requires development mode."
+        )
 
     validate_vm_id(vm_id)
 
