@@ -86,7 +86,7 @@ development preparation path.
 | FreeBSD | Local Verified |
 | Bedrock Linux | Local Verified |
 | Windows 10 | Verified locally (legacy restricted) |
-| Windows 11 | Pending |
+| Windows 11 | Partially verified |
 | Windows Server 2022 Desktop | Pending |
 | Windows Server 2022 Core | Pending |
 
@@ -830,7 +830,7 @@ See verification/freebsd.json for detailed results.
 - Missing-seed and unsupported-schema fail-closed behavior.
 - Template manager validation and instance disk creation.
 - Documented verification checks: 55/55.
-- Automated regression tests: 183/183.
+- Automated regression tests: 185/185.
 
 Production integration and approval remain pending.
 See verification/bedrock-linux.json for evidence and limitations.
@@ -850,7 +850,22 @@ Windows 10 Pro 22H2 has successfully completed local provisioning verification.
 - Production deployment remains disabled.
 
 Current OS coverage: 10/13 (76.92%).
-Automated regression tests: 183/183.
+Automated regression tests: 185/185.
 Documented verification checks: 527/527.
 
 Detailed evidence is recorded in `verification/windows-10.json`.
+
+## Windows 11 Pro 25H2 — Verification Checkpoint
+
+- Master image created and integrity verified.
+- Automated Windows Sysprep provisioning implemented.
+- Secure Boot and TPM 2.0 verified in a real guest.
+- VM A: 14/14 verification checks passed.
+- VM B: successful boot, login and disk integrity check.
+- VM B offline filesystem audit remains incomplete because
+  Dislocker and LibBDE could not parse its BitLocker header.
+- Automated regression tests: 185/185 passed.
+- Fully verified OS coverage remains 10/13 (76.92%).
+- Windows 11 remains unavailable for production deployment.
+- Remaining systems: Windows Server 2022 Desktop and Core.
+- Evidence: `verification/windows-11.json`.

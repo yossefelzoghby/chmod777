@@ -80,10 +80,15 @@ def publish_file(source, destination, expected_size=None):
         raise
 
 
-def inject_windows_answer(vm_id, disk_path, xml_content):
+def inject_windows_answer(
+    vm_id, disk_path, xml_content, *, os_id="windows-10"
+):
+    if os_id not in {"windows-10", "windows-11"}:
+        raise ValueError("Unsupported offline provisioning OS.")
+
     disk = Path(disk_path)
     expected = get_instance_path(vm_id)
-    master = get_template_path("windows-10")
+    master = get_template_path(os_id)
 
     if disk != expected or disk.is_symlink():
         raise ValueError("Invalid instance disk.")

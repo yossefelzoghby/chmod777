@@ -5,7 +5,7 @@
 This checkpoint supersedes earlier progress figures and pending lists below.
 
 - Locally verified operating systems: 10/13 (76.92%).
-- Automated regression tests: 183/183.
+- Automated regression tests: 185/185.
 - Documented verification checks: 527/527.
 - Windows 10 Pro 22H2: locally verified, legacy restricted.
 - Production deployment: disabled.
@@ -137,3 +137,18 @@ Expected baseline at handover: 161/161 tests passing.
 Review the existing Bedrock Linux provisioning implementation,
 verify its installation sources, and continue local verification
 without changing production approval flags.
+
+## Windows 11 Pro 25H2 — Verification Checkpoint
+
+- Master image created and integrity verified.
+- Automated Windows Sysprep provisioning implemented.
+- Secure Boot and TPM 2.0 verified in a real guest.
+- VM A: 14/14 verification checks passed.
+- VM B: successful boot, login and disk integrity check.
+- VM B offline filesystem audit remains incomplete because
+  Dislocker and LibBDE could not parse its BitLocker header.
+- Automated regression tests: 185/185 passed.
+- Fully verified OS coverage remains 10/13 (76.92%).
+- Windows 11 remains unavailable for production deployment.
+- Remaining systems: Windows Server 2022 Desktop and Core.
+- Evidence: `verification/windows-11.json`.

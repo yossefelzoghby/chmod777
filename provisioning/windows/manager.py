@@ -61,13 +61,13 @@ def prepare_windows_instance(
             os_id
         )
 
-        if os_id == "windows-10" and disk_path is not None:
+        if os_id in {"windows-10", "windows-11"} and disk_path is not None:
             config = generate_unattend_xml(
                 vm_id, os_id, computer_name, username
             )
 
             inject_windows_answer(
-                vm_id, disk_path, config["xml_content"]
+                vm_id, disk_path, config["xml_content"], os_id=os_id
             )
 
             seed = {
