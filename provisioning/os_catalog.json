@@ -513,7 +513,36 @@
             "ssh": false,
             "vnc": true,
             "provisioning_method": "windows_sysprep",
-            "available": false
+            "available": false,
+            "architecture": "x86_64",
+            "template_format": "qcow2",
+            "template_reference": "windows-11.qcow2",
+            "template_sha256": "7606d4b1d219de83e9809ffdc54e3076f4b6afd17376fd2cb6240f18b0f11c9e",
+            "verified_version": "25H2",
+            "verification_status": "locally_verified",
+            "verification_reference": "verification/windows-11.json",
+            "last_tested_date": null,
+            "approved_for_deployment": false,
+            "description": "Windows 11 Pro graphical desktop environment.",
+            "minimum_resources": {
+                "vcpu": 4,
+                "ram_mib": 8192,
+                "disk_gib": 80
+            },
+            "recommended_resources": {
+                "vcpu": 4,
+                "ram_mib": 8192,
+                "disk_gib": 80
+            },
+            "resource_profile_source": "local_test_profile",
+            "logo_reference": null,
+            "support_status": "requires_release_support_review",
+            "firmware_verification": "locally_verified",
+            "production_access_verified": {
+                "ssh": false,
+                "vnc": false
+            },
+            "availability_reason": "Production integration and template approval pending."
         },
         {
             "os_id": "windows-server-2022-desktop",

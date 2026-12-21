@@ -25,8 +25,9 @@ It does not grant production deployment approval.
 | FreeBSD | freebsd.qcow2 |
 | Bedrock Linux | bedrock-linux.qcow2 |
 | Windows 10 | windows-10.qcow2 |
+| Windows 11 | windows-11.qcow2 |
 
-Windows 11 remains deferred pending verification.
+Windows 11 is supported for development registration.
 
 Windows Server 2022 Desktop and Core are excluded from
 the current active scope.
@@ -47,7 +48,7 @@ chmod777_storage directory.
 | Arch Linux | arch_testing/templates/arch-linux.qcow2 |
 | FreeBSD | freebsd_testing/templates/freebsd-v2.qcow2 |
 
-Bedrock Linux and Windows 10 masters must be supplied by
+Bedrock Linux, Windows 10 and Windows 11 masters must be supplied by
 the developer responsible for their preparation.
 
 The eight located master images occupy approximately
@@ -136,7 +137,8 @@ systems = [
     "arch-linux",
     "freebsd",
     "bedrock-linux",
-    "windows-10"
+    "windows-10",
+    "windows-11"
 ]
 
 registered = []
@@ -188,7 +190,7 @@ for os_id in systems:
 
 print("\n===== REGISTRATION SUMMARY =====")
 
-print(f"Registered and verified: {len(registered)}/10")
+print(f"Registered and verified: {len(registered)}/11")
 print("Registered systems:", ", ".join(registered))
 print("Missing systems:", ", ".join(missing) or "None")
 print("Production deployment remains disabled")
@@ -253,8 +255,8 @@ or instance artifacts to GitHub.
 
 ## 9. Current Verification Evidence
 
-- 253 automated regression tests passed.
-- 10 locally verified operating system configurations.
+- 262 automated regression tests passed.
+- 11 locally verified operating system configurations.
 - 1 real registered Ubuntu standalone demonstration passed.
 - Ubuntu SSH readiness: 12.96 seconds.
 - Ubuntu Cloud-init confirmation: 15.85 seconds.
@@ -288,3 +290,16 @@ Windows 10 is a legacy-restricted configuration.
 
 Development registration must not be interpreted as
 production approval.
+
+
+## Windows 11 Host Requirements
+
+Check that the authorized virtualization host has an appropriate
+TPM emulator and compatible Secure Boot OVMF firmware.
+
+Windows 11 preparation requires a verified registered master,
+independent firmware variables, protected TPM state storage
+and trusted credential delivery.
+
+The Windows 11 unified interface has passed mocked integration
+tests. Real deployment through this interface remains pending.

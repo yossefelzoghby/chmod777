@@ -20,9 +20,9 @@ tenant networking, billing, or backend authorization.
 ## 2. Integration Status
 
 - Catalog configurations: 13
-- Locally verified required operating systems: 10
-- Deferred operating systems: 3
-- Automated regression tests: 253 passed
+- Locally verified required operating systems: 11
+- Deferred operating systems: 2
+- Automated regression tests: 262 passed
 - Production deployment approval: Disabled
 - Integration adapter: Implemented and independently tested
 
@@ -42,6 +42,7 @@ Local verification does not constitute production approval.
 | FreeBSD | freebsd | freebsd_firstboot |
 | Bedrock Linux | bedrock-linux | bedrock_firstboot |
 | Windows 10 | windows-10 | windows_sysprep |
+| Windows 11 | windows-11 | windows_sysprep |
 
 Backend and frontend components should use these canonical IDs
 and the versions reported by the provisioning catalog.
@@ -53,11 +54,11 @@ be silently mapped to different operating system versions.
 
 The following configurations remain registered but unavailable:
 
-- windows-11
 - windows-server-2022-desktop
 - windows-server-2022-core
 
-Windows 11 requires completion of its independent verification.
+Windows 11 has completed independent verification and
+mock-based unified integration testing.
 
 Windows Server editions are currently excluded from the
 active project scope.
@@ -177,7 +178,7 @@ Depending on the operating system, these may include:
 - VM resource configuration.
 - Operating system identity.
 
-Windows 10 uses offline answer-file injection into the
+Windows 10 and Windows 11 use offline answer-file injection into the
 instance disk and may not require a separate seed ISO.
 
 The virtualization engine is responsible for:
@@ -257,7 +258,7 @@ python3 -m unittest discover -s provisioning/tests
 
 Current verified result:
 
-    Ran 253 tests
+    Ran 262 tests
     OK
 
 These tests include catalog validation, template registration,
@@ -273,7 +274,7 @@ production deployment.
 
 - Reusable standalone provisioning demonstration: completed.
 - Server-side import and registration of verified masters.
-- Windows 11 verification when its implementation is ready.
+- Real Windows 11 unified-interface boot verification when its master image is supplied.
 - Final documentation and branch synchronization.
 
 ### Cross-Team Integration
@@ -294,3 +295,18 @@ Changes are maintained within the provisioning subsystem.
 
 No merge into main, development, or other feature branches
 is required for this independent implementation.
+
+
+## Windows 11 Integration Requirements
+
+Windows 11 requires UEFI, Secure Boot and TPM 2.0.
+
+The virtualization engine must consume the prepared firmware,
+NVRAM and TPM state artifacts and configure a compatible
+TPM emulator before boot.
+
+Unexpected nonempty TPM state directories require operator
+reconciliation rather than automatic recursive deletion.
+
+Windows 11 integration has passed seven mock-based tests.
+Real boot through this unified interface remains pending.

@@ -218,7 +218,6 @@ class TestRegisteredProvisioning(unittest.TestCase):
     def test_deferred_systems_rejected(self):
 
         systems = [
-            "windows-11",
             "windows-server-2022-desktop",
             "windows-server-2022-core"
         ]

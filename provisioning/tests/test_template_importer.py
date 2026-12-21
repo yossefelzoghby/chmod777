@@ -259,7 +259,7 @@ class TestTemplateImporter(unittest.TestCase):
         with self.assertRaises(ValueError):
 
             importer.import_template(
-                "windows-11",
+                "windows-server-2022-core",
                 self.source
             )
 

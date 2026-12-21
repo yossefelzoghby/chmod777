@@ -1,7 +1,68 @@
 # CHMOD777 - Task 2 OS Provisioning Handover
 
+## Final Independent Development Checkpoint
 
-## Latest Development Checkpoint — 2026-12-21
+This section supersedes earlier progress summaries.
+
+| Requirement | Status |
+|---|---|
+| Original OS configurations | 13 |
+| Locally verified operating systems | 11/13 |
+| Selected OS verification coverage | 11/11 |
+| Original catalog verification coverage | 84.62% |
+| Automated regression tests | 262/262 passed |
+| Development template registry | Implemented and tested |
+| Secure master importer | Implemented and tested |
+| Unified development provisioning | 11 operating systems supported |
+| Integration adapter | Implemented and tested |
+| Real standalone Ubuntu demonstration | Passed |
+| Windows 11 independent guest checks | 27/27 passed |
+| New Windows 11 integration tests | 7/7 passed |
+| Windows 11 Secure Boot and TPM 2.0 | Verified in independent guest testing |
+| Main server registration guide | Completed |
+| Main server registration | Pending |
+| Production-approved templates | 0 |
+| Production deployment | Disabled |
+
+### Windows 11 Integration
+
+Windows 11 Pro 25H2 is supported by the unified development
+provisioning interface.
+
+The interface validates Secure Boot and TPM 2.0 requirements,
+uses trusted credential delivery, and handles cleanup of empty
+temporary TPM state directories.
+
+The seven new integration tests use mocked preparation artifacts.
+Real Windows 11 provisioning through the unified interface
+requires the verified master image and remains pending.
+
+### Excluded Operating Systems
+
+- Windows Server 2022 Desktop Experience.
+- Windows Server 2022 Core.
+
+These remain disabled and excluded from the current scope.
+
+### Remaining Deployment Work
+
+- Transfer and register all 11 verified masters on the main server.
+- Obtain the Bedrock Linux, Windows 10 and Windows 11 masters.
+- Exercise the registered Windows 11 master through the unified interface.
+- Complete backend, virtualization and networking integration.
+- Resolve outstanding OS-specific security and licensing requirements.
+- Obtain explicit production deployment approval.
+
+Local verification does not constitute production approval.
+
+See INTEGRATION_GUIDE.md, SERVER_REGISTRATION.md,
+standalone_demo_results.json and verification/windows-11.json.
+
+---
+
+
+
+## Historical Development Checkpoint — 2026-12-21
 
 This checkpoint supersedes earlier progress figures.
 

@@ -8,7 +8,6 @@ from provisioning.template_registry import load_registered_template
 
 
 DEFERRED_SYSTEMS = frozenset({
-    "windows-11",
     "windows-server-2022-desktop",
     "windows-server-2022-core"
 })

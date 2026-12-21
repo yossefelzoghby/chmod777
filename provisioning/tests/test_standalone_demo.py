@@ -30,7 +30,7 @@ class TestStandaloneDemo(unittest.TestCase):
         self.assertEqual(result, 0)
 
         self.assertIn("Total configurations: 13", output)
-        self.assertIn("Locally verified: 10", output)
+        self.assertIn("Locally verified: 11", output)
         self.assertIn("Production available: 0", output)
         self.assertIn("windows-11", output)
         self.assertIn("DEFERRED", output)

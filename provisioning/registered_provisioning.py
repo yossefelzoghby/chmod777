@@ -56,7 +56,9 @@ def validate_registered_request(
     if method not in SUPPORTED_METHODS:
         raise ValueError("Unsupported provisioning method.")
 
-    if method == "windows_sysprep" and os_id != "windows-10":
+    if method == "windows_sysprep" and os_id not in {
+        "windows-10", "windows-11"
+    }:
         raise ValueError("Windows configuration is deferred.")
 
     resources = trusted_context.get("resources")
@@ -121,6 +123,19 @@ def cleanup_windows_artifacts(result):
             except OSError:
 
                 failed = True
+
+    tpm_state = result.get("tpm_state_path")
+
+    if tpm_state:
+
+        try:
+            Path(tpm_state).rmdir()
+
+        except FileNotFoundError:
+            pass
+
+        except OSError:
+            failed = True
 
     if failed:
 
@@ -190,6 +205,41 @@ def prepare_registered_instance(
 
         try:
 
+            if os_id == "windows-11":
+
+                if result.get("secure_boot") is not True:
+                    raise ValueError("Secure Boot is required.")
+
+                if result.get("tpm_required") is not True:
+                    raise ValueError("TPM is required.")
+
+                if result.get("tpm_version") != "2.0":
+                    raise ValueError("TPM 2.0 is required.")
+
+                tpm_state = result.get("tpm_state_path")
+
+                if not tpm_state:
+                    raise ValueError("Missing TPM state directory.")
+
+                state_path = Path(tpm_state)
+
+                if (
+                    state_path.is_symlink()
+                    or not state_path.is_dir()
+                ):
+                    raise ValueError("Invalid TPM state directory.")
+
+                if not result.get("firmware_code"):
+                    raise ValueError("Missing UEFI firmware.")
+
+                if not result.get("nvram_path"):
+                    raise ValueError("Missing UEFI NVRAM.")
+
+                if result.get("seed_path") is not None:
+                    raise ValueError(
+                        "Windows 11 requires offline provisioning."
+                    )
+
             if not isinstance(password, str) or not password:
 
                 raise ValueError(
@@ -258,6 +308,7 @@ def prepare_registered_instance(
             "firmware_code": result["firmware_code"],
             "nvram_path": result["nvram_path"],
             "tpm_state_path": result.get("tpm_state_path"),
+            "tpm_version": result.get("tpm_version"),
             "credential_delivery": "delegated_to_trusted_sink"
         })
 

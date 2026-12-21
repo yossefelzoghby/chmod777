@@ -16,7 +16,8 @@ REPORTS = {
     "arch-linux": "arch-linux.json",
     "freebsd": "freebsd.json",
     "bedrock-linux": "bedrock-linux.json",
-    "windows-10": "windows-10.json"
+    "windows-10": "windows-10.json",
+    "windows-11": "windows-11.json"
 }
 
 
@@ -68,7 +69,11 @@ class TestCatalogMetadata(unittest.TestCase):
 
                 self.assertEqual(
                     checksum,
-                    report["template"]["sha256"].lower()
+                    (
+                    report["master"]
+                    if os_id == "windows-11"
+                    else report["template"]
+                )["sha256"].lower()
                 )
 
                 self.assertEqual(report["os_id"], os_id)

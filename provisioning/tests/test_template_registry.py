@@ -144,7 +144,7 @@ class TestTemplateRegistry(unittest.TestCase):
 
         with self.assertRaises(ValueError):
 
-            registry.register_template("windows-11")
+            registry.register_template("windows-server-2022-core")
 
     def test_missing_master_rejected(self):
 
