@@ -197,6 +197,8 @@ def main():
                         has_table_privilege('chmod777_app','public.mock_runtime_state','DELETE'),
                         has_table_privilege('chmod777_app','public.mock_runtime_state','TRUNCATE')"""
                     check(restored.execute(mock_acl).fetchone() == source.execute(mock_acl).fetchone() == (True,False,False,False,False), 'Restored app mock runtime read-only privilege matches')
+                    closeout_acl = """SELECT has_table_privilege('chmod777_app','usage_events','INSERT'),has_table_privilege('chmod777_app','worker_heartbeats','UPDATE'),has_table_privilege('chmod777_worker','worker_heartbeats','INSERT'),has_table_privilege('chmod777_app','password_reset_tokens','DELETE'),has_table_privilege('chmod777_app','rate_buckets','DELETE'),has_table_privilege('chmod777_app','mock_debits','DELETE')"""
+                    check(restored.execute(closeout_acl).fetchone()==source.execute(closeout_acl).fetchone()==(False,False,True,True,True,False),'Restored worker health and ephemeral retention ACL checks match')
                     db_acl_query = """SELECT has_database_privilege('chmod777_app',current_database(),'CONNECT'),
                         has_database_privilege('chmod777_worker',current_database(),'CONNECT'),
                         has_database_privilege('chmod777_app',current_database(),'CREATE'),

@@ -36,9 +36,11 @@ def test_worker_configure_reservations_and_usage(setup,monkeypatch,outcome):
         if outcome=='success': assert event.event_type=='configure' and event.allocation['disk_gib']==30
         else: assert event is None
 
-def test_sync_configure_emits_only_confirmed_event(setup):
+def test_patch_configure_emits_only_confirmed_event(setup):
     app,c,_=setup;register(c);login(c);rid=data(create(c),202)['resource_id'];drain(app)
-    data(write(c,'/vms/'+rid,{'disk_gib':25},method='PATCH'))
+    j=data(write(c,'/vms/'+rid,{'disk_gib':25},key='patch-resize-1',method='PATCH'),202)
+    with app.state.sessions() as s: assert s.scalar(select(UsageEvent).where(UsageEvent.job_id==j['id'])) is None
+    drain(app)
     with app.state.sessions() as s:
         event=s.scalar(select(UsageEvent).where(UsageEvent.event_type=='configure'));assert event.allocation['disk_gib']==25
 

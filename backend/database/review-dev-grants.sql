@@ -1,4 +1,4 @@
--- Dedicated synthetic chmod777_dev only. Run as DB owner/superuser after 0005_final_independent.
+-- Dedicated synthetic chmod777_dev only. Run as DB owner/superuser after 0006_independent_closeout.
 -- Baseline privileges remain; narrow worker user access before adding new grants.
 REVOKE SELECT ON users FROM chmod777_worker;
 REVOKE UPDATE ON users FROM chmod777_worker;
@@ -12,14 +12,14 @@ GRANT UPDATE (released_at) ON resource_reservations TO chmod777_worker;
 GRANT UPDATE (ended_at,disconnect_reason,duration_seconds) ON remote_sessions TO chmod777_worker;
 -- billing_delivery is restricted to the private billing consumer group below.
 
--- Mock-only stopped VM reconfiguration reads confirmed synthetic runtime state.
+-- Read-only mock runtime presence check for cancellation of never-created resources.
 -- The app cannot create, change or delete runtime records; the worker remains the writer.
 GRANT SELECT ON mock_runtime_state TO chmod777_app;
 
--- 0004 completion: API emits confirmed synchronous mock configuration events.
-GRANT INSERT ON usage_events TO chmod777_app;
+-- Configuration events are worker-only, including legacy resize URLs.
+REVOKE INSERT ON usage_events FROM chmod777_app;
 GRANT SELECT ON mock_debits TO chmod777_app;
-GRANT UPDATE (config) ON resources TO chmod777_worker;
+GRANT UPDATE (config,name) ON resources TO chmod777_worker;
 GRANT SELECT, INSERT, UPDATE ON vm_disks TO chmod777_worker;
 GRANT UPDATE (allocation) ON resource_reservations TO chmod777_worker;
 
@@ -35,3 +35,10 @@ GRANT CONNECT ON DATABASE chmod777_dev TO chmod777_billing_consumer;
 GRANT USAGE ON SCHEMA public TO chmod777_billing_consumer;
 GRANT SELECT ON usage_events TO chmod777_billing_consumer;
 GRANT SELECT, INSERT ON billing_delivery TO chmod777_billing_consumer;
+
+-- 0006 maintenance: allow retention cleanup of expired ephemeral rows only.
+-- Audit, usage, account, notification history and wallet/ledger rows remain undeletable.
+GRANT DELETE ON password_reset_tokens, rate_buckets TO chmod777_app;
+-- Only the separately authenticated worker writes its heartbeat.
+GRANT SELECT ON worker_heartbeats TO chmod777_app;
+GRANT SELECT, INSERT, UPDATE ON worker_heartbeats TO chmod777_worker;

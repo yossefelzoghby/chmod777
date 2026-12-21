@@ -1,7 +1,10 @@
-# Admin hardening — incremental patch
+# Administrator security policy
 
-No schema changes. Tested 28 passing SQLite/mock pytest tests (24 baseline + 4 new). The user previously verified PostgreSQL smoke, concurrency and backup/restore on the baseline; rerun PostgreSQL checks after this patch before release.
-
-Changes: role filter, paginated per-user safe resource inventory, non-billed session duration in admin details, durable failed-action audit for authenticated admins with existing targets and validated action bodies, and invalidation of reset tokens on password change, reset completion, deactivation and soft deletion.
-
-Audit coverage remains partial: malformed requests, unknown targets and failed account creation do not have complete actor/target audit records. Real reset delivery, admin MFA recovery, persistent permissions, real provider adapters and billing integration remain outstanding. Production remains blocked. No Docker daemon use.
+Current revision: 0006_independent_closeout. Scope: synthetic development only.
+All administrator targets/self-management remain protected; admin recovery is an
+authorized offline procedure. Fresh password and non-replayed TOTP with specific
+permission, exact Origin, CSRF and reasons protect sensitive mutations. Known-target
+failed actions are audited after rollback; MFA enrollment/rotation and admin reset
+delivery failure now have explicit audit/security records. Malformed/anonymous
+requests cannot be assigned fictitious actor/target references. See RETENTION_POLICY.md
+for account anonymization, audit and session/billing retention. Production remains disabled.

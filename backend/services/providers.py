@@ -47,7 +47,7 @@ class RemoteSessionProvider(Protocol):
     def authorize(self, resource: Resource, method: str) -> bool: ...
 class BillingProvider(Protocol):
     def authorize(self, s: Session, owner: str, config: dict) -> bool: ...
-    def view(self, s: Session, owner: str, view: str) -> dict: ...
+    def view(self, s: Session, owner: str, view: str, offset:int=0, limit:int=25) -> dict: ...
     def admin_transactions(self,s: Session,offset: int,limit: int) -> dict: ...
     def estimate(self,s: Session,request: Estimate) -> dict: ...
     def credit(self,s: Session,owner: str,actor: str,amount: int,reason: str,request_id: str,idempotency_key: str) -> dict: ...
@@ -118,17 +118,22 @@ class MockBilling:
     def pricing_plan(self,s,kind):
         row=s.get(MockPricing,kind)
         return plan(kind,row.rate_milli if row else DEFAULT_BASE[kind],row.version if row else 1)
-    def view(self,s,owner,view):
+    def view(self,s,owner,view,offset=0,limit=25):
         if view=='wallet': return self.wallet(s,owner)
         if view=='pricing': return {'mock':True,'unit':'mCT/hour','credit_unit':'mCT','mct_per_ct':1000,'plans':[self.pricing_plan(s,k) for k in ('vm','container','image')]}
+        from backend.services.pagination import page, metadata
         if view=='transactions':
-            credits=[{'id':x.id,'amount_milli':x.amount_milli,'kind':'credit','created_at':x.created_at} for x in s.scalars(select(MockCredit).where(MockCredit.owner_id==owner).order_by(MockCredit.created_at.desc()).limit(100))]
-            debits=[{'id':x.id,'amount_milli':-x.amount_milli,'kind':'debit','created_at':x.created_at} for x in s.scalars(select(MockDebit).where(MockDebit.owner_id==owner).order_by(MockDebit.created_at.desc()).limit(100))]
-            records=sorted(credits+debits,key=lambda x:(x['created_at'],x['id']),reverse=True)[:100]
-            return {'mock':True,'records':records,'initial_credit_milli':INITIAL_CREDIT_MILLI}
+            from sqlalchemy import union_all, literal
+            combined=union_all(
+                select(MockCredit.id,MockCredit.amount_milli.label('amount_milli'),MockCredit.created_at,literal('credit').label('kind')).where(MockCredit.owner_id==owner),
+                select(MockDebit.id,(-MockDebit.amount_milli).label('amount_milli'),MockDebit.created_at,literal('debit').label('kind')).where(MockDebit.owner_id==owner)
+            ).subquery()
+            rows=list(s.execute(select(combined).order_by(combined.c.created_at.desc(),combined.c.id.desc(),combined.c.kind.desc()).offset(offset).limit(limit+1)).mappings())
+            return {'mock':True,'records':[dict(x) for x in rows[:limit]],'initial_credit_milli':INITIAL_CREDIT_MILLI,'pagination':metadata(offset,limit,len(rows)>limit)}
         if view=='usage':
             from backend.events.contract import serialize_usage
-            return {'mock':True,'records':[serialize_usage(x) for x in s.scalars(select(UsageEvent).where(UsageEvent.owner_id==owner).order_by(UsageEvent.occurred_at.desc()).limit(100))]}
+            rows,info=page(s,select(UsageEvent).where(UsageEvent.owner_id==owner).order_by(UsageEvent.occurred_at.desc(),UsageEvent.id.desc()),(offset,limit))
+            return {'mock':True,'records':[serialize_usage(x) for x in rows],'pagination':info}
         spent=s.scalar(select(func.coalesce(func.sum(MockDebit.amount_milli),0)).where(MockDebit.owner_id==owner))
         credits=s.scalar(select(func.coalesce(func.sum(MockCredit.amount_milli),0)).where(MockCredit.owner_id==owner))
         from backend.services.control import usage
@@ -136,8 +141,9 @@ class MockBilling:
     def admin_transactions(self,s,offset,limit):
         from sqlalchemy import union_all, literal
         combined=union_all(select(MockCredit.id,MockCredit.owner_id,MockCredit.amount_milli.label('amount_milli'),MockCredit.created_at,literal('credit').label('kind')),select(MockDebit.id,MockDebit.owner_id,(-MockDebit.amount_milli).label('amount_milli'),MockDebit.created_at,literal('debit').label('kind'))).subquery()
-        rows=s.execute(select(combined).order_by(combined.c.created_at.desc(),combined.c.id).offset(offset).limit(limit)).mappings()
-        return {'records':[dict(row) for row in rows],'offset':offset,'limit':limit}
+        from backend.services.pagination import metadata
+        rows=list(s.execute(select(combined).order_by(combined.c.created_at.desc(),combined.c.id.desc(),combined.c.kind.desc()).offset(offset).limit(limit+1)).mappings())
+        return {'records':[dict(row) for row in rows[:limit]],**metadata(offset,limit,len(rows)>limit)}
     def estimate(self,s,request):
         kind=request.resource_type
         row=s.get(MockPricing,kind)

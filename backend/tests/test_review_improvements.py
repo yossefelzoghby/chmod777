@@ -57,9 +57,11 @@ def test_vm_import_resize_metrics(setup):
     app,c,_=setup;register(c);login(c)
     body={**VM,'username':'clouduser','access_method':'both'}
     j=data(write(c,'/vms/import',body,'vm-import-1'),202);rid=j['resource_id'];drain(app)
-    assert write(c,f'/vms/{rid}',{'disk_gib':5},method='PATCH').status_code==422
-    assert data(write(c,f'/vms/{rid}',{'vcpu':3,'ram_mib':4096},method='PATCH'))['config']['vcpu']==3
-    assert data(write(c,f'/vms/{rid}/disk/expand',{'disk_gib':30}))['config']['disk_gib']==30
+    assert write(c,f'/vms/{rid}',{'disk_gib':5},key='shrink-1',method='PATCH').status_code==422
+    data(write(c,f'/vms/{rid}',{'vcpu':3,'ram_mib':4096},key='resize-legacy-1',method='PATCH'),202);drain(app)
+    assert data(c.get('/api/v1/vms/'+rid))['config']['vcpu']==3
+    data(write(c,f'/vms/{rid}/disk/expand',{'disk_gib':30},key='expand-legacy-1'),202);drain(app)
+    assert data(c.get('/api/v1/vms/'+rid))['config']['disk_gib']==30
     with app.state.sessions() as s: assert s.get(VMDisk,rid).size_gib==30
     assert data(c.get(f'/api/v1/vms/{rid}/metrics'))['disk_allocated_gib']==30
     assert write(c,'/vms/import',{**body,'host_path':'/etc/shadow'},'bad-import-1').status_code==422

@@ -41,7 +41,7 @@ Member 2 must confirm actual 13 catalog identifiers, versions, min resources, gu
 
 ## Completion contract additions
 
-- `POST /api/v1/vms/{rid}/configure` (202): same validated CPU/RAM/disk fields as VMUpdate excluding name, requires an idempotency key. Returns existing job envelope. `GET /jobs/{id}` reports success/failure/cancellation; reserved capacity counts until completion. Legacy PATCH/disk-expand return the confirmed mock resource synchronously and create a completed job/event. Real host operations MUST use queued worker path.
+- `POST /api/v1/vms/{rid}/configure` (202): same validated CPU/RAM/disk fields as VMUpdate, optionally with name, requires an idempotency key. Returns existing job envelope. `GET /jobs/{id}` reports success/failure/cancellation; reserved capacity counts until completion. PATCH hardware changes and disk-expand use the identical 202 queued workflow and idempotency requirement; name-only PATCH returns 200. The worker alone emits confirmed usage events.
 - `GET /api/v1/admin/billing?offset=0&limit=25`: billing.adjust; pricing + paginated transactions across tenants. Each record includes owner_id, signed amount_milli, kind, created_at and id. `PATCH /api/v1/admin/pricing` accepts resource_type, rate_milli, password, otp, reason; existing per-resource path remains. Admin per-user billing includes wallet, usage, transactions, summary; synthetic debit fixture amounts are explicit inputs to trusted tests, never metered by backend.
 - `GET /api/v1/admin/users/{id}/cleanup-status`: mock status (pending, in_progress, requires_attention, complete), jobs, remaining_resources, allocation. Files/history retained, physical cleanup unavailable.
 - Registry, tags and logs call provider methods; explicit requested host ports are reserved across all non-released containers. No socket exposure, no privileged operations.
@@ -50,3 +50,10 @@ Member 2 must confirm actual 13 catalog identifiers, versions, min resources, gu
 
 ## Final independent additions
 See [final-independent-handoff.md](final-independent-handoff.md) for verified account/email/MFA, protected container environment and versioned non-billable allocation quote request/response examples.
+
+
+## Independent closeout (0006)
+- History endpoints: offset (>=0, default 0), limit (1..100, default 25), newest-first time then ID; pagination metadata at top level except nested admin billing histories. Data shape retained. Stable IDs permit dedup across pages; offset pagination is not a snapshot during inserts.
+- Admin health GET /admin/health (security.read): mock, database, worker, worker_last_seen (epoch seconds or null), heartbeat_timeout_seconds. Authentication still requires DB availability.
+- POST /admin/users/{user_id}/anonymize: AdminAction password, OTP, reason, confirm. Only non-admin account deleted >=30 days. 200 includes user_id, anonymized_at, replayed, history_preserved; 409 retention or protected target. No physical storage deletion.
+- All success responses have explicit OpenAPI models, including 200 rename and 202 queued hardware PATCH. No container secret material in public resource models. Local SMTP delivers only synthetic example-domain messages.

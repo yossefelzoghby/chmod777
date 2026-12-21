@@ -109,7 +109,9 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
         def enable_fks(connection, _):
             connection.execute('PRAGMA foreign_keys=ON')
     factory = sessionmaker(engine, expire_on_commit=False)
-    app = FastAPI(title='chmod777 control plane — mock integration', version='0.3.0')
+    app = FastAPI(title='chmod777 control plane — mock integration', version='0.4.0')
+    from backend.api.openapi_contract import ContractRoute
+    app.router.route_class=ContractRoute
     app.state.engine = engine
     app.state.sessions = factory
     app.state.providers = providers or mock_providers()
@@ -121,8 +123,8 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
     if hmac.compare_digest(app.state.container_secret_key,settings.mfa_key):
         raise RuntimeError('Use separate MFA and container encryption keys')
     # Test-only delivery sink; development requires a real delivery adapter.
-    from backend.services.reset_delivery import MockResetDelivery
-    app.state.reset_delivery = reset_delivery if reset_delivery is not None else (MockResetDelivery() if settings.mode == 'test' else None)
+    from backend.services.reset_delivery import MockResetDelivery, LocalSMTPDelivery
+    app.state.reset_delivery = reset_delivery if reset_delivery is not None else (MockResetDelivery() if settings.mode == 'test' else LocalSMTPDelivery.from_env())
     app.add_middleware(CORSMiddleware, allow_origins=[settings.origin], allow_credentials=True, allow_methods=['GET','POST','PATCH','DELETE'], allow_headers=['Content-Type','X-CSRF-Token','Idempotency-Key'])
 
     @app.middleware('http')
@@ -133,7 +135,8 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
         else:
             response = await call_next(request)
         failed_admin = getattr(request.state, 'admin_attempt', None) if response.status_code >= 400 else None
-        if response.status_code in {401,403,429} or failed_admin or (response.status_code==404 and getattr(request.state,'authenticated',False)):
+        failed_privileged_request=(response.status_code>=400 and request.url.path.startswith('/api/v1/admin/') and request.method not in {'GET','HEAD','OPTIONS'})
+        if response.status_code in {401,403,429} or failed_admin or failed_privileged_request or (response.status_code==404 and getattr(request.state,'authenticated',False)):
             with factory.begin() as audit_db:
                 audit_db.add(SecurityEvent(request_id=request.state.request_id,code=f'http_{response.status_code}',actor_id=getattr(request.state,'actor_id',None)))
                 # Persist known-target failed admin actions after the request transaction rolls back.
@@ -302,11 +305,13 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
     @app.post('/api/v1/account/password', dependencies=[Depends(sensitive_limit)])
     def password(body: ChangePassword,request: Request,response: Response,identity=Depends(current),s: Session=Depends(db)):
         u=identity[0]
+        if u.role=='admin':record_admin_attempt(request,u,u.id,'admin_password_change','Authenticated password change')
         if not verify_password(u.password_hash,body.old_password) or (u.role=='admin' and not verify_totp(u,body.otp,settings.mfa_key,now())):
             fail(401,'invalid_credentials')
         u.password_hash=PH.hash(body.new_password)
         invalidate_resets(s,u.id)
         revoke(s,u.id)
+        if u.role=='admin':s.add(AuditLog(actor_id=u.id,target_id=u.id,action='admin_password_change',reason='Authenticated password change',request_id=request.state.request_id,result='succeeded'))
         s.commit()
         clear_cookies(response)
         return out(request,{'password_changed': True})
@@ -348,6 +353,7 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
         if action=='soft-delete':
             if not body.confirm or target.status!='inactive': fail(409,'inactive_and_confirmation_required')
             target.status='deleted'
+            target.deleted_at=now()
         elif action=='deactivate': target.status='inactive'
         elif action=='activate': target.status='active'
         if action!='activate': revoke(s,target.id)
@@ -372,6 +378,29 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
         app.add_api_route('/api/v1/admin/users/{user_id}/'+action,action_route(action),methods=['POST'],dependencies=[Depends(sensitive_limit)],name='admin_'+action)
     app.add_api_route('/api/v1/admin/users/{user_id}',action_route('soft-delete'),methods=['DELETE'],dependencies=[Depends(sensitive_limit)],name='admin_delete')
 
+    @app.post('/api/v1/admin/users/{user_id}/anonymize',dependencies=[Depends(sensitive_limit)])
+    def anonymize(user_id:UUID,body:AdminAction,request:Request,identity=Depends(permission('user.manage')),s:Session=Depends(db)):
+        from backend.services.retention import anonymize_account, RETENTION_SECONDS
+        actor=identity[0];target_id=str(user_id)
+        record_admin_attempt(request,actor,target_id,'account_anonymize',body.reason)
+        if not verify_password(actor.password_hash,body.password) or not verify_totp(actor,body.otp,settings.mfa_key,now()):fail(401,'invalid_credentials')
+        if not body.confirm or target_id==actor.id:fail(409,'confirmation_required')
+        if not sqlite:s.execute(text('SELECT pg_advisory_xact_lock(770005)'))
+        target=s.scalar(select(User).where(User.id==target_id).with_for_update())
+        if not target:fail(404,'not_found')
+        if target.role!='user' or target.status!='deleted':fail(409,'deleted_user_required')
+        t=now()
+        if target.deleted_at is None or target.deleted_at+RETENTION_SECONDS>t:fail(409,'retention_period_active')
+        replay=target.anonymized_at is not None
+        if not replay:anonymize_account(s,target,t)
+        s.add(AuditLog(actor_id=actor.id,target_id=target_id,action='account_anonymize',reason=body.reason,request_id=request.state.request_id,result='succeeded'))
+        return out(request,{'user_id':target.id,'anonymized_at':utc(target.anonymized_at),'replayed':replay,'history_preserved':True})
+
+    @app.get('/api/v1/admin/health')
+    def health(request:Request,identity=Depends(permission('security.read')),s:Session=Depends(db)):
+        from backend.services.health import status
+        return out(request,status(s))
+
     @app.post('/api/v1/account/heartbeat')
     def heartbeat(request:Request,identity=Depends(current)):
         return out(request,{'last_activity':utc(identity[1].last_activity)})
@@ -384,10 +413,13 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
     @app.patch('/api/v1/account/profile',response_model=AccountResponse)
     def profile(body:ProfilePatch,request:Request,identity=Depends(current),s:Session=Depends(db)):
         u=identity[0]
-        if body.email is not None and body.email.lower()!=u.email:
+        email_changed=body.email is not None and body.email.lower()!=u.email
+        if u.role=='admin':record_admin_attempt(request,u,u.id,'admin_profile_change','Authenticated profile change')
+        if email_changed or u.role=='admin':
             sensitive_limit(request)
             if not body.password or not verify_password(u.password_hash,body.password) or (u.role=='admin' and not verify_totp(u,body.otp,settings.mfa_key,now())):
                 fail(401,'invalid_credentials')
+        if email_changed:
             u.email=body.email.lower()
             u.email_verified_at=None
             u.email_verification_hash=None
@@ -396,6 +428,7 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
         if body.username is not None: u.username=body.username.lower()
         try: s.flush()
         except IntegrityError: fail(409,'profile_unavailable')
+        if u.role=='admin':s.add(AuditLog(actor_id=u.id,target_id=u.id,action='admin_profile_change',reason='Authenticated profile change',request_id=request.state.request_id,result='succeeded'))
         return out(request,public_user(u))
 
     @app.post('/api/v1/account/email/verification',status_code=202,dependencies=[Depends(sensitive_limit)])
@@ -430,20 +463,23 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
         return out(request,public_user(u))
 
     @app.post('/api/v1/account/mfa/enrollment',dependencies=[Depends(sensitive_limit)])
-    def start_mfa(body:MFAEnrollStart,request:Request,identity=Depends(permission('user.manage'))):
+    def start_mfa(body:MFAEnrollStart,request:Request,identity=Depends(permission('user.manage')),s:Session=Depends(db)):
         u,session=identity
+        record_admin_attempt(request,u,u.id,'mfa_enrollment','Authenticated factor enrollment')
         if not verify_password(u.password_hash,body.password) or not verify_totp(u,body.otp,settings.mfa_key,now()):
             fail(401,'invalid_credentials')
         secret=base64.b32encode(secrets.token_bytes(20)).decode()
         u.mfa_pending_encrypted=Fernet(settings.mfa_key.encode()).encrypt(secret.encode()).decode()
         u.mfa_pending_session_id=session.id
         u.mfa_pending_expires_at=now()+300
+        s.add(AuditLog(actor_id=u.id,target_id=u.id,action='mfa_enrollment',reason='Authenticated factor enrollment',request_id=request.state.request_id,result='succeeded'))
         # Delivered only over the authenticated HTTPS, no-store response; never logged.
         return out(request,{'secret':secret,'algorithm':'SHA1','digits':6,'period_seconds':30,'expires_in_seconds':300})
 
     @app.post('/api/v1/account/mfa/enrollment/confirm',dependencies=[Depends(sensitive_limit)])
     def confirm_mfa(body:MFAEnrollConfirm,request:Request,response:Response,identity=Depends(permission('user.manage')),s:Session=Depends(db)):
         u,session=identity
+        record_admin_attempt(request,u,u.id,'mfa_rotate','Authenticated factor rotation')
         t=now()
         if not verify_password(u.password_hash,body.password): fail(401,'invalid_credentials')
         if not u.mfa_pending_encrypted or u.mfa_pending_session_id!=session.id or not u.mfa_pending_expires_at or u.mfa_pending_expires_at<=t:
@@ -524,6 +560,7 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
         except Exception:
             with factory.begin() as failed:
                 failed.execute(update(PasswordReset).where(PasswordReset.token_hash==digest(token)).values(used_at=now()))
+                failed.add(SecurityEvent(request_id=request.state.request_id,code='admin_reset_delivery_failed',actor_id=actor.id))
             fail(503,'reset_delivery_unavailable')
         s.add(AuditLog(actor_id=actor.id,target_id=target.id,action='reset_password',reason=body.reason,request_id=request.state.request_id,result='succeeded'))
         return out(request,{'accepted':True})

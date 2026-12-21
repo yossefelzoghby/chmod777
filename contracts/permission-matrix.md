@@ -32,7 +32,7 @@ Final batch: admin reset requires `user.manage`, password, fresh TOTP, explicit 
 
 Worker grant patch explicitly revokes table-wide SELECT on users, grants id/status SELECT and last_login UPDATE only for row lock; deny password_hash and mfa_encrypted. Verify actual denied queries on PostgreSQL, not merely ORM behavior. Audit and usage events remain append-only for runtime roles.
 
-Completion: queued VM configuration uses an owned stopped VM, validated payload, CSRF and idempotency key; worker rechecks reservation, account and permissions. App has INSERT (not UPDATE/DELETE) on usage events for confirmed synchronous mock resize, and SELECT only on mock debit fixtures. Worker has narrow VM config/disk/reservation permissions and cannot read password or MFA fields. `chmod777_billing_consumer` is a NOLOGIN group with SELECT on usage events and SELECT/INSERT on acknowledgements, no credentials, no event mutation and no public route.
+Completion: queued VM configuration uses an owned stopped VM, validated payload, CSRF and idempotency key; worker rechecks reservation, account and permissions. App has SELECT only on usage events and mock debit fixtures. All confirmed configuration events are worker-only. Worker has narrow VM config/disk/reservation permissions and cannot read password or MFA fields. `chmod777_billing_consumer` is a NOLOGIN group with SELECT on usage events and SELECT/INSERT on acknowledgements, no credentials, no event mutation and no public route.
 
 
 ## Final independent account and secret operations
@@ -49,3 +49,5 @@ Completion: queued VM configuration uses an owned stopped VM, validated payload,
 Worker SQL role denied password hash, email, email verification hash, MFA credential
 and pending enrollment secret. Public API may not load a real compute adapter. Dedicated
 secret key is not an MFA key. Production guard unchanged.
+
+0006: bounded history paging; restricted app read-only worker health and worker-only heartbeat writes; app may delete expired ephemeral reset/rate rows only, never audit/billing history; administrator anonymization after retention and local synthetic SMTP. See review-api.md and backend/admin/RETENTION_POLICY.md.

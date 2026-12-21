@@ -6,7 +6,7 @@ import logging
 from sqlalchemy import select, func
 from sqlalchemy.exc import OperationalError, SQLAlchemyError
 from backend.database.models import User, Resource, Job, JobEvent, UsageEvent, RemoteSession, Reservation, MockRuntime, Notification, now
-from backend.services.control import finish, job_event, usage, QUOTA_FIELDS, capacity_lock, release_failed, cancel_reservation, configure_snapshot, emit_usage, allocation, image_in_use
+from backend.services.control import finish, job_event, usage, QUOTA_FIELDS, capacity_lock, release_failed, cancel_reservation, configure_snapshot, emit_usage, allocation, image_in_use, fingerprint
 from backend.database.models import Quota, ImageAccess, TenantNetwork
 from backend.services.providers import TRANSITIONS, OperationContext
 from backend.services.catalog import validate
@@ -51,11 +51,12 @@ def run_one(factory,providers):
         if j.operation=='configure':
             from backend.schemas.resources import VMUpdate
             try:
-                change=VMUpdate.model_validate(j.operation_payload).model_dump(exclude_none=True,exclude={'name'})
+                payload=VMUpdate.model_validate(j.operation_payload).model_dump(exclude_none=True)
+                change={k:v for k,v in payload.items() if k!='name'}
                 config={**r.config,**change}
                 row=s.get(Reservation,r.id)
                 expected={k:max(v,allocation('vm',r.config)[k]) for k,v in allocation('vm',config).items()}
-                if not change or 'name' in j.operation_payload or r.kind!='vm' or r.state!='stopped' or config['disk_gib']<r.config['disk_gib'] or not validate(s,config,False) or not row or row.released_at is not None or row.allocation!=expected: raise ValueError()
+                if not change or j.fingerprint!=fingerprint('configure',[r.id,payload]) or r.kind!='vm' or r.state!='stopped' or config['disk_gib']<r.config['disk_gib'] or not validate(s,config,False) or not row or row.released_at is not None or row.allocation!=expected: raise ValueError()
             except (ValueError,TypeError):
                 cancel_reservation(s,r,j);finish(s,j,'failed','invalid_configuration');return True
         if j.operation in {'create','start','restart','resume','pull','build','configure'}:
@@ -74,7 +75,9 @@ def run_one(factory,providers):
                 context=OperationContext(j.id,owner,r.id,j.operation,j.system_action,j.idempotency_key)
                 result=provider.execute(s,context,r,config if j.operation=='configure' else None)
                 if result.state != ('stopped' if j.operation=='configure' else TRANSITIONS[j.operation][1]): raise ValueError('unexpected_runtime_state')
-                if j.operation=='configure': configure_snapshot(s,r,config)
+                if j.operation=='configure':
+                    configure_snapshot(s,r,config)
+                    if 'name' in payload: r.name=payload['name']
                 r.state=result.state;r.engine_ref=result.engine_ref
                 if result.state!='running':
                     close_matching(s,'resource_stopped',resource_id=r.id)
@@ -118,8 +121,14 @@ def main():
             raise RuntimeError('Worker requires chmod777_worker database identity')
     factory=sessionmaker(engine,expire_on_commit=False)
     providers=mock_providers()
+    from backend.services.health import beat
+    from uuid import uuid4
+    worker_id=str(uuid4())
+    next_heartbeat=0
     while True:
         try:
+            if time.monotonic()>=next_heartbeat:
+                beat(factory,worker_id);next_heartbeat=time.monotonic()+10
             if not run_one(factory,providers): time.sleep(1)
         except OperationalError:
             # Do not disclose connection strings or credentials in logs.

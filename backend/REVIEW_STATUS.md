@@ -1,20 +1,36 @@
-# Task 5 — final independent review response
+# Task 5 — latest independent review
 
-Base: exact archived commit 3ef3a43, branch feature/backend, PR #1 → development.
-New revision: 0005_final_independent. Real QEMU/Podman/networking/billing/email
-providers are not integrated; production remains disabled. No direct merge.
+Base reviewed commit bdcfc11, branch feature/backend, PR #1 targeting development.
+Leader reported 96% independent completion and 96 passing tests for the 0005 submission.
+This revision (0006_independent_closeout) addresses the six additional independent gates.
+Independent acceptance belongs to the leader after reviewing actual evidence. No direct merge.
 
-| Final leader requirement | Independent implementation/evidence | Remaining team dependency |
+| Remaining requirement | Implementation | Verification |
 |---|---|---|
-| 1. PostgreSQL | Previous actual PostgreSQL 18 Windows 0004 evidence archived; latest migration, scratch downgrade/reapply, schema, ACL, concurrent reservation, worker recovery, event ACK and restore verified in separate PostgreSQL 16.2 synthetic environment; rerun supplied suite on target Windows PostgreSQL 18 before push. | Target machine rerun and leader review. |
-| 2. Billing | 1,000 CT = 1,000,000 mCT initial synthetic wallet; existing balance delta migration; CPU/RAM/disk allocation, seconds/partial hour, state-dependent applicable rates, persistent current version, stale quote rejection, typed response, legacy flat compatibility. No real metering or ledger. | Member 4 confirms actual per-resource rates, paused/stopped policy, rounding, version and ledger contracts. |
-| 3. Registration/account | Optional backwards-compatible email, case-normalized unique, confirmation token hashed/expiring/single-use, profile change password/OTP, verified reset only, revocation, offline proof-based bootstrap, authenticated MFA factor rotation with proof and session binding. | Frontend confirms email-required UI and routes; real mail service and operator enrollment deployment. |
-| 4. Container secrets | Encrypted write-only environment, dedicated key, owner/resource binding, keyed job fingerprint, migration of old config, no public ciphertext/plaintext, scoped worker resolution, no mock decryption at runtime. | Real secret management/rotation and rootless injection/log scrubbing; historical secret rotation/backup retention. |
-| 5. Worker architecture | Existing typed async VM configure preserved; legacy sync synthetic only; API rejects non-mock compute adapters; API/worker launchers enforce separate PostgreSQL identities; mock worker never needs MFA key; production remains blocked. | Authenticated real adapter transport/workers, external job leases/reconciliation, infrastructure sandboxing. |
-| 6. Coordination | OpenAPI includes auth/cookie/CSRF/Origin/errors and typed account/quote/wallet/pricing responses; new account/estimate schemas, previous OS/VM/container/remote/event contracts, and final-independent-handoff.md ready for sharing. | Actual team acknowledgment is not claimed. Frontend/member 4 and provider owners must confirm. |
+| Async VM configuration | PATCH hardware/configure/disk expansion canonical persistent job; rename only synchronous; reservations, owner lock, cross-path idempotency, worker checks, atomic combined rename, usage events worker-only | Regression 9 route/outcome combinations; PostgreSQL concurrent aliases/cancel/provider failure/success |
+| Pagination | All seven listed history endpoints bounded offset/limit, deterministic timestamp/ID ordering, tenant authorization; merged credit/debit query; administrator billing pages | >100-record regressions; PostgreSQL tenant and admin histories |
+| Automatic expiry | Independent 30-second maintenance, auth expiry and remote finalization, retention cleanup, idempotence | No HTTP request required; expiry, durations and artifact cleanup regression |
+| Local email | Normal app_factory local loopback SMTP; isolated in-memory mailbox, synthetic recipients, no token logging; failure invalidation | SMTP verification/reset/admin reset, expiration/reuse, failure checks |
+| Retention | 30-day deleted-account wait, privileged audited anonymization, preserved IDs/history, admin protection and documented storage limits | Synthetic anonymization repeat, retained references, rejection and administrator audit |
+| Contracts and health | Explicit response schemas for every success operation, consistent OpenAPI; read-only admin health, worker-only heartbeat, restricted CLI probe | Runtime validation, OpenAPI schema regression, PostgreSQL ACL and migration/backup drills |
 
-Earlier 11 review areas remain in REQUIREMENTS_TRACEABILITY.md; all prior 82 test
-scenarios retained. Old expected initial credit assertions updated to leader's
-1,000 CT policy; no test removed. Regression tests cover new security, pricing,
-migration and OpenAPI cases. See backend/evidence and final-local-evidence.md for
-actual verification. Independent acceptance remains exclusively with the leader.
+## Evidence
+- 0004 developer PostgreSQL 18 evidence remains archived.
+- 0005 author PostgreSQL 16.2 evidence remains archived. The subsequent developer
+  Windows PostgreSQL 18 verification was reported successful in the submitted
+  console transcript and confirmed by the leader. The verifier archives the prior
+  generated evidence before replacing it with the successful 0006 target result.
+- 0006 author run on 2026-12-21: 117 automated tests passed; complete PostgreSQL
+  16.2 verifier including new migration, ACL, concurrency, recovery, local SMTP,
+  anonymization, and backup/restore passed. 28 tables including Alembic; 95 API
+  paths and 108 operations. See evidence/0006-postgresql16-verification.txt.
+  Target Windows PostgreSQL 18 must be rerun for 0006; the supplied verifier writes
+  its actual result to final-local-evidence.md. Do not label the author run as PG18.
+
+## Excluded real integration
+QEMU/Libvirt, rootless Podman, networking gateway, provisioning template sign-off,
+Member 4 billing ledger/metering and frontend integration remain team dependencies,
+not independent mock acceptance requirements. External email, legal retention
+review, real service identity, TLS deployment and real storage deletion are not
+implemented. Production startup guard remains enabled. See REQUIREMENTS_TRACEABILITY.md,
+admin/RETENTION_POLICY.md and contracts for detailed code/test mapping.

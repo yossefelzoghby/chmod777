@@ -127,7 +127,7 @@ identity and final billing transaction/cursor migrations need team agreement.
   Podman socket, arbitrary host files or a real compute adapter. The worker rechecks
   identity, owner, account status, allowed operation, idempotency, quotas, reservations,
   image/network authorization and balance before executing. Runtime mutations are
-  worker-only; compatibility synchronous resize is confirmed synthetic metadata only.
+  worker-only; all hardware resize routes queue the same persistent worker job.
 - Container environment is stored as owner/resource-bound Fernet envelope with a
   dedicated persistent container key, not the MFA key. Old configuration is encrypted
   by online migration; idempotency uses keyed HMAC. The mock worker doesn't decrypt.
@@ -155,3 +155,5 @@ identity and final billing transaction/cursor migrations need team agreement.
   identity, reconciliation and errors.
 - [ ] Leader reviews evidence, PR and independent development acceptance.
 No production guard removal or direct merge is authorized by this document.
+
+0006: bounded history paging; restricted app read-only worker health and worker-only heartbeat writes; app may delete expired ephemeral reset/rate rows only, never audit/billing history; administrator anonymization after retention and local synthetic SMTP. See review-api.md and backend/admin/RETENTION_POLICY.md.

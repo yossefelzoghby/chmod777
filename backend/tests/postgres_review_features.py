@@ -32,7 +32,8 @@ def run(passwords):
                 require(expect(c.get(PREFIX+'/jobs/'+j['id']),200,'job status')['state']=='succeeded','job succeeded')
             require(len(expect(c.get(PREFIX+'/os/templates'),200,'catalog'))==13,'13 catalog records')
             j=write('/vms',{'name':'review','os':'ubuntu-24.04','vcpu':1,'ram_mib':1024,'disk_gib':10,'hostname':'review','access_method':'ssh'},key='vm',code=202);work(j);rid=j['resource_id']
-            require(write('/vms/'+rid,{'disk_gib':12},method='PATCH')['config']['disk_gib']==12,'VM expansion persisted')
+            work(write('/vms/'+rid,{'disk_gib':12},method='PATCH',key='resize',code=202))
+            require(expect(c.get(PREFIX+'/vms/'+rid),200,'VM details')['config']['disk_gib']==12,'VM expansion persisted')
             work(write('/vms/'+rid+'/start',key='start',code=202))
             write('/vms/'+rid+'/vnc/session',code=403)
             t=write('/vms/'+rid+'/ssh/session',code=201)

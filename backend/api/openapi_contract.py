@@ -1,5 +1,17 @@
 """Document the actual cookie/CSRF/origin and error envelope middleware."""
 from fastapi.openapi.utils import get_openapi
+from fastapi.routing import APIRoute
+from backend.schemas.closeout_responses import models_for_route, JobResponse, ResourceResponse
+
+class ContractRoute(APIRoute):
+    def __init__(self,path,endpoint,**kwargs):
+        name=kwargs.get('name') or endpoint.__name__
+        kwargs['response_model']=models_for_route(name,path)
+        kwargs['response_model_exclude_unset']=True
+        if name=='rename_vm':
+            kwargs['responses']={**(kwargs.get('responses') or {}),202:{'model':JobResponse,'description':'Queued configuration; poll job'}}
+        super().__init__(path,endpoint,**kwargs)
+
 
 def attach_contract(app):
     def build():
@@ -29,6 +41,9 @@ def attach_contract(app):
                         'schema':{'type':'string'},'description':'Must exactly match configured HTTPS APP_ORIGIN.'})
                 responses=op.setdefault('responses',{})
                 responses['default']=error
+                if path=='/api/v1/vms/{rid}' and method=='patch':
+                    responses['200']['content']['application/json']['schema']={'$ref':'#/components/schemas/ResourceResponse'}
+                    op['description']='Name-only update: 200. CPU/RAM/disk (optionally with name): Idempotency-Key required; 202 persistent job.'
                 if '422' in responses: responses['422']={**error,'description':'Invalid request fields (invalid_input)'}
         app.openapi_schema=schema
         return schema

@@ -13,7 +13,7 @@ from alembic.config import Config
 from backend.tests import postgres_smoke as smoke, postgres_concurrency as concurrency, postgres_recovery as recovery, postgres_backup_restore as backup
 from backend.database.models import Base
 ROOT=Path(__file__).resolve().parents[2]
-HEAD='0005_final_independent'; BASELINE='2c9dc95b4cdf'
+HEAD='0006_independent_closeout'; BASELINE='2c9dc95b4cdf'
 ROLES=('chmod777_app','chmod777_worker','postgres','chmod777_migration')
 
 def check(ok,label):
@@ -52,7 +52,7 @@ def main():
             db='postgres' if role=='postgres' else 'chmod777_dev'
             with conn(role,db) as c: check(c.execute('SELECT current_user,current_database()').fetchone()==(role,db),'database identity '+role)
         with conn('chmod777_migration') as c:
-            check(c.execute('SELECT version_num FROM alembic_version').fetchone()[0] in (BASELINE,'0003_review','0004_completion',HEAD),'expected development revision')
+            check(c.execute('SELECT version_num FROM alembic_version').fetchone()[0] in (BASELINE,'0003_review','0004_completion','0005_final_independent',HEAD),'expected development revision')
             check(c.execute("SELECT count(*) FROM jobs WHERE state IN ('pending','running')").fetchone()[0]==0,'no unfinished development jobs')
         # Full PostgreSQL migration lifecycle only on a uniquely named disposable database.
         with conn('postgres','postgres') as admin:
@@ -116,6 +116,9 @@ def main():
                 has_any_column_privilege(current_user,'public.mock_runtime_state','UPDATE'),
                 has_table_privilege(current_user,'public.mock_runtime_state','DELETE'),
                 has_table_privilege(current_user,'public.mock_runtime_state','TRUNCATE')""").fetchone()==(True,False,False,False,False),'app can read mock runtime; cannot mutate it')
+            check(c.execute("SELECT has_table_privilege(current_user,'usage_events','INSERT'),has_table_privilege(current_user,'worker_heartbeats','UPDATE'),has_table_privilege(current_user,'audit_logs','DELETE'),has_table_privilege(current_user,'mock_debits','DELETE'),has_table_privilege(current_user,'password_reset_tokens','DELETE'),has_table_privilege(current_user,'rate_buckets','DELETE')").fetchone()==(False,False,False,False,True,True),'app cannot emit usage or forge worker health; only ephemeral retention deletions')
+        with conn('chmod777_worker') as c:
+            check(c.execute("SELECT has_table_privilege(current_user,'worker_heartbeats','INSERT'),has_table_privilege(current_user,'auth_sessions','DELETE'),has_table_privilege(current_user,'audit_logs','DELETE')").fetchone()==(True,False,False),'restricted worker heartbeat writer; no session or audit deletion')
         with conn('postgres') as c:
             c.execute('SET ROLE chmod777_billing_consumer')
             try:
@@ -133,11 +136,18 @@ def main():
         completion_run(passwords)
         from backend.tests.postgres_final_independent import run as final_run
         final_run(passwords)
+        from backend.tests.postgres_independent_closeout import run as closeout_run
+        closeout_run(passwords)
         # Restore probes require a synthetic remote-session row created above.
         backup.main()
     finally:
         passwords.clear()
-    (ROOT/'backend/final-local-evidence.md').write_text('# Review verification — 0005_final_independent\n\nUTC: '+datetime.now(timezone.utc).isoformat()+'\n\n- pytest review suite: '+test_summary+'\n- PostgreSQL server: '+server_version+'\n- PostgreSQL migration drill and new development revision: passed\n- PostgreSQL credential-column denial: passed\n- PostgreSQL smoke, concurrency, recovery, backup/restore: passed\n- PostgreSQL review feature and completion checks (typed resize, cancellation, container, admin billing): passed\n- PostgreSQL final independent checks (email verification/reset, secret storage, pricing quote/version): passed\n\nSynthetic/mock providers only. Real deployment, Member 2 template IDs/metadata and Member 4 billing engine remain subject to integration review.\n',encoding='utf-8')
+    previous=ROOT/'backend/final-local-evidence.md'
+    archived=ROOT/'backend/evidence/0005-developer-postgresql-summary.md'
+    if previous.exists() and previous.read_text(encoding='utf-8').startswith('# Review verification — 0005_final_independent') and not archived.exists():
+        archived.parent.mkdir(parents=True,exist_ok=True)
+        archived.write_bytes(previous.read_bytes())
+    (ROOT/'backend/final-local-evidence.md').write_text('# Review verification — 0006_independent_closeout\n\nUTC: '+datetime.now(timezone.utc).isoformat()+'\n\n- pytest review suite: '+test_summary+'\n- PostgreSQL server: '+server_version+'\n- PostgreSQL migration drill and new development revision: passed\n- PostgreSQL credential-column denial: passed\n- PostgreSQL smoke, concurrency, recovery, backup/restore: passed\n- PostgreSQL review feature and completion checks (typed resize, cancellation, container, admin billing): passed\n- PostgreSQL final independent checks (email verification/reset, secret storage, pricing quote/version): passed\n- PostgreSQL closeout (async legacy configuration, concurrent duplicate/cancel/failure rollback, history pagination, periodic maintenance, local SMTP/admin reset, anonymization, worker health): passed\n\nSynthetic/mock providers only. Real deployment, Member 2 template IDs/metadata and Member 4 billing engine remain subject to integration review.\n',encoding='utf-8')
     print('REVIEW LOCAL VERIFICATION PASSED — MOCK PROVIDERS ONLY')
     print('STOP before commit/push/PR; review evidence and remaining gates.')
     subprocess.run(['git','status','--short'],cwd=ROOT,check=True)

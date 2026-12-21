@@ -1,4 +1,4 @@
-from fastapi import Depends, Request, Query, Header
+from fastapi import Depends, Request, Response, Query, Header
 from sqlalchemy import select, update, or_, func
 from sqlalchemy.orm import Session
 from uuid import UUID, uuid4
@@ -6,12 +6,13 @@ import secrets
 from backend.database.models import User, Quota, Resource, Job, JobEvent, Notification, RemoteSession, SecurityEvent, UsageEvent, OSTemplate, ImageAccess, TenantNetwork, VMDisk, ContainerVolume, TenantRuntimeIdentity, Reservation, AuditLog, now
 from backend.schemas.resources import VMCreate, ContainerCreate, DockerfileCreate, PullImage, BuildImage, Rename, VMUpdate, TicketConsume, TemplateToggle, CreditChange, PricingChange, Estimate, NetworkCreate, Sensitive, DiskExpand, PricingPlanChange
 from backend.services.control import allocation, check_capacity, enqueue, pending, fingerprint, finish, usage, QUOTA_FIELDS, capacity_lock, release_failed, cancel_reservation, configure_snapshot, emit_usage, image_in_use
-from backend.services.providers import TRANSITIONS, OperationContext, MockCompute
+from backend.services.providers import TRANSITIONS, OperationContext
 from backend.security.container_secrets import protect_config, container_fingerprint
 from backend.schemas.final_responses import EstimateResponse, WalletResponse, PlansResponse
 from backend.security.crypto import digest
 from backend.services.catalog import CATALOG, catalog, validate
 from backend.services.remote import close, view as remote_view, live_filter
+from backend.services.pagination import page_params, page, response as paged
 
 PREFIX='/api/v1'
 
@@ -183,53 +184,57 @@ def register_platform(app,db,current,permission,out,fail,utc,reauthorize):
     add_resource_routes('container','/containers',['start','stop','restart','pause','resume'])
     add_resource_routes('image','/images',[])
     add_resource_routes('dockerfile','/dockerfiles',[])
-    @app.patch(PREFIX+'/vms/{rid}')
-    def rename_vm(rid:UUID,body:VMUpdate,request:Request,identity=Depends(current),s:Session=Depends(db)):
-        owner=identity[0].id;capacity_lock(s);r=owned(s,owner,rid,'vm')
-        if pending(s,r.id): fail(409,'operation_in_progress')
-        changes=body.model_dump(exclude_none=True,exclude={'name'})
-        if changes:
-            if r.state!='stopped': fail(409,'vm_must_be_stopped')
-            config={**r.config,**changes}
-            if config['disk_gib']<r.config['disk_gib']: fail(422,'disk_shrink_forbidden')
-            if not validate(s,config,False): fail(422,'invalid_template_configuration')
-            delta={k:v-allocation('vm',r.config)[k] for k,v in allocation('vm',config).items()}
-            if not check_capacity(s,owner,delta,providers.host): fail(409,'quota_exceeded')
-            if not providers.billing.authorize(s,owner,{"resource_type":"vm","allocation":allocation("vm",config),"operation":"configure"}): fail(409,'insufficient_balance')
-            try: result=MockCompute().configure(s,r,config)
-            except ValueError: fail(409,'provider_configuration_failed')
-            if result.state!='stopped': fail(409,'provider_configuration_failed')
-            j=enqueue(s,owner,r,'configure','mock-configure-'+secrets.token_hex(16),fingerprint('configure',config))
-            configure_snapshot(s,r,config)
-            emit_usage(s,r,j,'stopped');finish(s,j,'succeeded')
-        if body.name is not None: r.name=body.name
-        return out(request,public(r))
-    @app.post(PREFIX+'/vms/{rid}/configure',status_code=202)
-    def configure_vm(rid:UUID,body:VMUpdate,request:Request,key=Depends(key_header),identity=Depends(current),s:Session=Depends(db)):
-        owner=identity[0].id;capacity_lock(s);r=owned(s,owner,rid,'vm')
-        changes=body.model_dump(exclude_none=True,exclude={'name'})
-        if body.name is not None or not changes: fail(422,'configuration_fields_required')
-        fp=fingerprint('configure',[r.id,changes]);old=prior(s,owner,key,fp)
-        if old: return out(request,job_view(old))
+    def queue_configuration(s,owner,rid,body,key):
+        # The owner row is locked by current(); capacity and resource locks serialize reservations.
+        capacity_lock(s)
+        changes=body.model_dump(exclude_none=True)
+        hardware={k:v for k,v in changes.items() if k!='name'}
+        if not hardware: fail(422,'configuration_fields_required')
+        fp=fingerprint('configure',[str(rid),changes])
+        old=prior(s,owner,key,fp)
+        if old: return old
+        r=owned(s,owner,rid,'vm')
+        s.refresh(r,with_for_update=True)
         if pending(s,r.id) or r.state!='stopped': fail(409,'vm_must_be_idle_and_stopped')
-        config={**r.config,**changes}
-        if config['disk_gib']<r.config['disk_gib'] or not validate(s,config,False): fail(422,'invalid_template_configuration')
+        config={**r.config,**hardware}
+        if config['disk_gib']<r.config['disk_gib']: fail(422,'disk_shrink_forbidden')
+        if not validate(s,config,False): fail(422,'invalid_template_configuration')
         old_alloc=allocation('vm',r.config);new_alloc=allocation('vm',config)
         reserved={k:max(v,old_alloc[k]) for k,v in new_alloc.items()}
         if not check_capacity(s,owner,{k:v-old_alloc[k] for k,v in reserved.items()},providers.host): fail(409,'quota_exceeded')
-        if not providers.billing.authorize(s,owner,{"resource_type":"vm","allocation":allocation("vm",config),"operation":"configure"}): fail(409,'insufficient_balance')
+        if not providers.billing.authorize(s,owner,{"resource_type":"vm","allocation":new_alloc,"operation":"configure"}): fail(409,'insufficient_balance')
         s.merge(Reservation(resource_id=r.id,allocation=reserved))
-        j=enqueue(s,owner,r,'configure',key,fp,payload=changes)
-        return out(request,job_view(j))
-    @app.post(PREFIX+'/vms/{rid}/disk/expand')
-    def expand_disk(rid:UUID,body:DiskExpand,request:Request,identity=Depends(current),s:Session=Depends(db)):
-        return rename_vm(rid,VMUpdate(disk_gib=body.disk_gib),request,identity,s)
+        return enqueue(s,owner,r,'configure',key,fp,payload=changes)
+
+    @app.patch(PREFIX+'/vms/{rid}')
+    def rename_vm(rid:UUID,body:VMUpdate,request:Request,response:Response,key:str|None=Header(None,alias='Idempotency-Key',min_length=8,max_length=100,pattern=r'^[a-zA-Z0-9_.:-]+$'),identity=Depends(current),s:Session=Depends(db)):
+        owner=identity[0].id
+        if any(v is not None for v in (body.vcpu,body.ram_mib,body.disk_gib)):
+            if key is None: fail(422,'idempotency_key_required')
+            j=queue_configuration(s,owner,rid,body,key)
+            response.status_code=202
+            return out(request,job_view(j))
+        if body.name is None: fail(422,'configuration_fields_required')
+        capacity_lock(s);r=owned(s,owner,rid,'vm');s.refresh(r,with_for_update=True)
+        if pending(s,r.id): fail(409,'operation_in_progress')
+        r.name=body.name
+        return out(request,public(r))
+
+    @app.post(PREFIX+'/vms/{rid}/configure',status_code=202)
+    def configure_vm(rid:UUID,body:VMUpdate,request:Request,key=Depends(key_header),identity=Depends(current),s:Session=Depends(db)):
+        return out(request,job_view(queue_configuration(s,identity[0].id,rid,body,key)))
+
+    @app.post(PREFIX+'/vms/{rid}/disk/expand',status_code=202)
+    def expand_disk(rid:UUID,body:DiskExpand,request:Request,key=Depends(key_header),identity=Depends(current),s:Session=Depends(db)):
+        return out(request,job_view(queue_configuration(s,identity[0].id,rid,VMUpdate(disk_gib=body.disk_gib),key)))
     @app.get(PREFIX+'/vms/{rid}/network')
     def vm_network(rid:UUID,request:Request,identity=Depends(current),s:Session=Depends(db)):
         return out(request,providers.network.describe(s,owned(s,identity[0].id,rid,'vm')))
     @app.get(PREFIX+'/vms/{rid}/usage')
-    def vm_usage(rid:UUID,request:Request,identity=Depends(current),s:Session=Depends(db)):
-        r=owned(s,identity[0].id,rid,'vm');return out(request,[{'event_id':e.id,'event_type':e.event_type,'occurred_at':utc(e.occurred_at)} for e in s.scalars(select(UsageEvent).where(UsageEvent.resource_id==r.id,UsageEvent.owner_id==identity[0].id).order_by(UsageEvent.occurred_at.desc()).limit(100))])
+    def vm_usage(rid:UUID,request:Request,params=Depends(page_params),identity=Depends(current),s:Session=Depends(db)):
+        r=owned(s,identity[0].id,rid,'vm')
+        rows,info=page(s,select(UsageEvent).where(UsageEvent.resource_id==r.id,UsageEvent.owner_id==identity[0].id).order_by(UsageEvent.occurred_at.desc(),UsageEvent.id.desc()),params)
+        return paged(request,out,[{'event_id':e.id,'event_type':e.event_type,'occurred_at':utc(e.occurred_at)} for e in rows],info)
     @app.get(PREFIX+'/containers/{rid}/logs')
     def logs(rid:UUID,request:Request,identity=Depends(current),s:Session=Depends(db)):
         return out(request,providers.podman.logs(owned(s,identity[0].id,rid,'container')))
@@ -265,11 +270,9 @@ def register_platform(app,db,current,permission,out,fail,utc,reauthorize):
         if not providers.remote.authorize(owned(s,identity[0].id,row.resource_id),row.method): fail(409,'remote_unavailable')
         row.last_activity=t;return out(request,remote_view(row,utc))
     @app.get(PREFIX+'/sessions')
-    def sessions(request:Request,identity=Depends(current),s:Session=Depends(db)):
-        rows=list(s.scalars(select(RemoteSession).where(RemoteSession.owner_id==identity[0].id).order_by(RemoteSession.expires_at.desc()).limit(100)))
-        for row in rows:
-            if row.revoked_at is None and ((row.consumed_at is None and row.expires_at<=now()) or (row.last_activity is not None and row.last_activity<=now()-120)): close(row,'ticket_expired' if row.consumed_at is None else 'idle_timeout')
-        return out(request,[remote_view(r,utc) for r in rows])
+    def sessions(request:Request,params=Depends(page_params),identity=Depends(current),s:Session=Depends(db)):
+        rows,info=page(s,select(RemoteSession).where(RemoteSession.owner_id==identity[0].id).order_by(RemoteSession.expires_at.desc(),RemoteSession.id.desc()),params)
+        return paged(request,out,[remote_view(r,utc) for r in rows],info)
     @app.delete(PREFIX+'/sessions/{sid}')
     def revoke_session(sid:UUID,request:Request,identity=Depends(current),s:Session=Depends(db)):
         r=own_session(s,identity,sid);close(r,'user_disconnected');return out(request,{'revoked':True,**remote_view(r,utc)})
@@ -292,8 +295,9 @@ def register_platform(app,db,current,permission,out,fail,utc,reauthorize):
         if r: cancel_reservation(s,r,j)
         finish(s,j,'cancelled');return out(request,job_view(j))
     @app.get(PREFIX+'/notifications')
-    def notifications(request:Request,identity=Depends(current),s:Session=Depends(db)):
-        return out(request,[{'id':n.id,'code':n.code,'job_id':n.job_id,'acknowledged':n.acknowledged,'created_at':utc(n.created_at)} for n in s.scalars(select(Notification).where(Notification.owner_id==identity[0].id).order_by(Notification.created_at.desc()).limit(100))])
+    def notifications(request:Request,params=Depends(page_params),identity=Depends(current),s:Session=Depends(db)):
+        rows,info=page(s,select(Notification).where(Notification.owner_id==identity[0].id).order_by(Notification.created_at.desc(),Notification.id.desc()),params)
+        return paged(request,out,[{'id':n.id,'code':n.code,'job_id':n.job_id,'acknowledged':n.acknowledged,'created_at':utc(n.created_at)} for n in rows],info)
     @app.post(PREFIX+'/notifications/{nid}/acknowledge')
     def acknowledge(nid:UUID,request:Request,identity=Depends(current),s:Session=Depends(db)):
         n=s.scalar(select(Notification).where(Notification.id==str(nid),Notification.owner_id==identity[0].id))
@@ -303,20 +307,26 @@ def register_platform(app,db,current,permission,out,fail,utc,reauthorize):
     def metrics(request:Request,identity=Depends(current),s:Session=Depends(db)):
         q=s.get(Quota,identity[0].id);return out(request,{'allocated':usage(s,identity[0].id),'quota':{k:getattr(q,k) for k in QUOTA_FIELDS},'mock':True})
     @app.get(PREFIX+'/activity')
-    def activity(request:Request,identity=Depends(current),s:Session=Depends(db)):
-        return out(request,[{'id':j.id,'state':j.state,'operation':j.operation,'created_at':utc(j.created_at)} for j in s.scalars(select(Job).where(Job.owner_id==identity[0].id).order_by(Job.created_at.desc()).limit(100))])
+    def activity(request:Request,params=Depends(page_params),identity=Depends(current),s:Session=Depends(db)):
+        rows,info=page(s,select(Job).where(Job.owner_id==identity[0].id).order_by(Job.created_at.desc(),Job.id.desc()),params)
+        return paged(request,out,[{'id':j.id,'state':j.state,'operation':j.operation,'created_at':utc(j.created_at)} for j in rows],info)
     def add_billing(view):
         def billing(request:Request,identity=Depends(current),s:Session=Depends(db)):
             return out(request,providers.billing.view(s,identity[0].id,view))
-        app.add_api_route(PREFIX+'/billing/'+view,billing,methods=['GET'],name='billing_'+view,response_model={'wallet':WalletResponse,'pricing':PlansResponse}.get(view))
+        def history(request:Request,params=Depends(page_params),identity=Depends(current),s:Session=Depends(db)):
+            result=providers.billing.view(s,identity[0].id,view,*params)
+            info=result.pop('pagination')
+            return paged(request,out,result,info)
+        app.add_api_route(PREFIX+'/billing/'+view,history if view in {'usage','transactions'} else billing,methods=['GET'],name='billing_'+view,response_model={'wallet':WalletResponse,'pricing':PlansResponse}.get(view))
     for view in ['wallet','pricing','usage','transactions','summary']: add_billing(view)
     @app.get(PREFIX+'/admin/resources')
     def resources(request:Request,offset:int=Query(0,ge=0),limit:int=Query(25,ge=1,le=100),identity=Depends(permission('resource.manage_all')),s:Session=Depends(db)):
         # Never return user Dockerfile content or guest configuration across tenants.
         return out(request,[{'id':r.id,'owner_id':r.owner_id,'kind':r.kind,'name':r.name,'state':r.state} for r in s.scalars(select(Resource).order_by(Resource.id).offset(offset).limit(limit))])
     @app.get(PREFIX+'/admin/security')
-    def security(request:Request,identity=Depends(permission('security.read')),s:Session=Depends(db)):
-        return out(request,[{'request_id':e.request_id,'code':e.code,'actor_id':e.actor_id,'timestamp':utc(e.timestamp)} for e in s.scalars(select(SecurityEvent).order_by(SecurityEvent.timestamp.desc()).limit(100))])
+    def security(request:Request,params=Depends(page_params),identity=Depends(permission('security.read')),s:Session=Depends(db)):
+        rows,info=page(s,select(SecurityEvent).order_by(SecurityEvent.timestamp.desc(),SecurityEvent.id.desc()),params)
+        return paged(request,out,[{'request_id':e.request_id,'code':e.code,'actor_id':e.actor_id,'timestamp':utc(e.timestamp)} for e in rows],info)
 
     @app.post(PREFIX+'/billing/estimate',response_model=EstimateResponse)
     def estimate(body:Estimate,request:Request,identity=Depends(current),s:Session=Depends(db)):
@@ -324,13 +334,15 @@ def register_platform(app,db,current,permission,out,fail,utc,reauthorize):
         except ValueError: fail(409,'pricing_version_changed')
         return out(request,result)
     @app.get(PREFIX+'/admin/users/{user_id}/billing')
-    def admin_wallet(user_id:UUID,request:Request,identity=Depends(permission('billing.adjust')),s:Session=Depends(db)):
+    def admin_wallet(user_id:UUID,request:Request,params=Depends(page_params),identity=Depends(permission('billing.adjust')),s:Session=Depends(db)):
         if not s.get(User,str(user_id)): fail(404,'not_found')
-        return out(request,{k:providers.billing.view(s,str(user_id),k) for k in ('wallet','summary','transactions','usage')})
+        return out(request,{k:providers.billing.view(s,str(user_id),k,*params) for k in ('wallet','summary','transactions','usage')})
     @app.post(PREFIX+'/admin/users/{user_id}/credits')
     def admin_credit(user_id:UUID,body:CreditChange,request:Request,key=Depends(key_header),identity=Depends(permission('billing.adjust')),s:Session=Depends(db)):
         actor=identity[0];target=str(user_id);reauthorize(request,actor,body,'credit_adjust',target)
-        if not s.scalar(select(User.id).where(User.id==target,User.status=='active').with_for_update()): fail(404,'not_found')
+        target_role=s.scalar(select(User.role).where(User.id==target,User.status=='active').with_for_update())
+        if target_role is None: fail(404,'not_found')
+        if target_role!='user' or target==actor.id: fail(409,'admin_target_protected')
         try: result=providers.billing.credit(s,target,actor.id,body.amount_milli,body.reason,request.state.request_id,key)
         except ValueError: fail(409,'idempotency_conflict')
         s.add(AuditLog(actor_id=actor.id,target_id=target,action='credit_adjust',reason=body.reason,request_id=request.state.request_id,result='succeeded'))

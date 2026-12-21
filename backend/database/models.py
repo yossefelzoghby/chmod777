@@ -33,12 +33,15 @@ class User(Base):
     status: Mapped[str] = mapped_column(String(16), default='active', nullable=False)
     created_at: Mapped[int] = mapped_column(BigInteger, default=now, nullable=False)
     last_login: Mapped[int | None] = mapped_column(BigInteger)
+    deleted_at: Mapped[int | None] = mapped_column(BigInteger)
+    anonymized_at: Mapped[int | None] = mapped_column(BigInteger)
     mfa_encrypted: Mapped[str | None] = mapped_column(Text)
     mfa_last_step: Mapped[int] = mapped_column(BigInteger, default=-1, nullable=False)
 
 
 class AuthSession(Base):
     __tablename__ = 'auth_sessions'
+    __table_args__ = (Index('ix_auth_expiry','ended_at','last_activity','started_at'),)
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
     user_id: Mapped[str] = mapped_column(ForeignKey('users.id'), index=True, nullable=False)
     token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
@@ -96,7 +99,7 @@ class Resource(Base):
 
 class Job(Base):
     __tablename__ = 'jobs'
-    __table_args__ = (UniqueConstraint('owner_id','idempotency_key'), CheckConstraint("state IN ('pending','running','succeeded','failed','cancelled')"), Index('ix_jobs_state_created','state','created_at'))
+    __table_args__ = (UniqueConstraint('owner_id','idempotency_key'), CheckConstraint("state IN ('pending','running','succeeded','failed','cancelled')"), Index('ix_jobs_state_created','state','created_at'),Index('ix_job_history','owner_id','created_at','id'))
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
     owner_id: Mapped[str] = mapped_column(ForeignKey('users.id'), index=True)
     resource_id: Mapped[str | None] = mapped_column(ForeignKey('resources.id'), index=True)
@@ -119,7 +122,7 @@ class JobEvent(Base):
 
 class UsageEvent(Base):
     __tablename__ = 'usage_events'
-    __table_args__ = (UniqueConstraint('resource_id','source_sequence',name='uq_usage_resource_sequence'),)
+    __table_args__ = (UniqueConstraint('resource_id','source_sequence',name='uq_usage_resource_sequence'),Index('ix_usage_history','owner_id','occurred_at','id'),Index('ix_vm_usage_history','resource_id','owner_id','occurred_at','id'))
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
     owner_id: Mapped[str] = mapped_column(ForeignKey('users.id'), index=True)
     resource_id: Mapped[str] = mapped_column(ForeignKey('resources.id'))
@@ -134,6 +137,7 @@ class UsageEvent(Base):
 
 class Notification(Base):
     __tablename__ = 'notifications'
+    __table_args__ = (Index('ix_notification_history','owner_id','created_at','id'),)
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
     owner_id: Mapped[str] = mapped_column(ForeignKey('users.id'), index=True)
     code: Mapped[str] = mapped_column(String(64))
@@ -143,6 +147,7 @@ class Notification(Base):
 
 class PasswordReset(Base):
     __tablename__ = 'password_reset_tokens'
+    __table_args__ = (Index('ix_reset_expiry','expires_at','id'),)
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
     user_id: Mapped[str] = mapped_column(ForeignKey('users.id'), index=True)
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
@@ -151,7 +156,7 @@ class PasswordReset(Base):
 
 class RemoteSession(Base):
     __tablename__ = 'remote_sessions'
-    __table_args__ = (CheckConstraint("method IN ('ssh','vnc','terminal')",name='ck_remote_method'),CheckConstraint('started_at IS NULL OR (consumed_at IS NOT NULL AND last_activity IS NOT NULL AND last_activity >= started_at)',name='ck_remote_activity'),CheckConstraint('ended_at IS NULL OR started_at IS NULL OR ended_at >= started_at',name='ck_remote_end'),CheckConstraint('duration_seconds IS NULL OR duration_seconds >= 0',name='ck_remote_duration'),Index('ix_remote_owner_live','owner_id','revoked_at','expires_at'))
+    __table_args__ = (CheckConstraint("method IN ('ssh','vnc','terminal')",name='ck_remote_method'),CheckConstraint('started_at IS NULL OR (consumed_at IS NOT NULL AND last_activity IS NOT NULL AND last_activity >= started_at)',name='ck_remote_activity'),CheckConstraint('ended_at IS NULL OR started_at IS NULL OR ended_at >= started_at',name='ck_remote_end'),CheckConstraint('duration_seconds IS NULL OR duration_seconds >= 0',name='ck_remote_duration'),Index('ix_remote_owner_live','owner_id','revoked_at','expires_at'),Index('ix_remote_history','owner_id','expires_at','id'))
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
     owner_id: Mapped[str] = mapped_column(ForeignKey('users.id'), index=True)
     resource_id: Mapped[str] = mapped_column(ForeignKey('resources.id'))
@@ -176,6 +181,7 @@ class MockRuntime(Base):
 
 class SecurityEvent(Base):
     __tablename__ = 'security_events'
+    __table_args__ = (Index('ix_security_history','timestamp','id'),)
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
     request_id: Mapped[str] = mapped_column(String(36), index=True)
     code: Mapped[str] = mapped_column(String(64))
@@ -234,7 +240,7 @@ class MockWallet(Base):
 
 class MockCredit(Base):
     __tablename__ = 'mock_credits'
-    __table_args__ = (CheckConstraint('amount_milli > 0'),UniqueConstraint('actor_id','idempotency_key'))
+    __table_args__ = (CheckConstraint('amount_milli > 0'),UniqueConstraint('actor_id','idempotency_key'),Index('ix_mock_credit_history','owner_id','created_at','id'))
     id: Mapped[str] = mapped_column(String(36),primary_key=True,default=uid)
     owner_id: Mapped[str] = mapped_column(ForeignKey('users.id'),index=True)
     actor_id: Mapped[str] = mapped_column(ForeignKey('users.id'))
@@ -261,8 +267,14 @@ class BillingDelivery(Base):
 class MockDebit(Base):
     """Externally supplied synthetic posted charge; not a metering engine."""
     __tablename__ = 'mock_debits'
-    __table_args__ = (CheckConstraint('amount_milli > 0',name='ck_mock_debit_positive'),)
+    __table_args__ = (CheckConstraint('amount_milli > 0',name='ck_mock_debit_positive'),Index('ix_mock_debit_history','owner_id','created_at','id'))
     id: Mapped[str] = mapped_column(String(36),primary_key=True,default=uid)
     owner_id: Mapped[str] = mapped_column(ForeignKey('users.id'),index=True)
     amount_milli: Mapped[int] = mapped_column(BigInteger)
     created_at: Mapped[int] = mapped_column(BigInteger,default=now)
+
+class WorkerHeartbeat(Base):
+    """Internal health marker; not a credential or a provider address."""
+    __tablename__='worker_heartbeats'
+    id: Mapped[str] = mapped_column(String(36),primary_key=True)
+    last_seen: Mapped[int] = mapped_column(BigInteger,nullable=False)
