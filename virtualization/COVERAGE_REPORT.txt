@@ -1,14 +1,80 @@
-Name                                   Stmts   Miss Branch BrPart  Cover   Missing
-----------------------------------------------------------------------------------
-virtualization\__init__.py                 3      0      0      0   100%
-virtualization\disk_manager.py            26      0      6      0   100%
-virtualization\domain_builder.py          51      0     10      0   100%
-virtualization\event_store.py             50      0      0      0   100%
-virtualization\libvirt_connection.py      26      0      8      0   100%
-virtualization\resource_manager.py        28      0     14      0   100%
-virtualization\runtime_tracker.py         35      0     12      0   100%
-virtualization\validators.py              69      0     30      0   100%
-virtualization\vm_manager.py             186      0     44      0   100%
-virtualization\vm_monitor.py               6      0      0      0   100%
-----------------------------------------------------------------------------------
-TOTAL                                    480      0    124      0   100%
+CHMOD777 - TASK 1
+VIRTUALIZATION COVERAGE REPORT
+
+==================================================
+HISTORICAL MOCK COVERAGE
+==================================================
+
+The previous repository report recorded
+100 percent coverage for the original
+mock virtualization modules.
+
+That report did not cover all subsequently
+implemented real virtualization components.
+
+The historical percentage must not be
+presented as complete real engine coverage.
+
+==================================================
+CURRENT COVERAGE STATUS
+==================================================
+
+Full updated statement coverage:
+Not yet measured.
+
+Full updated branch coverage:
+Not yet measured.
+
+Real hypervisor acceptance coverage:
+Pending authorized host testing.
+
+==================================================
+MEASUREMENT COMMANDS
+==================================================
+
+Install coverage:
+
+python -m pip install coverage
+
+Run branch coverage:
+
+python -m coverage erase
+
+python -m coverage run --branch --source=virtualization --omit="*/tests/*" -m pytest virtualization/tests -v
+
+Display report:
+
+python -m coverage report -m
+
+Generate HTML report:
+
+python -m coverage html
+
+==================================================
+REPORTING RULES
+==================================================
+
+Do not exclude production virtualization
+modules merely to inflate the reported score.
+
+Do not count missed or skipped
+real virtualization tests as successful.
+
+Software coverage and actual hypervisor
+acceptance are different measurements.
+
+Run coverage again after completing
+the real Ubuntu acceptance environment.
+
+==================================================
+CONCLUSION
+==================================================
+
+The historical mock coverage result is
+retained as historical information only.
+
+The complete updated coverage percentage
+must be generated from actual execution.
+
+No unsupported 100 percent coverage
+claim is made for the real engine.

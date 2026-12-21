@@ -1,283 +1,175 @@
-# Virtualization Engine — Final Test Report
+# Task 1 — Independent Test Report
 
-## 1. Test Information
-
-Project: chmod777
-
-Module: Task 1 — Virtualization Engine
+Date: 2026-12-21
 
 Branch: feature/virtualization
 
-Test Date: December 12, 2026
+## 1. Previous Review Baseline
 
-Testing Mode: Mock Virtualization
+Commit: e36f92d
 
-Operating System: Microsoft Windows
+Team leader assessment: 45%.
 
-Python Version: 3.14.5
+123 automated mock tests passed.
 
-Testing Framework: unittest
+Core real virtualization functionality
+was not demonstrated at that stage.
 
-Coverage Tool: coverage.py 7.18.0
+## 2. Latest Operator Windows Run
 
-## 2. Testing Objectives
+Command:
 
-The objective of testing was to verify the implemented
-virtualization software logic without installing a real
-hypervisor or downloading operating system images.
+    python -m pytest virtualization/tests -v
 
-Testing focused on functionality, authorization,
-resource management, concurrency, persistence,
-runtime tracking, and failure handling.
+Operator-reported results:
 
-## 3. Testing Methodology
+- Passed: 190
+- Failed: 0
+- Skipped: 30
+- Subtests passed: 100
+- Duration: 3.25 seconds
 
-The following methods were applied:
+These results precede the addition
+of eight CLI unit tests.
 
-- Unit testing.
-- Component integration testing.
-- Positive scenario testing.
-- Negative scenario testing.
-- Boundary value testing.
-- Concurrent operation testing.
-- Controlled fault injection.
-- Regression testing.
-- Statement coverage analysis.
-- Branch coverage analysis.
-- Standalone functional demonstration.
+## 3. Additional CLI Tests
 
-All tests used synthetic identities and temporary
-development databases.
+File:
 
-## 4. Test Suite Summary
+    virtualization/tests/test_real_cli_unit.py
 
-| Test Suite | Executed | Passed | Failed |
-|---|---:|---:|---:|
-| Original Tests | 28 | 28 | 0 |
-| Advanced Tests | 80 | 80 | 0 |
-| Edge Case Tests | 15 | 15 | 0 |
-| Total | 123 | 123 | 0 |
+The following tests were independently executed
+using Python unittest:
 
-Final recorded coverage-enabled execution time:
-2.205 seconds.
+- Resource update delegation.
+- Update confirmation requirement.
+- Update fields requirement.
+- Shared manager metric sampling.
+- Invalid sampling rejection.
+- Windows SSH configuration.
+- VM state delegation.
+- Provider error propagation.
 
-Errors: 0.
+Result:
 
-Success rate: 100%.
+- Passed: 8
+- Failed: 0
 
-## 5. Functional Test Results
+These tests use a mocked manager.
 
-| Functionality | Expected Result | Actual Result |
+They do not demonstrate real guest execution.
+
+## 4. Additional Software Verification
+
+The available Linux software-only environment
+executed the unittest-compatible suite.
+
+Results:
+
+- Total: 209
+- Passed: 195
+- Skipped: 14
+- Failed: 0
+
+The pytest-only test_real_engine.py module
+was excluded from this successful run
+because pytest was not installed.
+
+A complete pytest result for the updated
+repository must be obtained separately.
+
+Shell syntax checks and Python compilation
+checks also completed successfully.
+
+## 5. Real Acceptance Checklist
+
+| Requirement | Expected result | Actual evidence |
 |---|---|---|
-| VM Creation | Valid VM record created | PASS |
-| VM Start | State becomes running | PASS |
-| VM Shutdown | State becomes stopped | PASS |
-| VM Restart | Running state preserved | PASS |
-| VM Pause | State becomes paused | PASS |
-| VM Resume | State becomes running | PASS |
-| Force Stop | Authorized stop succeeds | PASS |
-| VM Deletion | State becomes deleted | PASS |
-| Storage Retention | Disk allocation preserved | PASS |
-| Storage Release | Allocation removed | PASS |
-| Resource Resize | Configuration updated | PASS |
-| VM Rename | Internal identity preserved | PASS |
-| Multiple VMs | Independent VM identities | PASS |
-| OS Profiles | All 13 mock profiles accepted | PASS |
-| Runtime Tracking | Expected duration calculated | PASS |
-| VM Monitoring | Safe metric response returned | PASS |
+| KVM access | Available | Pending |
+| Libvirt connection | Successful | Pending |
+| Linux provisioning | Confirmed domain | Pending |
+| Linux boot | Guest boot confirmed | Pending |
+| Multiple VMs | Two running domains | Pending |
+| Shutdown | Confirmed stopped state | Pending |
+| Restart | Guest boots again | Pending |
+| Pause | Confirmed paused state | Pending |
+| Resume | Confirmed running state | Pending |
+| Force stop | Authorized stopped state | Pending |
+| Disk expansion | Increased virtual size | Pending |
+| Guest persistence | File retained | Pending |
+| CPU metrics | Measured deltas | Pending |
+| RAM metrics | Supported observations | Pending |
+| Disk metrics | Actual counters | Pending |
+| Network metrics | Actual counters | Pending |
+| Lifecycle events | Durable observations | Pending |
+| Cross-tenant operations | Rejected | Pending |
+| AppArmor | Enforcing guest confinement | Pending |
+| Disk retention | Actual disk preserved | Pending |
+| Disk release | Removal confirmed | Pending |
+| Partial provisioning | Safe reconciliation | Pending |
+| Shutdown timeout | Safe recovery | Pending |
+| Connection failure | Safe error and recovery | Pending |
+| Concurrent requests | Conflicts rejected | Pending |
+| Worker restart | State recovered | Pending |
+| Host reboot | State recovered | Pending |
+| Invalid metadata | Safe recovery required | Pending |
+| Orphaned storage | Identified and protected | Pending |
+| FreeBSD configuration | Real domain verified | Pending |
+| Windows configuration | Real domain verified | Pending |
+| Secure Boot | Guest verified | Pending |
+| TPM 2.0 | Guest verified | Pending |
 
-## 6. Security Test Results
+## 6. Fault Injection Limitations
 
-| Security Scenario | Expected Result | Actual Result |
-|---|---|---|
-| Cross-tenant VM access | Denied | PASS |
-| Cross-tenant disk inspection | Denied | PASS |
-| Cross-tenant disk modification | Denied | PASS |
-| Cross-tenant disk deletion | Denied | PASS |
-| Unauthorized network selection | Denied | PASS |
-| Revoked network | Start or resume denied | PASS |
-| Disabled account | Access denied | PASS |
-| Unauthorized force stop | Denied | PASS |
-| Admin without audit reason | Denied | PASS |
-| Authorized admin operation | Allowed | PASS |
-| Owner ID override | Denied | PASS |
-| Arbitrary host path | Denied | PASS |
-| Raw domain XML input | Denied | PASS |
-| Invalid UUID | Rejected | PASS |
-| Duplicate VM identity | Rejected | PASS |
-| Duplicate MAC identity | Rejected | PASS |
-| Disk shrinking | Denied | PASS |
-| Base image deletion | Denied | PASS |
-| Mock mode in production | Denied | PASS |
+Some recovery acceptance tests deliberately
+inject operation failures around real
+hypervisor or storage operations.
 
-These results verify software authorization and policy
-logic in the tested mock environment.
+Injected connection unavailability does not
+prove recovery from an actual Libvirt
+daemon outage.
 
-They do not establish actual hypervisor or network
-isolation.
+A real polling timeout does not by itself
+prove an unresponsive guest shutdown.
 
-## 7. Resource and Concurrency Results
+Additional controlled laboratory evidence
+must distinguish these cases.
 
-| Scenario | Expected Result | Actual Result |
-|---|---|---|
-| CPU capacity exceeded | Request rejected | PASS |
-| RAM capacity exceeded | Request rejected | PASS |
-| Storage capacity exceeded | Request rejected | PASS |
-| Resize exceeds capacity | Request rejected | PASS |
-| Concurrent VM creation | Independent records | PASS |
-| Concurrent over-allocation | Only permitted allocation succeeds | PASS |
-| Concurrent duplicate start | Single successful transition | PASS |
-| VM deletion | Resources released according to policy | PASS |
-| Running VM resize | Rejected | PASS |
+## 7. Required Evidence
 
-Concurrency tests were performed using Python threads
-and serialized SQLite transactions.
+Collect:
 
-Distributed concurrency was not tested.
+- Host specifications.
+- Package versions.
+- Actual acceptance terminal logs.
+- Provisioning and boot durations.
+- CPU and RAM overhead measurements.
+- Real SSH and VNC screenshots.
+- Storage measurements.
+- Lifecycle event records.
+- Security test results.
+- Windows and FreeBSD configuration evidence.
+- Host reboot recovery evidence.
 
-## 8. Event and Persistence Results
+Review and sanitize all evidence
+before including it in the repository.
 
-| Scenario | Expected Result | Actual Result |
-|---|---|---|
-| Lifecycle event order | Correct event sequence | PASS |
-| Unique event IDs | No duplicate identifiers in tested events | PASS |
-| Event allocation snapshot | Correct resource configuration | PASS |
-| Event retry | Original event identifier preserved | PASS |
-| Event acknowledgment | Event removed from pending batch | PASS |
-| Database reopening | VM metadata preserved | PASS |
-| Pending event recovery | Events preserved | PASS |
-| Acknowledgment recovery | Acknowledgment preserved | PASS |
-| Retained disk recovery | Allocation preserved | PASS |
+## 8. Skipped Tests
 
-## 9. Failure Handling Results
+Skipped tests must never be reported as passed.
 
-| Failure Scenario | Expected Result | Actual Result |
-|---|---|---|
-| Failed VM creation | Transaction rolled back | PASS |
-| Failed automatic start | Creation rolled back | PASS |
-| Failed VM start | Previous state preserved | PASS |
-| Failed event generation | State update rolled back | PASS |
-| Failed disk resize | Previous allocation preserved | PASS |
-| Missing simulated disk | Start rejected | PASS |
-| Start deleted VM | INVALID_STATE returned | PASS |
+Real acceptance requires Linux,
+KVM, Libvirt and approved laboratory inputs.
 
-These tests demonstrate mock database transaction
-recovery and controlled failure handling.
+Optional OS profile tests may remain skipped
+until their approved images are installed.
 
-They do not verify rollback of external Libvirt
-operations or actual disk files.
+## 9. Conclusion
 
-## 10. Defect Register
+Development regression testing is successful
+within the recorded scope.
 
-### Defect VIRT-001
+Actual independent QEMU/KVM acceptance
+has not yet been demonstrated.
 
-Title:
-Incorrect error classification when starting a deleted VM.
-
-Observed During:
-Advanced virtualization testing.
-
-Expected Error:
-INVALID_STATE
-
-Actual Error:
-DISK_MISSING
-
-Root Cause:
-The engine checked disk allocation before rejecting
-operations on deleted virtual machines.
-
-Resolution:
-An explicit deleted-state validation was added before
-the dependency checks in VMManager._perform_action().
-
-Regression Result:
-PASS
-
-Status:
-Resolved.
-
-## 11. Coverage Results
-
-| Module | Statements | Branches | Coverage |
-|---|---:|---:|---:|
-| __init__.py | 3 | 0 | 100% |
-| disk_manager.py | 26 | 6 | 100% |
-| domain_builder.py | 51 | 10 | 100% |
-| event_store.py | 50 | 0 | 100% |
-| libvirt_connection.py | 26 | 8 | 100% |
-| resource_manager.py | 28 | 14 | 100% |
-| runtime_tracker.py | 35 | 12 | 100% |
-| validators.py | 69 | 30 | 100% |
-| vm_manager.py | 186 | 44 | 100% |
-| vm_monitor.py | 6 | 0 | 100% |
-| Total | 480 | 124 | 100% |
-
-Missing Statements: 0.
-
-Missing Branches: 0.
-
-Excluded Statements: 8.
-
-Test files and the standalone demonstration were
-excluded from the coverage measurement.
-
-## 12. Standalone Demo Results
-
-The standalone demonstration successfully completed:
-
-1. Engine health check.
-2. VM creation.
-3. VM start.
-4. VM pause.
-5. VM resume.
-6. VM metrics.
-7. VM restart.
-8. VM shutdown.
-9. VM resize.
-10. Cross-tenant access rejection.
-11. Host metrics.
-12. VM deletion.
-13. Billing event retrieval.
-
-The demonstrated VM changed from:
-
-- 2 vCPU to 4 vCPU.
-- 4096 MiB RAM to 8192 MiB RAM.
-- 30 GiB disk allocation to 40 GiB.
-
-Nine lifecycle and storage events were generated.
-
-## 13. Test Evidence
-
-- TEST_RESULTS.txt
-- COVERAGE_REPORT.txt
-- Automated test source files.
-- Locally generated HTML coverage report.
-
-## 14. Deferred Production Tests
-
-- Actual KVM hardware acceleration.
-- Real Libvirt domain creation.
-- Real QCOW2 overlay creation and inspection.
-- Guest boot and operating system compatibility.
-- Physical disk isolation and backing-chain validation.
-- Actual SSH and VNC connections.
-- Tenant packet isolation.
-- Real hypervisor crash recovery.
-- Production resource limits.
-- Backend and billing integration.
-- Real host performance measurements.
-
-## 15. Conclusion
-
-All 123 automated tests passed.
-
-The measured implementation achieved 100% statement
-coverage and 100% branch coverage.
-
-The current mock implementation satisfies the recorded
-development test cases and is ready for code review.
-
-Production virtualization and integrated system
-acceptance remain pending.
+No production-readiness claim is made.

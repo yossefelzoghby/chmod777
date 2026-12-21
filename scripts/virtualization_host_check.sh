@@ -1,116 +1,129 @@
 #!/usr/bin/env bash
 
-set -u
+set -uo pipefail
 
-echo "=========================================="
-echo "chmod777 Virtualization Host Check"
-echo "=========================================="
+URI="qemu:///system"
+WORKER="chmod777-vm"
+STORAGE="/var/lib/libvirt/images/chmod777"
 
-echo
-echo "[1] Operating System"
+FAILED=0
 
-if [ -f /etc/os-release ]; then
-    cat /etc/os-release
-fi
+check() {
+    local label="$1"
+    shift
 
-echo
-echo "[2] CPU Information"
-
-if command -v lscpu >/dev/null 2>&1; then
-    lscpu
-else
-    echo "lscpu unavailable"
-fi
-
-echo
-echo "[3] Hardware Virtualization"
-
-if grep -Eq 'vmx|svm' /proc/cpuinfo; then
-    echo "Virtualization CPU flags detected"
-else
-    echo "WARNING: Virtualization CPU flags not detected"
-fi
-
-echo
-echo "[4] KVM Device"
-
-if [ -c /dev/kvm ]; then
-    ls -l /dev/kvm
-
-    if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then
-        echo "Current user can access /dev/kvm"
+    if "$@"; then
+        echo "PASS: $label"
     else
-        echo "WARNING: Current user lacks KVM access"
+        echo "FAIL: $label"
+        FAILED=1
     fi
-else
-    echo "WARNING: /dev/kvm is unavailable"
-fi
+}
 
-echo
-echo "[5] Memory"
+echo "=== chmod777 host readiness ==="
 
+date -u
+uname -a
+cat /etc/os-release
+
+lscpu
 free -h
 
-echo
-echo "[6] Storage"
+df -h "$STORAGE" || FAILED=1
 
-df -h
+check "Ubuntu host" \
+    grep -q '^ID=ubuntu$' /etc/os-release
 
-echo
-echo "[7] Required Commands"
+check "Hardware virtualization" \
+    grep -Eq '(^|[[:space:]])(vmx|svm)([[:space:]]|$)' \
+    /proc/cpuinfo
 
-for command_name in \
+check "KVM device" \
+    test -c /dev/kvm
+
+check "cgroups v2" \
+    test -f /sys/fs/cgroup/cgroup.controllers
+
+check "AppArmor enabled" \
+    aa-enabled --quiet
+
+check "Libvirt active" \
+    systemctl is-active --quiet libvirtd
+
+check "OVMF firmware" \
+    test -d /usr/share/OVMF
+
+for tool in \
     qemu-system-x86_64 \
     qemu-img \
     virsh \
     swtpm
 do
-    if command -v "$command_name" >/dev/null 2>&1; then
-        echo "$command_name: installed"
-    else
-        echo "$command_name: missing"
-    fi
+    check "$tool installed" \
+        command -v "$tool"
 done
 
-echo
-echo "[8] Cgroups"
+for package in \
+    qemu-kvm \
+    qemu-system-x86 \
+    qemu-utils \
+    libvirt-daemon-system \
+    libvirt-clients \
+    python3-libvirt \
+    python3-psutil \
+    ovmf \
+    swtpm \
+    apparmor
+do
+    check "$package version" \
+        dpkg-query -W \
+        -f='${Package} ${Version}\n' \
+        "$package"
+done
 
-if [ -f /sys/fs/cgroup/cgroup.controllers ]; then
-    echo "cgroups v2 detected"
+if [[ "$(id -u)" != 0 ]]; then
+
+    echo "Run as root for worker permission verification."
+    FAILED=1
+
 else
-    echo "WARNING: cgroups v2 not detected"
+
+    check "Worker exists" \
+        id "$WORKER"
+
+    check "Worker KVM read" \
+        runuser -u "$WORKER" -- test -r /dev/kvm
+
+    check "Worker KVM write" \
+        runuser -u "$WORKER" -- test -w /dev/kvm
+
+    check "Worker Libvirt access" \
+        runuser -u "$WORKER" -- \
+        virsh -c "$URI" list --all
+
+    check "Worker Python dependencies" \
+        runuser -u "$WORKER" -- \
+        /usr/bin/python3 -c 'import libvirt, psutil'
+
+    check "Worker storage writable" \
+        runuser -u "$WORKER" -- \
+        test -w "$STORAGE/instances"
+
+    check "Templates protected" \
+        runuser -u "$WORKER" -- \
+        test ! -w "$STORAGE/templates"
+
 fi
 
-echo
-echo "[9] AppArmor"
+if [[ "$FAILED" == 0 ]]; then
 
-if command -v aa-status >/dev/null 2>&1; then
-    aa-status
+    echo "Host prerequisites passed."
+    echo "Guest boot/security tests still required."
+
 else
-    echo "AppArmor status command unavailable"
+
+    echo "Host is not ready for real acceptance tests."
+
 fi
 
-echo
-echo "[10] Libvirt Connectivity"
-
-if command -v virsh >/dev/null 2>&1; then
-    if virsh -c qemu:///system list --all; then
-        echo "Libvirt connection successful"
-    else
-        echo "WARNING: Libvirt connection failed"
-    fi
-fi
-
-echo
-echo "[11] Firmware"
-
-if [ -d /usr/share/OVMF ]; then
-    ls /usr/share/OVMF
-else
-    echo "WARNING: OVMF directory not detected"
-fi
-
-echo
-echo "Host inspection completed."
-echo "No software or VM images were installed."
-echo "This inspection is not a security certification."
+exit "$FAILED"

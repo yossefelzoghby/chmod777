@@ -1,128 +1,158 @@
-test_acknowledge_unknown_event (test_advanced_virtualization.TestAdvancedVirtualization.test_acknowledge_unknown_event) ... ok
-test_acknowledgment_persists_after_reopen (test_advanced_virtualization.TestAdvancedVirtualization.test_acknowledgment_persists_after_reopen) ... ok
-test_admin_audit_event_recorded (test_advanced_virtualization.TestAdvancedVirtualization.test_admin_audit_event_recorded) ... ok
-test_admin_can_list_all_tenants (test_advanced_virtualization.TestAdvancedVirtualization.test_admin_can_list_all_tenants) ... ok
-test_admin_can_manage_vm (test_advanced_virtualization.TestAdvancedVirtualization.test_admin_can_manage_vm) ... ok
-test_admin_can_view_owned_resources (test_advanced_virtualization.TestAdvancedVirtualization.test_admin_can_view_owned_resources) ... ok
-test_admin_without_audit_reason_denied (test_advanced_virtualization.TestAdvancedVirtualization.test_admin_without_audit_reason_denied) ... ok
-test_all_13_os_profiles (test_advanced_virtualization.TestAdvancedVirtualization.test_all_13_os_profiles) ... ok
-test_base_image_is_protected (test_advanced_virtualization.TestAdvancedVirtualization.test_base_image_is_protected) ... ok
-test_capacity_rechecked_on_start (test_advanced_virtualization.TestAdvancedVirtualization.test_capacity_rechecked_on_start) ... ok
-test_complete_event_order (test_advanced_virtualization.TestAdvancedVirtualization.test_complete_event_order) ... ok
-test_concurrent_creation_with_capacity (test_advanced_virtualization.TestAdvancedVirtualization.test_concurrent_creation_with_capacity) ... ok
-test_concurrent_resource_overallocation (test_advanced_virtualization.TestAdvancedVirtualization.test_concurrent_resource_overallocation) ... ok
-test_concurrent_start_same_vm (test_advanced_virtualization.TestAdvancedVirtualization.test_concurrent_start_same_vm) ... ok
-test_cpu_capacity_limit (test_advanced_virtualization.TestAdvancedVirtualization.test_cpu_capacity_limit) ... ok
-test_create_and_auto_start (test_advanced_virtualization.TestAdvancedVirtualization.test_create_and_auto_start) ... ok
-test_cross_tenant_all_operations (test_advanced_virtualization.TestAdvancedVirtualization.test_cross_tenant_all_operations) ... ok
-test_delete_is_idempotent (test_advanced_virtualization.TestAdvancedVirtualization.test_delete_is_idempotent) ... ok
-test_delete_running_vm_denied (test_advanced_virtualization.TestAdvancedVirtualization.test_delete_running_vm_denied) ... ok
-test_disabled_account_cannot_manage_vm (test_advanced_virtualization.TestAdvancedVirtualization.test_disabled_account_cannot_manage_vm) ... ok
-test_disk_cross_owner_delete_denied (test_advanced_virtualization.TestAdvancedVirtualization.test_disk_cross_owner_delete_denied) ... ok
-test_disk_cross_owner_inspection_denied (test_advanced_virtualization.TestAdvancedVirtualization.test_disk_cross_owner_inspection_denied) ... ok
-test_disk_cross_owner_resize_denied (test_advanced_virtualization.TestAdvancedVirtualization.test_disk_cross_owner_resize_denied) ... ok
-test_duplicate_vm_id_denied (test_advanced_virtualization.TestAdvancedVirtualization.test_duplicate_vm_id_denied) ... ok
-test_event_allocation_snapshot (test_advanced_virtualization.TestAdvancedVirtualization.test_event_allocation_snapshot) ... ok
-test_event_batch_limit (test_advanced_virtualization.TestAdvancedVirtualization.test_event_batch_limit) ... ok
-test_event_failure_rolls_back_state_change (test_advanced_virtualization.TestAdvancedVirtualization.test_event_failure_rolls_back_state_change) ... ok
-test_event_required_fields (test_advanced_virtualization.TestAdvancedVirtualization.test_event_required_fields) ... ok
-test_event_sequences_are_ordered (test_advanced_virtualization.TestAdvancedVirtualization.test_event_sequences_are_ordered) ... ok
-test_exact_runtime_calculation (test_advanced_virtualization.TestAdvancedVirtualization.test_exact_runtime_calculation) ... ok
-test_failed_auto_start_rolls_back_creation (test_advanced_virtualization.TestAdvancedVirtualization.test_failed_auto_start_rolls_back_creation) ... ok
-test_failed_disk_resize_preserves_allocation (test_advanced_virtualization.TestAdvancedVirtualization.test_failed_disk_resize_preserves_allocation) ... ok
-test_failed_start_preserves_vm_state (test_advanced_virtualization.TestAdvancedVirtualization.test_failed_start_preserves_vm_state) ... ok
-test_forbidden_hypervisor_fields (test_advanced_virtualization.TestAdvancedVirtualization.test_forbidden_hypervisor_fields) ... ok
-test_forbidden_update_fields (test_advanced_virtualization.TestAdvancedVirtualization.test_forbidden_update_fields) ... ok
-test_force_stop_paused_vm (test_advanced_virtualization.TestAdvancedVirtualization.test_force_stop_paused_vm) ... ok
-test_health_check_is_explicitly_simulated (test_advanced_virtualization.TestAdvancedVirtualization.test_health_check_is_explicitly_simulated) ... ok
-test_host_vm_state_counts (test_advanced_virtualization.TestAdvancedVirtualization.test_host_vm_state_counts) ... ok
-test_independent_vm_states (test_advanced_virtualization.TestAdvancedVirtualization.test_independent_vm_states) ... ok
-test_internal_xml_not_exposed (test_advanced_virtualization.TestAdvancedVirtualization.test_internal_xml_not_exposed) ... ok
-test_invalid_boolean_fields (test_advanced_virtualization.TestAdvancedVirtualization.test_invalid_boolean_fields) ... ok
-test_invalid_names (test_advanced_virtualization.TestAdvancedVirtualization.test_invalid_names) ... ok
-test_invalid_resource_types (test_advanced_virtualization.TestAdvancedVirtualization.test_invalid_resource_types) ... ok
-test_invalid_trusted_context (test_advanced_virtualization.TestAdvancedVirtualization.test_invalid_trusted_context) ... ok
-test_invalid_uuid (test_advanced_virtualization.TestAdvancedVirtualization.test_invalid_uuid) ... ok
-test_missing_required_fields (test_advanced_virtualization.TestAdvancedVirtualization.test_missing_required_fields) ... ok
-test_mock_denied_in_non_development_environment (test_advanced_virtualization.TestAdvancedVirtualization.test_mock_denied_in_non_development_environment) ... ok
-test_monitor_does_not_fabricate_metrics (test_advanced_virtualization.TestAdvancedVirtualization.test_monitor_does_not_fabricate_metrics) ... ok
-test_multiple_vm_creation (test_advanced_virtualization.TestAdvancedVirtualization.test_multiple_vm_creation) ... ok
-test_nonexistent_vm (test_advanced_virtualization.TestAdvancedVirtualization.test_nonexistent_vm) ... ok
-test_os_minimum_resources (test_advanced_virtualization.TestAdvancedVirtualization.test_os_minimum_resources) ... ok
-test_pending_events_persist_after_reopen (test_advanced_virtualization.TestAdvancedVirtualization.test_pending_events_persist_after_reopen) ... ok
-test_ram_capacity_limit (test_advanced_virtualization.TestAdvancedVirtualization.test_ram_capacity_limit) ... ok
-test_regular_user_host_metrics_denied (test_advanced_virtualization.TestAdvancedVirtualization.test_regular_user_host_metrics_denied) ... ok
-test_release_storage_before_delete_denied (test_advanced_virtualization.TestAdvancedVirtualization.test_release_storage_before_delete_denied) ... ok
-test_resize_beyond_capacity_denied (test_advanced_virtualization.TestAdvancedVirtualization.test_resize_beyond_capacity_denied) ... ok
-test_resize_deleted_disk_denied (test_advanced_virtualization.TestAdvancedVirtualization.test_resize_deleted_disk_denied) ... ok
-test_resource_release_after_delete (test_advanced_virtualization.TestAdvancedVirtualization.test_resource_release_after_delete) ... ok
-test_restart_preserves_accumulated_runtime (test_advanced_virtualization.TestAdvancedVirtualization.test_restart_preserves_accumulated_runtime) ... ok
-test_resume_stopped_vm_denied (test_advanced_virtualization.TestAdvancedVirtualization.test_resume_stopped_vm_denied) ... ok
-test_retained_disk_persists_after_reopen (test_advanced_virtualization.TestAdvancedVirtualization.test_retained_disk_persists_after_reopen) ... ok
-test_revoked_network_blocks_restart (test_advanced_virtualization.TestAdvancedVirtualization.test_revoked_network_blocks_restart) ... ok
-test_revoked_network_blocks_resume (test_advanced_virtualization.TestAdvancedVirtualization.test_revoked_network_blocks_resume) ... ok
-test_revoked_network_blocks_start (test_advanced_virtualization.TestAdvancedVirtualization.test_revoked_network_blocks_start) ... ok
-test_running_vm_persists_after_reopen (test_advanced_virtualization.TestAdvancedVirtualization.test_running_vm_persists_after_reopen) ... ok
-test_running_vm_resize_denied (test_advanced_virtualization.TestAdvancedVirtualization.test_running_vm_resize_denied) ... ok
-test_start_deleted_vm_denied (test_advanced_virtualization.TestAdvancedVirtualization.test_start_deleted_vm_denied) ... ok
-test_start_running_vm_denied (test_advanced_virtualization.TestAdvancedVirtualization.test_start_running_vm_denied) ... ok
-test_stopped_runtime_does_not_increase (test_advanced_virtualization.TestAdvancedVirtualization.test_stopped_runtime_does_not_increase) ... ok
-test_storage_capacity_limit (test_advanced_virtualization.TestAdvancedVirtualization.test_storage_capacity_limit) ... ok
-test_storage_release_event_snapshot (test_advanced_virtualization.TestAdvancedVirtualization.test_storage_release_event_snapshot) ... ok
-test_storage_release_is_idempotent (test_advanced_virtualization.TestAdvancedVirtualization.test_storage_release_is_idempotent) ... ok
-test_unique_disk_identity (test_advanced_virtualization.TestAdvancedVirtualization.test_unique_disk_identity) ... ok
-test_unique_mac_addresses (test_advanced_virtualization.TestAdvancedVirtualization.test_unique_mac_addresses) ... ok
-test_xml_approved_network (test_advanced_virtualization.TestAdvancedVirtualization.test_xml_approved_network) ... ok
-test_xml_disk_configuration (test_advanced_virtualization.TestAdvancedVirtualization.test_xml_disk_configuration) ... ok
-test_xml_resource_configuration (test_advanced_virtualization.TestAdvancedVirtualization.test_xml_resource_configuration) ... ok
-test_xml_vnc_disabled (test_advanced_virtualization.TestAdvancedVirtualization.test_xml_vnc_disabled) ... ok
-test_xml_vnc_is_local_only (test_advanced_virtualization.TestAdvancedVirtualization.test_xml_vnc_is_local_only) ... ok
-test_xml_windows11_secure_boot (test_advanced_virtualization.TestAdvancedVirtualization.test_xml_windows11_secure_boot) ... ok
-test_deleted_vm_with_retained_disk_cannot_start (test_edge_cases.TestVirtualizationEdgeCases.test_deleted_vm_with_retained_disk_cannot_start) ... ok
-test_empty_update_configuration (test_edge_cases.TestVirtualizationEdgeCases.test_empty_update_configuration) ... ok
-test_invalid_configuration_object (test_edge_cases.TestVirtualizationEdgeCases.test_invalid_configuration_object) ... ok
-test_invalid_disk_retention_option (test_edge_cases.TestVirtualizationEdgeCases.test_invalid_disk_retention_option) ... ok
-test_invalid_domain_xml (test_edge_cases.TestVirtualizationEdgeCases.test_invalid_domain_xml) ... ok
-test_invalid_host_capacity (test_edge_cases.TestVirtualizationEdgeCases.test_invalid_host_capacity) ... ok
-test_invalid_os_identifier_format (test_edge_cases.TestVirtualizationEdgeCases.test_invalid_os_identifier_format) ... ok
-test_invalid_update_configuration (test_edge_cases.TestVirtualizationEdgeCases.test_invalid_update_configuration) ... ok
-test_mac_collision_is_denied (test_edge_cases.TestVirtualizationEdgeCases.test_mac_collision_is_denied) ... ok
-test_missing_disk_prevents_start (test_edge_cases.TestVirtualizationEdgeCases.test_missing_disk_prevents_start) ... ok
-test_noop_resource_update (test_edge_cases.TestVirtualizationEdgeCases.test_noop_resource_update) ... ok
-test_rename_preserves_vm_identity (test_edge_cases.TestVirtualizationEdgeCases.test_rename_preserves_vm_identity) ... ok
-test_repeated_event_acknowledgment (test_edge_cases.TestVirtualizationEdgeCases.test_repeated_event_acknowledgment) ... ok
-test_runtime_same_state_no_change (test_edge_cases.TestVirtualizationEdgeCases.test_runtime_same_state_no_change) ... ok
-test_uefi_without_secure_boot_xml (test_edge_cases.TestVirtualizationEdgeCases.test_uefi_without_secure_boot_xml) ... ok
-test_billing_events (test_virtualization.TestVirtualization.test_billing_events) ... ok
-test_create_rollback (test_virtualization.TestVirtualization.test_create_rollback) ... ok
-test_create_vm (test_virtualization.TestVirtualization.test_create_vm) ... ok
-test_cross_tenant_access (test_virtualization.TestVirtualization.test_cross_tenant_access) ... ok
-test_delete_vm (test_virtualization.TestVirtualization.test_delete_vm) ... ok
-test_disabled_account (test_virtualization.TestVirtualization.test_disabled_account) ... ok
-test_disk_shrink_denied (test_virtualization.TestVirtualization.test_disk_shrink_denied) ... ok
-test_event_retry_and_acknowledgment (test_virtualization.TestVirtualization.test_event_retry_and_acknowledgment) ... ok
-test_forbidden_host_path (test_virtualization.TestVirtualization.test_forbidden_host_path) ... ok
-test_forbidden_owner_override (test_virtualization.TestVirtualization.test_forbidden_owner_override) ... ok
-test_force_stop (test_virtualization.TestVirtualization.test_force_stop) ... ok
-test_force_stop_without_permission (test_virtualization.TestVirtualization.test_force_stop_without_permission) ... ok
-test_insufficient_resources (test_virtualization.TestVirtualization.test_insufficient_resources) ... ok
-test_invalid_cpu (test_virtualization.TestVirtualization.test_invalid_cpu) ... ok
-test_invalid_os (test_virtualization.TestVirtualization.test_invalid_os) ... ok
-test_invalid_state (test_virtualization.TestVirtualization.test_invalid_state) ... ok
-test_mock_disabled_in_production (test_virtualization.TestVirtualization.test_mock_disabled_in_production) ... ok
-test_mock_monitoring (test_virtualization.TestVirtualization.test_mock_monitoring) ... ok
-test_pause_resume (test_virtualization.TestVirtualization.test_pause_resume) ... ok
-test_persistence_after_restart (test_virtualization.TestVirtualization.test_persistence_after_restart) ... ok
-test_real_engine_not_available (test_virtualization.TestVirtualization.test_real_engine_not_available) ... ok
-test_resize_vm (test_virtualization.TestVirtualization.test_resize_vm) ... ok
-test_restart (test_virtualization.TestVirtualization.test_restart) ... ok
-test_retained_storage (test_virtualization.TestVirtualization.test_retained_storage) ... ok
-test_shutdown_vm (test_virtualization.TestVirtualization.test_shutdown_vm) ... ok
-test_start_vm (test_virtualization.TestVirtualization.test_start_vm) ... ok
-test_windows11_security_profile (test_virtualization.TestVirtualization.test_windows11_security_profile) ... ok
-test_wrong_network (test_virtualization.TestVirtualization.test_wrong_network) ... ok
+CHMOD777 - TASK 1
+VIRTUALIZATION ENGINE TEST RESULTS
 
-----------------------------------------------------------------------
-Ran 123 tests in 2.098s
+Branch:
+feature/virtualization
 
-OK
+Date:
+2026-12-21
+
+==================================================
+PREVIOUS INDEPENDENT REVIEW
+==================================================
+
+Commit:
+e36f92d
+
+Reported completion:
+45%
+
+Automated mock tests:
+123 passed
+
+Real virtualization:
+Not demonstrated in that review.
+
+==================================================
+LATEST OPERATOR-SUPPLIED WINDOWS RESULT
+==================================================
+
+Command:
+python -m pytest virtualization/tests -v
+
+190 passed
+30 skipped
+100 subtests passed
+
+Execution time:
+3.25 seconds
+
+This result was reported before the latest
+eight CLI unit tests were added.
+
+==================================================
+ADDITIONAL CLI UNIT TESTS
+==================================================
+
+Test file:
+virtualization/tests/test_real_cli_unit.py
+
+Execution framework:
+Python unittest
+
+Tests executed:
+8
+
+Passed:
+8
+
+Failed:
+0
+
+The tests use mocked manager operations.
+
+==================================================
+ADDITIONAL SOFTWARE-ONLY VERIFICATION
+==================================================
+
+Execution framework:
+Python unittest
+
+Total:
+209
+
+Passed:
+195
+
+Skipped:
+14
+
+Failed:
+0
+
+The pytest-specific test_real_engine.py file
+was excluded because pytest was unavailable
+in that execution environment.
+
+This result is not directly comparable
+with the full pytest collection count.
+
+==================================================
+STATIC VERIFICATION
+==================================================
+
+Python compilation:
+Passed
+
+Shell script syntax:
+Passed
+
+==================================================
+REAL VIRTUALIZATION ACCEPTANCE
+==================================================
+
+Ubuntu host installation:
+Pending verification
+
+KVM access:
+Pending verification
+
+Linux guest boot:
+Pending
+
+Two simultaneous Linux VMs:
+Pending
+
+Actual disk expansion:
+Pending
+
+Guest file persistence:
+Pending
+
+Real metrics:
+Pending
+
+Lifecycle event verification:
+Pending
+
+Real tenant isolation:
+Pending
+
+Guest confinement:
+Pending
+
+Host reboot recovery:
+Pending
+
+FreeBSD verification:
+Pending
+
+Windows Secure Boot and TPM:
+Pending
+
+==================================================
+FINAL STATUS
+==================================================
+
+Development tests passed within the
+recorded scope.
+
+Full updated pytest execution is pending.
+
+Real QEMU/KVM acceptance is pending.
+
+Skipped tests are not included in
+the successful test count.
+
+No fabricated virtualization logs,
+measurements or screenshots are included.

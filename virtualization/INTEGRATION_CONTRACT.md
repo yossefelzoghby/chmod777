@@ -1,29 +1,34 @@
-# Virtualization Engine — Integration Contract
+# Task 1 — Virtualization Integration Contract
 
-Contract Version: 1.0-draft
+Version: 2.0-draft
 
-Implementation Mode: Mock
+Status: Real worker implemented; production integration pending.
 
-Status: Proposed for team integration review.
+## 1. Provider Interface
 
-## 1. Purpose
-
-This document defines the current internal interfaces
-provided by the virtualization module.
-
-It describes communication with the backend,
-OS provisioning, networking, and billing modules.
-
-This is not a public HTTP API specification.
-
-## 2. Importing the Engine
+Development provider:
 
 ```python
 from virtualization.vm_manager import VMManager
+```
+
+Real provider:
+
+```python
+from virtualization.real_vm_manager import RealVMManager
+```
+
+Shared types:
+
+```python
 from virtualization.validators import TrustedContext, VMError
 ```
 
-## 3. Trusted Context
+The production execution path must use RealVMManager.
+
+Mock records and real records must remain separate.
+
+## 2. Trusted Context
 
 ```python
 context = TrustedContext(
@@ -34,60 +39,41 @@ context = TrustedContext(
 )
 ```
 
-Fields:
+The backend must derive identity and permissions
+from authenticated server-side account information.
 
-| Field | Type | Description |
-|---|---|---|
-| actor_id | str | Authenticated actor UUID |
-| active | bool | Account activation status |
-| permissions | frozenset | Trusted permission identifiers |
-| audit_reason | str | Reason for authorized administrative access |
+Never trust browser-provided owner IDs,
+permissions or account activation status.
 
-The backend or trusted worker must construct this context.
+The context provider must revalidate the
+requested actor from a trusted account source.
 
-Never populate trusted permissions or account status
-directly from browser input.
-
-Queued operations must revalidate current account
-status and permissions before execution.
-
-## 4. Engine Initialization
+## 3. Real Manager Initialization
 
 ```python
-manager = VMManager(
-    db_path="storage/virtualization.db",
-    mode="mock",
-    approved_networks={
-        "22222222-2222-4222-8222-222222222222":
-        "11111111-1111-4111-8111-111111111111"
-    },
+manager = RealVMManager(
+    db_path=trusted_db_path,
+    approved_templates=trusted_template_catalog,
+    approved_networks=trusted_network_catalog,
+    storage_root=trusted_storage_root,
+    context_provider=trusted_account_provider,
 )
 ```
 
-The approved network mapping associates network UUIDs
-with trusted owner UUIDs.
+The variables above must come from trusted
+service configuration.
 
-This mapping is a development fixture.
+The standalone CLI uses synthetic contexts
+only for authorized independent testing.
 
-Production network resolution must use the networking
-module and trusted persistent inventory.
-
-## 5. VM Creation
-
-Method:
-
-```python
-create_vm(config, trusted_context)
-```
-
-Example:
+## 4. VM Creation
 
 ```python
 config = {
     "name": "Ubuntu-VM",
     "os_id": "ubuntu",
     "vcpu": 2,
-    "ram_mib": 4096,
+    "ram_mib": 2048,
     "disk_gib": 30,
     "network_id": "22222222-2222-4222-8222-222222222222",
     "start": False,
@@ -98,52 +84,17 @@ config = {
 vm = manager.create_vm(config, context)
 ```
 
-Supported configuration fields:
+The optional vm_id field must be a valid UUID.
 
-| Field | Type | Required |
-|---|---|---|
-| vm_id | UUID string | Optional |
-| name | string | Yes |
-| os_id | string | Yes |
-| vcpu | integer | Yes |
-| ram_mib | integer | Yes |
-| disk_gib | integer | Yes |
-| network_id | UUID string | Yes |
-| start | boolean | Optional |
-| ssh | boolean | Optional |
-| vnc | boolean | Optional |
+Owner identity is obtained from TrustedContext.
 
-Default behavior:
+Firmware, disk and network device details
+are resolved from approved profiles.
 
-- start: False.
-- ssh: True.
-- vnc: True.
+Arbitrary host paths, XML, QEMU arguments,
+host devices and owner overrides are forbidden.
 
-Owner identity is derived from TrustedContext.
-
-The backend should generate or validate internal resource
-identifiers and enforce request idempotency.
-
-## 6. Operating System Identifiers
-
-- freebsd
-- arch-linux
-- ubuntu
-- linux-mint
-- fedora
-- debian
-- bedrock-linux
-- centos-stream
-- rocky-linux
-- windows-10
-- windows-11
-- windows-server-2022-desktop
-- windows-server-2022-core
-
-These identifiers must be aligned with the final
-OS provisioning catalog.
-
-## 7. Management Methods
+## 5. Management Methods
 
 | Method | Arguments |
 |---|---|
@@ -164,46 +115,24 @@ OS provisioning catalog.
 | get_host_metrics | context |
 | health_check | None |
 
-Internal event consumer methods:
+Internal worker-only event methods:
 
 ```python
-get_pending_events(limit=100)
-acknowledge_event(event_id)
+manager.get_pending_events(limit=100)
+manager.acknowledge_event(event_id)
 ```
 
-Event consumer methods must remain internal to
-authorized worker services.
+These methods must not be exposed directly
+to public clients.
 
-## 8. VM State Transitions
-
-| Current State | Operation | Next State |
-|---|---|---|
-| stopped | start | running |
-| running | shutdown | stopped |
-| running | force_stop | stopped |
-| paused | force_stop | stopped |
-| running | restart | running |
-| running | pause | paused |
-| paused | resume | running |
-| stopped | delete | deleted |
-
-Unsupported state transitions raise VMError.
-
-Deleted virtual machines cannot be restarted.
-
-Repeated deletion and storage release are handled
-without generating duplicate release events.
-
-## 9. Resource Updates
-
-Example:
+## 6. Resource Updates
 
 ```python
-updated = manager.update_vm_resources(
+manager.update_vm_resources(
     vm["vm_id"],
     {
         "vcpu": 4,
-        "ram_mib": 8192,
+        "ram_mib": 4096,
         "disk_gib": 40,
     },
     context,
@@ -217,12 +146,56 @@ Allowed fields:
 - ram_mib
 - disk_gib
 
-The current engine requires a stopped VM before
-configuration changes.
+A VM must be stopped before updating resources.
 
-Disk shrinking is prohibited.
+Disk shrinking is forbidden.
 
-## 10. Error Handling
+Capacity must be validated before
+resource changes and activation.
+
+## 7. States
+
+Supported inventory and observed states include:
+
+- creating
+- stopped
+- running
+- paused
+- stopping
+- failed
+- deleted
+- unknown
+
+Unknown is used when actual state
+cannot be confirmed.
+
+Pending operations and reconciliation
+requirements are represented separately.
+
+A successful requested transition must not
+be inferred from an unconfirmed state.
+
+## 8. Authorization
+
+Permission identifiers:
+
+- resource.manage_all
+- vm.force_stop
+- host.metrics
+
+Cross-owner administrative operations require
+resource.manage_all and an audit reason.
+
+Force stop requires vm.force_stop.
+
+Host metrics require host.metrics.
+
+The backend must agree on these permissions
+before production integration.
+
+## 9. Error Contract
+
+Worker errors are represented by VMError.
 
 ```python
 try:
@@ -233,89 +206,77 @@ except VMError as error:
     print(error.message)
 ```
 
-Selected error codes:
+Representative error codes:
 
-| Error Code | Description |
-|---|---|
-| INVALID_ID | Invalid UUID |
-| INVALID_CONFIG | Invalid configuration |
-| INVALID_NAME | Invalid display name |
-| INVALID_OS | Unknown or invalid OS |
-| INVALID_PROFILE | Insufficient OS profile resources |
-| INVALID_STATE | Unsupported state transition |
-| INVALID_DOMAIN | Invalid domain input |
-| INVALID_CAPACITY | Invalid host capacity |
-| NOT_FOUND | VM does not exist |
-| FORBIDDEN | Permission or ownership failure |
-| ACCOUNT_DISABLED | Inactive account |
-| NETWORK_FORBIDDEN | Unauthorized network |
-| INSUFFICIENT_RESOURCES | Capacity exceeded |
-| ALREADY_EXISTS | Duplicate VM identifier |
-| MAC_CONFLICT | Network identity conflict |
-| DISK_MISSING | Storage unavailable |
-| DISK_SHRINK_FORBIDDEN | Disk shrinking denied |
-| PROTECTED_TEMPLATE | Protected base image operation |
-| MOCK_DISABLED | Mock execution prohibited |
-| REAL_ENGINE_UNAVAILABLE | Real adapter unavailable |
+- INVALID_ID
+- INVALID_CONFIG
+- INVALID_PROFILE
+- INVALID_STATE
+- FORBIDDEN
+- ACCOUNT_DISABLED
+- NOT_FOUND
+- NETWORK_FORBIDDEN
+- NETWORK_UNAVAILABLE
+- TEMPLATE_NOT_APPROVED
+- INSUFFICIENT_RESOURCES
+- DISK_MISSING
+- DISK_SHRINK_FORBIDDEN
+- LIBVIRT_UNAVAILABLE
+- PROVISIONING_FAILED
+- OPERATION_FAILED
+- RESIZE_FAILED
+- RECOVERY_REQUIRED
+- RECONCILIATION_REQUIRED
+- METADATA_RECOVERY_REQUIRED
 
-The backend must translate provider errors into
-the approved API error envelope.
+The backend owns HTTP error translation,
+request IDs and asynchronous job handling.
 
-The backend owns HTTP status mapping, request IDs,
-job orchestration, and API response formatting.
+Do not return internal stack traces to users.
 
-## 11. Permission Identifiers
+## 10. Real Usage Event Envelope
 
-Current virtualization permission identifiers:
-
-- resource.manage_all
-- vm.force_stop
-- host.metrics
-
-Cross-tenant administrative access requires
-resource.manage_all and a non-empty audit reason.
-
-Force stop requires vm.force_stop.
-
-Host metrics require host.metrics.
-
-Permission names must be agreed with the backend
-authorization system before final integration.
-
-## 12. Billing Event Contract
-
-Example simulated event:
+The following is an illustrative schema fixture,
+not measured execution evidence.
 
 ```json
 {
-  "event_id": "33333333-3333-4333-8333-333333333333",
+  "event_id": "55555555-5555-4555-8555-555555555555",
   "owner_id": "11111111-1111-4111-8111-111111111111",
-  "resource_id": "44444444-4444-4444-8444-444444444444",
+  "resource_id": "66666666-6666-4666-8666-666666666666",
   "resource_type": "vm",
   "event_type": "started",
-  "occurred_at": "2026-12-12T20:34:37+00:00",
+  "occurred_at": "2026-12-21T12:00:00+00:00",
   "state_before": "stopped",
   "state_after": "running",
   "allocation": {
     "vcpu": 2,
-    "ram_mib": 4096,
+    "ram_mib": 2048,
     "disk_gib": 30
   },
-  "source": "virtualization_mock",
-  "simulated": true,
+  "source": "virtualization_real",
+  "simulated": false,
+  "uncertain": false,
+  "reconciliation": null,
   "actor_id": "11111111-1111-4111-8111-111111111111",
   "audit_reason": "",
-  "source_sequence": 2
+  "source_sequence": 1
 }
 ```
 
-Supported event types:
+Actual events may include additional
+reconciliation information.
 
+## 11. Event Types
+
+Normal operations:
+
+- created
 - storage_allocated
 - started
 - stopped
-- force_stopped
 - restarted
+- force_stopped
 - paused
 - resumed
 - allocation_changed
@@ -323,113 +284,202 @@ Supported event types:
 - deleted
 - storage_released
 
-Events must be deduplicated using event_id.
+Observation and recovery:
 
-The consumer must acknowledge an event only after
-successful durable processing.
+- lifecycle_observed
+- state_observed
+- state_reconciled
+- usage_checkpoint
+- creation_aborted
+- creation_recovered
+- operation_reconciled
+- deletion_reconciled
+- deletion_interrupted
+- allocation_reconciled
+- release_interrupted
 
-Source sequence is local to the development database.
+Consumers must handle new event types safely.
 
-Production source identity and ordering conventions
-require integration agreement.
+Unknown events must not trigger
+automatic token deductions.
 
-Mock events must not generate production charges.
+## 12. Usage Checkpoints
 
-The virtualization module does not deduct Cloud Tokens.
+Confirmed periodic observations may produce
+usage_checkpoint events.
 
-## 13. Monitoring Contract
+The reconciliation payload contains:
 
-Supported information includes:
+- Observation reason.
+- Accumulated observed usage.
+- Interval start.
+- Interval end.
+- Observed running seconds.
+- Observed paused seconds.
 
-- VM identifier.
-- Current simulated state.
-- UTC timestamp.
-- CPU allocation.
-- RAM allocation.
-- Disk allocation.
-- Runtime information.
-- Host capacity.
-- Host resource availability.
-- VM state counts.
+Illustrative interval:
 
-Actual CPU utilization, guest memory usage,
-disk I/O, and network counters are unavailable
-in mock mode and return null.
+```json
+{
+  "from": "2026-12-21T12:00:00+00:00",
+  "to": "2026-12-21T12:00:05+00:00",
+  "running_seconds": 5.0,
+  "paused_seconds": 0.0
+}
+```
 
-The frontend must not interpret null as zero.
+The interval must not be treated
+as measured evidence merely because
+it appears in documentation.
 
-## 14. OS Provisioning Integration
+Uncertain observation gaps must not
+be charged as confidently measured usage.
 
-Member 2 is responsible for:
+The billing consumer must avoid double
+counting checkpoint usage and lifecycle
+allocation transitions.
 
-- Trusted OS template catalog.
-- Template verification.
-- Approved image references.
-- Guest initialization.
-- Guest authentication configuration.
-- Unique guest identities.
+Final billing interpretation requires
+agreement with the billing engineer.
 
-The production VM engine must replace mock OS profiles
-with verified provisioning information.
+## 13. Event Delivery
 
-Guest passwords and private credentials must not
-be added to VM lifecycle events.
+Requirements:
 
-## 15. Networking Integration
+- Deduplicate by event_id.
+- Persist consumer results before acknowledgment.
+- Retry unacknowledged events.
+- Preserve uncertainty metadata.
+- Do not use simulated records for production usage.
+- Do not infer storage release from VM deletion alone.
 
-Member 3 is responsible for:
+Source sequence is local to the worker database.
 
-- Tenant network creation.
-- Network assignment validation.
-- Firewall policies.
-- Network isolation.
-- SSH and VNC gateways.
-- Remote session authorization.
+Global source identity and ordering require
+integration agreement.
 
-The current mock engine validates ownership using
-an approved network mapping.
+The virtualization engine never deducts tokens.
 
-The XML preview configures VNC loopback listening.
+## 14. Monitoring Contract
 
-This is not proof of actual network isolation.
+VM metrics include:
 
-## 16. Backend Integration Requirements
+- vm_id
+- timestamp
+- state
+- simulated
+- vcpu_allocated
+- ram_allocated_mib
+- cpu_usage_percent
+- cpu_status
+- guest_ram_used_mib
+- guest_memory_status
+- disk_read_bytes
+- disk_write_bytes
+- disk_read_operations
+- disk_write_operations
+- network_rx_bytes
+- network_tx_bytes
+- uptime_seconds
+- uptime_status
+- observed_uptime_seconds
 
-Member 5 must provide:
+CPU percentages depend on counter differences.
 
-- Verified authenticated actor context.
-- Account and permission revalidation.
-- Persistent job management.
-- Shared resource reservation.
-- Tenant quota enforcement.
-- Billing admission checks.
-- Production persistence integration.
-- API error translation.
-- Restricted internal worker access.
+Guest memory information depends
+on guest support and available data.
 
-The current VMManager methods are synchronous.
+Unavailable values are represented by null.
 
-Long operations must be orchestrated through
-the backend job system when integrated.
+Stale and unavailable data must not
+be displayed as observed zero usage.
 
-## 17. Outstanding Contract Decisions
+Host metrics include measured CPU,
+RAM, storage, uptime and domain counts.
 
-Before production integration, agree on:
+Host counts cover the relevant Libvirt inventory.
 
-- Final provider interface and method signatures.
-- Account revocation and service-worker authority.
-- OS catalog identifier mapping.
-- Network inventory references.
-- Billing event schema.
-- Resource reservation ownership.
-- Database ownership and transaction boundaries.
-- Production transport and worker permissions.
-- Provisioning artifacts and secret handling.
-- Real hypervisor error and recovery semantics.
+## 15. OS Provisioning Integration
 
-## 18. Final Status
+Member 2 provides:
 
-This contract documents the currently implemented
-mock interface.
+- Trusted image catalog.
+- Approved image checksums.
+- Firmware requirements.
+- Device compatibility.
+- Provisioning policy.
+- Unique guest credentials and identity.
 
-Production interoperability has not yet been verified.
+Task 1 retains the final validation
+of allowed hypervisor resources.
+
+Synthetic laboratory templates do not
+replace the production OS catalog.
+
+## 16. Networking Integration
+
+Member 3 provides:
+
+- Trusted network inventory.
+- Tenant network ownership.
+- Firewall enforcement.
+- Packet isolation.
+- SSH gateway.
+- VNC gateway.
+- Authorized remote sessions.
+
+Task 1 resolves approved network references
+and rejects unauthorized attachments.
+
+Actual firewall isolation must be
+verified on the authorized lab host.
+
+## 17. Billing Integration
+
+Member 4 consumes durable usage events.
+
+Task 1 supplies observed allocation,
+runtime and storage lifecycle facts.
+
+Task 1 does not manage wallet balances,
+token prices or token deductions.
+
+## 18. Backend Integration
+
+Member 5 provides:
+
+- Authenticated account context.
+- Account revocation and permission checks.
+- Job orchestration.
+- Tenant quotas.
+- Admission policy.
+- Shared host resource coordination.
+- Safe response envelopes.
+
+The current worker operations are synchronous.
+
+The backend must coordinate all resource
+providers before production deployment.
+
+## 19. Frontend Integration
+
+Member 6 receives authorized API responses
+from the backend.
+
+The frontend must distinguish:
+
+- Requested operations.
+- Confirmed VM state.
+- Pending operations.
+- Recovery-required states.
+- Unavailable metrics.
+
+The frontend must never connect directly
+to Libvirt or the internal worker database.
+
+## 20. Current Status
+
+Real provider implementation exists.
+
+Cross-module interoperability and production
+deployment have not yet been verified.
