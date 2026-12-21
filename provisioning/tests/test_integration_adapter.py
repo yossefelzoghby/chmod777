@@ -32,6 +32,86 @@ class TestIntegrationAdapter(unittest.TestCase):
 
         self.assertEqual(deferred, DEFERRED_SYSTEMS)
 
+    def test_included_catalog_scope(self):
+
+        templates = list_public_templates(
+            include_excluded=False
+        )
+
+        self.assertEqual(len(templates), 11)
+
+        for template in templates:
+            self.assertEqual(
+                template["scope_status"], "included"
+            )
+            self.assertFalse(template["excluded"])
+            self.assertFalse(template["available"])
+
+
+    def test_excluded_catalog_scope(self):
+
+        excluded = [
+            template
+            for template in list_public_templates()
+            if template["excluded"]
+        ]
+
+        self.assertEqual(len(excluded), 2)
+
+        self.assertEqual(
+            {t["id"] for t in excluded},
+            DEFERRED_SYSTEMS
+        )
+
+        for template in excluded:
+            self.assertEqual(
+                template["scope_status"], "excluded"
+            )
+            self.assertFalse(template["available"])
+            self.assertFalse(
+                template["configured_access_methods"]["ssh"]
+            )
+            self.assertFalse(
+                template["configured_access_methods"]["vnc"]
+            )
+
+
+    def test_public_access_verification_metadata(self):
+
+        templates = {
+            template["id"]: template
+            for template in list_public_templates()
+        }
+
+        self.assertEqual(
+            templates["ubuntu"]
+            ["local_access_verification"]["vnc"],
+            "locally_verified"
+        )
+
+        self.assertEqual(
+            templates["windows-10"]
+            ["local_access_verification"]["ssh"],
+            "not_configured"
+        )
+
+        for template in templates.values():
+
+            self.assertFalse(
+                template["production_access_verified"]
+            )
+
+
+    def test_invalid_scope_option_rejected(self):
+
+        for value in (None, 1, "false", []):
+
+            with self.assertRaises(ValueError):
+                list_public_templates(
+                    include_excluded=value
+                )
+
+
     def test_public_metadata_protection(self):
 
         forbidden_fields = {

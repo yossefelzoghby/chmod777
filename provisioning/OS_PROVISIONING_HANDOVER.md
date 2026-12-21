@@ -276,3 +276,46 @@ without changing production approval flags.
 - Evidence: `verification/windows-11.json`.
 
 - Windows 11 final guest verification: 27/27 passed.
+
+## Phase 10 — OS Catalog Completion Checkpoint
+
+Date: 2026-12-22
+
+Current agreed project scope:
+
+- 11 included operating systems.
+- 11 locally verified operating systems.
+- Windows Server 2022 Desktop Experience and Core
+  are explicitly excluded from the project scope.
+- 13 historical catalog identifiers are preserved for
+  backward compatibility.
+- 272/272 automated regression tests passed.
+- 12/12 dedicated catalog metadata tests passed.
+- 13/13 dedicated integration adapter tests passed.
+
+The catalog now contains:
+
+- Explicit included/excluded scope metadata.
+- OS version and architecture metadata.
+- Protected template references and checksums.
+- Minimum and recommended resource profiles.
+- Proposed disk and network device models.
+- Logical frontend logo identifiers.
+- Official release-support sources.
+- Local access verification metadata.
+- Verification dates where supported by evidence.
+
+Use list_public_templates(include_excluded=False)
+to retrieve only the 11 included operating systems.
+
+Remaining verification limitations:
+
+- Proposed VirtIO hardware profiles require runtime confirmation.
+- Logo identifiers require frontend asset mapping.
+- Windows report publication dates are not exact testing dates.
+- Some advertised VNC methods still require verification.
+- Ubuntu UEFI runtime verification remains pending.
+- Bedrock's fixed support deadline is unconfirmed.
+- Vendor lifecycle support does not prove guest patch compliance.
+
+Production deployment remains disabled.

@@ -26,6 +26,130 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class TestCatalogMetadata(unittest.TestCase):
 
+    def test_final_scope_metadata(self):
+
+        from provisioning.catalog_manager import list_templates
+
+        templates = list_templates()
+
+        included = [
+            t for t in templates
+            if t["scope_status"] == "included"
+        ]
+
+        excluded = [
+            t for t in templates
+            if t["scope_status"] == "excluded"
+        ]
+
+        self.assertEqual(len(included), 11)
+        self.assertEqual(len(excluded), 2)
+
+        self.assertEqual(
+            {t["os_id"] for t in excluded},
+            {
+                "windows-server-2022-desktop",
+                "windows-server-2022-core"
+            }
+        )
+
+
+    def test_hardware_profile_metadata(self):
+
+        for os_id in REPORTS:
+
+            template = get_template(os_id)
+
+            self.assertEqual(
+                template["disk_model"], "virtio-blk"
+            )
+
+            self.assertEqual(
+                template["network_model"], "virtio-net"
+            )
+
+            self.assertEqual(
+                template["hardware_profile_status"],
+                "proposed_unverified"
+            )
+
+
+    def test_logo_references(self):
+
+        for os_id in REPORTS:
+
+            template = get_template(os_id)
+
+            self.assertEqual(
+                template["logo_reference"],
+                f"os:{os_id}"
+            )
+
+
+    def test_support_evidence(self):
+
+        for os_id in REPORTS:
+
+            template = get_template(os_id)
+
+            self.assertTrue(
+                template["support_source"].startswith("https://")
+            )
+
+            self.assertEqual(
+                template["support_reviewed_at"],
+                "2026-12-22"
+            )
+
+            self.assertNotEqual(
+                template["support_status"],
+                "requires_release_support_review"
+            )
+
+
+    def test_windows_report_date_accuracy(self):
+
+        for os_id in ("windows-10", "windows-11"):
+
+            template = get_template(os_id)
+
+            self.assertIsNone(template["last_tested_date"])
+
+            self.assertIsNotNone(
+                template["verification_report_recorded_date"]
+            )
+
+
+    def test_final_public_metadata(self):
+
+        from provisioning.integration_adapter import (
+            list_public_templates
+        )
+
+        templates = list_public_templates(
+            include_excluded=False
+        )
+
+        self.assertEqual(len(templates), 11)
+
+        for template in templates:
+
+            self.assertEqual(
+                template["disk_model"], "virtio-blk"
+            )
+
+            self.assertEqual(
+                template["network_model"], "virtio-net"
+            )
+
+            self.assertTrue(template["support_source"])
+
+            self.assertFalse(template["available"])
+            self.assertFalse(
+                template["approved_for_deployment"]
+            )
+
+
     def test_required_metadata(self):
         fields = {
             "architecture",

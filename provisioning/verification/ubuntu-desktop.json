@@ -132,5 +132,17 @@
         "Graphical login was verified on the original two clones, but not repeated on the integrated instance."
     ],
     "status": "development_template_verified",
-    "approved_for_deployment": false
+    "approved_for_deployment": false,
+    "retained_media_integrity_incident": {
+        "filename": "ubuntu-24.04.5.1-desktop-amd64.iso",
+        "size_bytes": 4477665280,
+        "expected_sha256": "4da4a0c9035da8e68a59a838674f403f0a54472c78a83b4fb7f78d03588f85a7",
+        "actual_sha256": "62b078acb581e03da9426d56236e1a3b3a21460eaa8ba7abfa674911abf8e24c",
+        "publisher_signature_verified": true,
+        "image_checksum_verified": false,
+        "status": "quarantined",
+        "registered_master_integrity_verified": true,
+        "original_master_provenance_confirmed": false,
+        "recorded_at": "2026-12-21T22:19:15.341957+00:00"
+    }
 }

@@ -33,7 +33,9 @@ class TestStandaloneDemo(unittest.TestCase):
         self.assertIn("Locally verified: 11", output)
         self.assertIn("Production available: 0", output)
         self.assertIn("windows-11", output)
-        self.assertIn("DEFERRED", output)
+        self.assertIn("EXCLUDED", output)
+        self.assertIn("Included configurations: 11", output)
+        self.assertIn("Excluded configurations: 2", output)
 
     @patch("provisioning.standalone_demo.ProvisioningAdapter")
     def test_registered_master_verification(self, adapter_class):

@@ -23,8 +23,8 @@ def show_catalog():
     for template in templates:
 
         status = (
-            "DEFERRED"
-            if template["deferred"]
+            "EXCLUDED"
+            if template["excluded"]
             else template["verification_status"]
         )
 
@@ -36,6 +36,14 @@ def show_catalog():
 
     print()
     print(f"Total configurations: {len(templates)}")
+    print(
+        "Included configurations:",
+        sum(not t["excluded"] for t in templates)
+    )
+    print(
+        "Excluded configurations:",
+        sum(t["excluded"] for t in templates)
+    )
 
     print(
         "Locally verified:",

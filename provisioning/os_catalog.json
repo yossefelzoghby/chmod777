@@ -42,15 +42,31 @@
                 "disk_gib": 20
             },
             "resource_profile_source": "local_test_profile",
-            "logo_reference": null,
-            "support_status": "requires_release_support_review",
+            "logo_reference": "os:freebsd",
+            "support_status": "supported",
             "firmware_verification": "locally_verified",
             "production_access_verified": {
                 "ssh": false,
                 "vnc": false
             },
             "availability_reason": "Production integration and template approval pending.",
-            "reported_architecture": "amd64"
+            "reported_architecture": "amd64",
+            "scope_status": "included",
+            "verification_date_status": "documented",
+            "local_access_verification": {
+                "ssh": "locally_verified",
+                "vnc": "requires_evidence_confirmation"
+            },
+            "disk_model": "virtio-blk",
+            "network_model": "virtio-net",
+            "hardware_profile_status": "proposed_unverified",
+            "logo_reference_type": "frontend_logical_identifier",
+            "locally_tested_firmware": "bios",
+            "support_end": "2027-06-30",
+            "support_policy_notes": "FreeBSD 14.5 release support.",
+            "support_source": "https://www.freebsd.org/security/",
+            "support_reviewed_at": "2026-12-22",
+            "security_patch_status": "not_independently_verified"
         },
         {
             "os_id": "arch-linux",
@@ -92,14 +108,30 @@
                 "disk_gib": 20
             },
             "resource_profile_source": "local_test_profile",
-            "logo_reference": null,
-            "support_status": "requires_release_support_review",
+            "logo_reference": "os:arch-linux",
+            "support_status": "rolling_release",
             "firmware_verification": "locally_verified",
             "production_access_verified": {
                 "ssh": false,
                 "vnc": false
             },
-            "availability_reason": "Production integration and template approval pending."
+            "availability_reason": "Production integration and template approval pending.",
+            "scope_status": "included",
+            "verification_date_status": "documented",
+            "local_access_verification": {
+                "ssh": "locally_verified",
+                "vnc": "requires_evidence_confirmation"
+            },
+            "disk_model": "virtio-blk",
+            "network_model": "virtio-net",
+            "hardware_profile_status": "proposed_unverified",
+            "logo_reference_type": "frontend_logical_identifier",
+            "locally_tested_firmware": "uefi",
+            "support_end": null,
+            "support_policy_notes": "Regular full-system upgrades required.",
+            "support_source": "https://wiki.archlinux.org/title/Upgrade",
+            "support_reviewed_at": "2026-12-22",
+            "security_patch_status": "not_independently_verified"
         },
         {
             "os_id": "ubuntu",
@@ -141,14 +173,30 @@
                 "disk_gib": 30
             },
             "resource_profile_source": "local_test_profile",
-            "logo_reference": null,
-            "support_status": "requires_release_support_review",
+            "logo_reference": "os:ubuntu",
+            "support_status": "supported",
             "firmware_verification": "unverified",
             "production_access_verified": {
                 "ssh": false,
                 "vnc": false
             },
-            "availability_reason": "Production integration and template approval pending."
+            "availability_reason": "Production integration and template approval pending.",
+            "scope_status": "included",
+            "verification_date_status": "documented",
+            "local_access_verification": {
+                "ssh": "locally_verified",
+                "vnc": "locally_verified"
+            },
+            "disk_model": "virtio-blk",
+            "network_model": "virtio-net",
+            "hardware_profile_status": "proposed_unverified",
+            "logo_reference_type": "frontend_logical_identifier",
+            "locally_tested_firmware": "bios",
+            "support_end": "2029-05-31",
+            "support_policy_notes": "Ubuntu 24.04 LTS standard security maintenance.",
+            "support_source": "https://documentation.ubuntu.com/release-notes/24.04/",
+            "support_reviewed_at": "2026-12-22",
+            "security_patch_status": "not_independently_verified"
         },
         {
             "os_id": "linux-mint",
@@ -190,14 +238,30 @@
                 "disk_gib": 30
             },
             "resource_profile_source": "local_test_profile",
-            "logo_reference": null,
-            "support_status": "requires_release_support_review",
+            "logo_reference": "os:linux-mint",
+            "support_status": "supported",
             "firmware_verification": "locally_verified",
             "production_access_verified": {
                 "ssh": false,
                 "vnc": false
             },
-            "availability_reason": "Production integration and template approval pending."
+            "availability_reason": "Production integration and template approval pending.",
+            "scope_status": "included",
+            "verification_date_status": "documented",
+            "local_access_verification": {
+                "ssh": "locally_verified",
+                "vnc": "requires_evidence_confirmation"
+            },
+            "disk_model": "virtio-blk",
+            "network_model": "virtio-net",
+            "hardware_profile_status": "proposed_unverified",
+            "logo_reference_type": "frontend_logical_identifier",
+            "locally_tested_firmware": "uefi",
+            "support_end": "2029-04",
+            "support_policy_notes": "Published support deadline has month precision.",
+            "support_source": "https://linuxmint.com/download_all.php",
+            "support_reviewed_at": "2026-12-22",
+            "security_patch_status": "not_independently_verified"
         },
         {
             "os_id": "fedora",
@@ -239,14 +303,30 @@
                 "disk_gib": 30
             },
             "resource_profile_source": "local_test_profile",
-            "logo_reference": null,
-            "support_status": "requires_release_support_review",
+            "logo_reference": "os:fedora",
+            "support_status": "supported",
             "firmware_verification": "locally_verified",
             "production_access_verified": {
                 "ssh": false,
                 "vnc": false
             },
-            "availability_reason": "Production integration and template approval pending."
+            "availability_reason": "Production integration and template approval pending.",
+            "scope_status": "included",
+            "verification_date_status": "documented",
+            "local_access_verification": {
+                "ssh": "locally_verified",
+                "vnc": "requires_evidence_confirmation"
+            },
+            "disk_model": "virtio-blk",
+            "network_model": "virtio-net",
+            "hardware_profile_status": "proposed_unverified",
+            "logo_reference_type": "frontend_logical_identifier",
+            "locally_tested_firmware": "uefi",
+            "support_end": null,
+            "support_policy_notes": "Maintenance ends approximately one month after Fedora 46 releases.",
+            "support_source": "https://discussion.fedoraproject.org/t/fedora-43-will-be-reaching-end-of-life-december-02-2026/209761",
+            "support_reviewed_at": "2026-12-22",
+            "security_patch_status": "not_independently_verified"
         },
         {
             "os_id": "debian",
@@ -288,14 +368,30 @@
                 "disk_gib": 20
             },
             "resource_profile_source": "local_test_profile",
-            "logo_reference": null,
-            "support_status": "requires_release_support_review",
+            "logo_reference": "os:debian",
+            "support_status": "supported",
             "firmware_verification": "locally_verified",
             "production_access_verified": {
                 "ssh": false,
                 "vnc": false
             },
-            "availability_reason": "Production integration and template approval pending."
+            "availability_reason": "Production integration and template approval pending.",
+            "scope_status": "included",
+            "verification_date_status": "documented",
+            "local_access_verification": {
+                "ssh": "locally_verified",
+                "vnc": "requires_evidence_confirmation"
+            },
+            "disk_model": "virtio-blk",
+            "network_model": "virtio-net",
+            "hardware_profile_status": "proposed_unverified",
+            "logo_reference_type": "frontend_logical_identifier",
+            "locally_tested_firmware": "uefi",
+            "support_end": "2028-08-09",
+            "support_policy_notes": "Full support followed by LTS until 2030-06-30.",
+            "support_source": "https://www.debian.org/releases/trixie/",
+            "support_reviewed_at": "2026-12-22",
+            "security_patch_status": "not_independently_verified"
         },
         {
             "os_id": "bedrock-linux",
@@ -337,14 +433,30 @@
                 "disk_gib": 30
             },
             "resource_profile_source": "local_test_profile",
-            "logo_reference": null,
-            "support_status": "requires_release_support_review",
+            "logo_reference": "os:bedrock-linux",
+            "support_status": "current_series_support_policy_unconfirmed",
             "firmware_verification": "locally_verified",
             "production_access_verified": {
                 "ssh": false,
                 "vnc": false
             },
-            "availability_reason": "Production integration and template approval pending."
+            "availability_reason": "Production integration and template approval pending.",
+            "scope_status": "included",
+            "verification_date_status": "documented",
+            "local_access_verification": {
+                "ssh": "locally_verified",
+                "vnc": "requires_evidence_confirmation"
+            },
+            "disk_model": "virtio-blk",
+            "network_model": "virtio-net",
+            "hardware_profile_status": "proposed_unverified",
+            "logo_reference_type": "frontend_logical_identifier",
+            "locally_tested_firmware": "uefi",
+            "support_end": null,
+            "support_policy_notes": "Current release series; fixed support deadline not confirmed.",
+            "support_source": "https://bedrocklinux.org/releases.html",
+            "support_reviewed_at": "2026-12-22",
+            "security_patch_status": "not_independently_verified"
         },
         {
             "os_id": "centos-stream",
@@ -386,14 +498,30 @@
                 "disk_gib": 25
             },
             "resource_profile_source": "local_test_profile",
-            "logo_reference": null,
-            "support_status": "requires_release_support_review",
+            "logo_reference": "os:centos-stream",
+            "support_status": "supported",
             "firmware_verification": "locally_verified",
             "production_access_verified": {
                 "ssh": false,
                 "vnc": false
             },
-            "availability_reason": "Production integration and template approval pending."
+            "availability_reason": "Production integration and template approval pending.",
+            "scope_status": "included",
+            "verification_date_status": "documented",
+            "local_access_verification": {
+                "ssh": "locally_verified",
+                "vnc": "requires_evidence_confirmation"
+            },
+            "disk_model": "virtio-blk",
+            "network_model": "virtio-net",
+            "hardware_profile_status": "proposed_unverified",
+            "logo_reference_type": "frontend_logical_identifier",
+            "locally_tested_firmware": "uefi",
+            "support_end": "2030-05-31",
+            "support_policy_notes": "CentOS Stream 10 published lifecycle.",
+            "support_source": "https://www.centos.org/download/",
+            "support_reviewed_at": "2026-12-22",
+            "security_patch_status": "not_independently_verified"
         },
         {
             "os_id": "rocky-linux",
@@ -435,14 +563,30 @@
                 "disk_gib": 25
             },
             "resource_profile_source": "local_test_profile",
-            "logo_reference": null,
-            "support_status": "requires_release_support_review",
+            "logo_reference": "os:rocky-linux",
+            "support_status": "supported",
             "firmware_verification": "locally_verified",
             "production_access_verified": {
                 "ssh": false,
                 "vnc": false
             },
-            "availability_reason": "Production integration and template approval pending."
+            "availability_reason": "Production integration and template approval pending.",
+            "scope_status": "included",
+            "verification_date_status": "documented",
+            "local_access_verification": {
+                "ssh": "locally_verified",
+                "vnc": "requires_evidence_confirmation"
+            },
+            "disk_model": "virtio-blk",
+            "network_model": "virtio-net",
+            "hardware_profile_status": "proposed_unverified",
+            "logo_reference_type": "frontend_logical_identifier",
+            "locally_tested_firmware": "uefi",
+            "support_end": "2032-05-31",
+            "support_policy_notes": "Major-version EOL; latest supported minor release required. Active support ends 2027-05-31.",
+            "support_source": "https://docs.rockylinux.org/releases/",
+            "support_reviewed_at": "2026-12-22",
+            "security_patch_status": "not_independently_verified"
         },
         {
             "os_id": "windows-10",
@@ -485,14 +629,31 @@
                 "disk_gib": 64
             },
             "resource_profile_source": "local_test_profile",
-            "logo_reference": null,
+            "logo_reference": "os:windows-10",
             "support_status": "legacy_restricted",
             "firmware_verification": "locally_verified",
             "production_access_verified": {
                 "ssh": false,
                 "vnc": false
             },
-            "availability_reason": "Production integration and template approval pending."
+            "availability_reason": "Production integration and template approval pending.",
+            "scope_status": "included",
+            "verification_date_status": "requires_evidence_confirmation",
+            "local_access_verification": {
+                "ssh": "not_configured",
+                "vnc": "requires_evidence_confirmation"
+            },
+            "disk_model": "virtio-blk",
+            "network_model": "virtio-net",
+            "hardware_profile_status": "proposed_unverified",
+            "logo_reference_type": "frontend_logical_identifier",
+            "verification_report_recorded_date": "2026-12-20",
+            "locally_tested_firmware": "uefi",
+            "support_end": "2025-10-14",
+            "support_policy_notes": "Standard support ended; ESU entitlement not verified.",
+            "support_source": "https://learn.microsoft.com/en-us/lifecycle/products/windows-10-home-and-pro",
+            "support_reviewed_at": "2026-12-22",
+            "security_patch_status": "not_independently_verified"
         },
         {
             "os_id": "windows-11",
@@ -535,14 +696,31 @@
                 "disk_gib": 80
             },
             "resource_profile_source": "local_test_profile",
-            "logo_reference": null,
-            "support_status": "requires_release_support_review",
+            "logo_reference": "os:windows-11",
+            "support_status": "supported",
             "firmware_verification": "locally_verified",
             "production_access_verified": {
                 "ssh": false,
                 "vnc": false
             },
-            "availability_reason": "Production integration and template approval pending."
+            "availability_reason": "Production integration and template approval pending.",
+            "scope_status": "included",
+            "verification_date_status": "requires_evidence_confirmation",
+            "local_access_verification": {
+                "ssh": "not_configured",
+                "vnc": "requires_evidence_confirmation"
+            },
+            "disk_model": "virtio-blk",
+            "network_model": "virtio-net",
+            "hardware_profile_status": "proposed_unverified",
+            "logo_reference_type": "frontend_logical_identifier",
+            "verification_report_recorded_date": "2026-12-21",
+            "locally_tested_firmware": "uefi",
+            "support_end": "2027-10-13",
+            "support_policy_notes": "Windows 11 Pro 25H2 lifecycle.",
+            "support_source": "https://learn.microsoft.com/en-us/lifecycle/products/windows-11-home-and-pro",
+            "support_reviewed_at": "2026-12-22",
+            "security_patch_status": "not_independently_verified"
         },
         {
             "os_id": "windows-server-2022-desktop",
@@ -562,7 +740,9 @@
             "ssh": false,
             "vnc": true,
             "provisioning_method": "windows_sysprep",
-            "available": false
+            "available": false,
+            "scope_status": "excluded",
+            "scope_reason": "Excluded by team project scope."
         },
         {
             "os_id": "windows-server-2022-core",
@@ -582,7 +762,9 @@
             "ssh": false,
             "vnc": true,
             "provisioning_method": "windows_sysprep",
-            "available": false
+            "available": false,
+            "scope_status": "excluded",
+            "scope_reason": "Excluded by team project scope."
         }
     ]
 }

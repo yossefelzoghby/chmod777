@@ -8,9 +8,16 @@
         "type": "workstation_installation_iso",
         "filename": "Fedora-Workstation-Live-44-1.7.x86_64.iso",
         "checksum_file": "Fedora-Workstation-44-1.7-x86_64-CHECKSUM",
-        "sha256_verified": null,
-        "independent_signature_verified": null,
-        "verification_evidence_review_pending": true
+        "sha256_verified": true,
+        "independent_signature_verified": true,
+        "verification_evidence_review_pending": false,
+        "source_url": "https://dl.fedoraproject.org/pub/fedora/linux/releases/44/Workstation/x86_64/iso/Fedora-Workstation-Live-44-1.7.x86_64.iso",
+        "official_source": true,
+        "sha256": "1620295f6a00c27c3208f0c00b8ece4eab1ec69b9002152d97488bf26a426ddf",
+        "signed_checksum_verified": true,
+        "signing_key_fingerprint": "36F612DCF27F7D1A48A835E4DBFCF71C6D9F90A6",
+        "signature_method": "OpenPGP signed checksum verified using pinned Fedora 44 key",
+        "verification_rechecked_at": "2026-12-21T22:15:30.058852+00:00"
     },
     "environment": {
         "host": "Ubuntu WSL2",
@@ -148,7 +155,6 @@
     ],
     "limitations": [
         "Verified in a local WSL2 QEMU/KVM environment.",
-        "Source checksum and signature verification evidence requires review.",
         "Integrated provisioning invocation requires confirmation from earlier execution evidence.",
         "Independent UEFI NVRAM isolation requires additional confirmation.",
         "Cross-instance SSH key rejection requires confirmation from earlier execution evidence.",
