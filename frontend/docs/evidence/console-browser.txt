@@ -1,0 +1,55 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> chmod777-frontend@0.1.0 test:e2e
+> playwright test --grep SSH VNC
+
+[WebServer] (node:34) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+[WebServer] (node:47) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+[WebServer] (node:60) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:69) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] opening handshake failed
+[WebServer] Traceback (most recent call last):
+[WebServer]   File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/websockets/http11.py", line 138, in parse
+[WebServer]     request_line = yield from parse_line(read_line)
+[WebServer]                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[WebServer]   File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/websockets/http11.py", line 320, in parse_line
+[WebServer]     line = yield from read_line(MAX_LINE_LENGTH)
+[WebServer]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[WebServer]   File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/websockets/streams.py", line 46, in read_line
+[WebServer]     raise EOFError(f"stream ends after {p} bytes, before end of line")
+[WebServer] EOFError: stream ends after 0 bytes, before end of line
+[WebServer] 
+[WebServer] The above exception was the direct cause of the following exception:
+[WebServer] 
+[WebServer] Traceback (most recent call last):
+[WebServer]   File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/websockets/server.py", line 547, in parse
+[WebServer]     request = yield from Request.parse(
+[WebServer]               ^^^^^^^^^^^^^^^^^^^^^^^^^
+[WebServer]   File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/websockets/http11.py", line 140, in parse
+[WebServer]     raise EOFError("connection closed while reading HTTP request line") from exc
+[WebServer] EOFError: connection closed while reading HTTP request line
+[WebServer] 
+[WebServer] The above exception was the direct cause of the following exception:
+[WebServer] 
+[WebServer] Traceback (most recent call last):
+[WebServer]   File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/websockets/asyncio/server.py", line 356, in conn_handler
+[WebServer]     await connection.handshake(
+[WebServer]   File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/websockets/asyncio/server.py", line 207, in handshake
+[WebServer]     raise self.protocol.handshake_exc
+[WebServer] websockets.exceptions.InvalidMessage: did not receive a valid HTTP request
+
+Running 1 test using 1 worker
+
+(node:93) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] /workspace/scratch/4a92f52fb329/chmod777-feature-frontend/frontend/scripts/console_fixture.py:38: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+[WebServer]   pixels = b''.join(bytes((r,g,b,0)) for r,g,b in image.getdata())
+  ✓  1 tests/workflows.spec.ts:24:1 › SSH VNC and container protocol fixture, reconnect and revocation (20.2s)
+
+  1 passed (24.1s)

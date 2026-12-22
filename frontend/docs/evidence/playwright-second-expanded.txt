@@ -1,0 +1,106 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> chmod777-frontend@0.1.0 test:e2e
+> playwright test
+
+[WebServer] (node:41) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+[WebServer] (node:54) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+[WebServer] (node:67) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:76) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] opening handshake failed
+[WebServer] Traceback (most recent call last):
+[WebServer]   File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/websockets/http11.py", line 138, in parse
+[WebServer]     request_line = yield from parse_line(read_line)
+[WebServer]                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[WebServer]   File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/websockets/http11.py", line 320, in parse_line
+[WebServer]     line = yield from read_line(MAX_LINE_LENGTH)
+[WebServer]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[WebServer]   File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/websockets/streams.py", line 46, in read_line
+[WebServer]     raise EOFError(f"stream ends after {p} bytes, before end of line")
+[WebServer] EOFError: stream ends after 0 bytes, before end of line
+[WebServer] 
+[WebServer] The above exception was the direct cause of the following exception:
+[WebServer] 
+[WebServer] Traceback (most recent call last):
+[WebServer]   File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/websockets/server.py", line 547, in parse
+[WebServer]     request = yield from Request.parse(
+[WebServer]               ^^^^^^^^^^^^^^^^^^^^^^^^^
+[WebServer]   File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/websockets/http11.py", line 140, in parse
+[WebServer]     raise EOFError("connection closed while reading HTTP request line") from exc
+[WebServer] EOFError: connection closed while reading HTTP request line
+[WebServer] 
+[WebServer] The above exception was the direct cause of the following exception:
+[WebServer] 
+[WebServer] Traceback (most recent call last):
+[WebServer]   File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/websockets/asyncio/server.py", line 356, in conn_handler
+[WebServer]     await connection.handshake(
+[WebServer]   File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/websockets/asyncio/server.py", line 207, in handshake
+[WebServer]     raise self.protocol.handshake_exc
+[WebServer] websockets.exceptions.InvalidMessage: did not receive a valid HTTP request
+
+Running 12 tests using 1 worker
+
+(node:100) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 tests/screenshots.spec.ts:5:1 › capture actual mock UI screenshots (15.0s)
+  ✓   2 tests/workflows.spec.ts:5:1 › Alice catalog, pricing and wallet (3.8s)
+  ✓   3 tests/workflows.spec.ts:6:1 › VM creation, lifecycle and job progress (10.8s)
+  ✓   4 tests/workflows.spec.ts:7:1 › Tenant switch clears prior resources and blocks admin route (3.7s)
+  ✓   5 tests/workflows.spec.ts:8:1 › Admin invite, audit and credit adjustment (11.6s)
+  ✓   6 tests/workflows.spec.ts:9:1 › Container local image creation and text-only log rendering (4.4s)
+  ✓   7 tests/workflows.spec.ts:10:1 › Theme and mobile menu (3.1s)
+  ✓   8 tests/workflows.spec.ts:12:1 › Registration email verification reset and changed credentials (4.6s)
+  ✓   9 tests/workflows.spec.ts:15:1 › Administrator MFA enrollment and recovery code login (4.6s)
+  ✓  10 tests/workflows.spec.ts:18:1 › VM JSON upload and registry/custom container flows (4.8s)
+  ✓  11 tests/workflows.spec.ts:21:1 › Admin deactivation, impact preview and soft delete (9.4s)
+[WebServer] /workspace/scratch/4a92f52fb329/chmod777-feature-frontend/frontend/scripts/console_fixture.py:38: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+[WebServer]   pixels = b''.join(bytes((b,g,r,0)) for r,g,b in image.getdata())
+  ✘  12 tests/workflows.spec.ts:24:1 › SSH VNC and container protocol fixture, reconnect and revocation (11.9s)
+
+
+  1) tests/workflows.spec.ts:24:1 › SSH VNC and container protocol fixture, reconnect and revocation 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('.terminal-host canvas').first()
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('.terminal-host canvas').first() with timeout 5000ms
+      - waiting for locator('.terminal-host canvas').first()
+
+
+      25 |  test.skip(process.env.RUN_CONSOLE_FIXTURES!=='1','Enable local fixture with RUN_CONSOLE_FIXTURES=1.');
+      26 |  await login(page);await nav(page,'Virtual Machines').click();await page.getByRole('button',{name:/dev-ubuntu/}).click();await page.getByRole('button',{name:'SSH',exact:true}).click();await expect(page.getByText('Connected',{exact:true})).toBeVisible();await page.locator('.xterm-helper-textarea').focus();await page.keyboard.type('echo E2E-TERMINAL');await page.keyboard.press('Enter');await page.getByRole('button',{name:'A+',exact:true}).click();await page.getByRole('button',{name:'Fullscreen'}).click();await page.evaluate(()=>document.exitFullscreen?.().catch(()=>{}));await page.getByRole('button',{name:'Reconnect'}).click();await expect(page.getByText('Connected',{exact:true})).toBeVisible();await page.screenshot({path:'docs/screenshots/07-ssh.png',fullPage:true});await page.getByRole('button',{name:'Disconnect',exact:true}).click();
+    > 27 |  await page.getByRole('button',{name:'VNC',exact:true}).click();await expect(page.getByText('Connected',{exact:true})).toBeVisible();await expect(page.locator('.terminal-host canvas').first()).toBeVisible();await page.locator('.terminal-host canvas').first().click();await page.keyboard.press('A');await page.getByRole('button',{name:'Ctrl Alt Del'}).click();await page.screenshot({path:'docs/screenshots/08-vnc.png',fullPage:true});await page.getByRole('button',{name:'Disconnect',exact:true}).click();
+         |                                                                                                                                                                                                  ^
+      28 |  await nav(page,'Containers').click();await page.getByRole('button',{name:/web-gateway/}).click();await page.getByRole('button',{name:'Terminal',exact:true}).click();await expect(page.getByText('Connected',{exact:true})).toBeVisible();await page.screenshot({path:'docs/screenshots/09-container-terminal.png',fullPage:true});await page.getByLabel('Simulate next API error').selectOption('401');await expect(page.getByRole('heading',{name:'Welcome back'})).toBeVisible({timeout:12000});
+      29 | });
+      30 |
+        at /workspace/scratch/4a92f52fb329/chmod777-feature-frontend/frontend/tests/workflows.spec.ts:27:194
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/workflows-SSH-VNC-and-cont-fc3d1-re-reconnect-and-revocation/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/workflows-SSH-VNC-and-cont-fc3d1-re-reconnect-and-revocation/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/workflows-SSH-VNC-and-cont-fc3d1-re-reconnect-and-revocation/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/workflows-SSH-VNC-and-cont-fc3d1-re-reconnect-and-revocation/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    tests/workflows.spec.ts:24:1 › SSH VNC and container protocol fixture, reconnect and revocation 
+  11 passed (1.6m)

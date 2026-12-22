@@ -1,0 +1,30 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> chmod777-frontend@0.1.0 test:e2e
+> playwright test
+
+[WebServer] (node:34) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+[WebServer] (node:47) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+[WebServer] (node:60) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:69) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 7 tests using 1 worker
+
+  -  1 tests/screenshots.spec.ts:5:1 › capture actual mock UI screenshots
+(node:87) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  2 tests/workflows.spec.ts:5:1 › Alice catalog, pricing and wallet (5.7s)
+  ✓  3 tests/workflows.spec.ts:6:1 › VM creation, lifecycle and job progress (12.7s)
+  ✓  4 tests/workflows.spec.ts:7:1 › Tenant switch clears prior resources and blocks admin route (5.7s)
+  ✓  5 tests/workflows.spec.ts:8:1 › Admin invite, audit and credit adjustment (13.1s)
+  ✓  6 tests/workflows.spec.ts:9:1 › Container local image creation and text-only log rendering (4.4s)
+  ✓  7 tests/workflows.spec.ts:10:1 › Theme and mobile menu (4.5s)
+
+  1 skipped
+  6 passed (50.4s)

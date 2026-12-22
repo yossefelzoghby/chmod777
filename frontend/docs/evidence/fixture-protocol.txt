@@ -1,0 +1,3 @@
+PASS terminal fixture WebSocket handshake and echo
+PASS RFB 3.8 handshake and raw 640×360 framebuffer
+PASS disallowed WebSocket origin rejected
