@@ -1,0 +1,74 @@
+{
+    "storage_root": "/var/lib/libvirt/images/chmod777",
+    "db_path": "/var/lib/libvirt/images/chmod777/runtime/real.db",
+
+    "lab_owner_id": "11111111-1111-4111-8111-111111111111",
+
+    "approved_templates": {
+        "ubuntu": {
+            "approved": true,
+            "filename": "ubuntu.qcow2",
+            "sha256": "REPLACE_WITH_VERIFIED_SHA256",
+
+            "firmware": "bios",
+            "secure_boot": false,
+            "tpm": false,
+
+            "disk_bus": "virtio",
+            "network_model": "virtio",
+
+            "ssh_supported": true,
+            "vnc_supported": true,
+
+            "min_vcpu": 2,
+            "min_ram_mib": 2048,
+            "min_disk_gib": 20
+        }
+    },
+
+    "approved_networks": {
+        "22222222-2222-4222-8222-222222222222": {
+            "owner_id": "11111111-1111-4111-8111-111111111111",
+            "libvirt_name": "chmod777-lab",
+            "approved": true
+        },
+
+        "44444444-4444-4444-8444-444444444444": {
+            "owner_id": "33333333-3333-4333-8333-333333333333",
+            "libvirt_name": "chmod777-lab-b",
+            "approved": true
+        }
+    },
+
+    "demo_vm": {
+        "name": "Ubuntu-Real-Test",
+        "os_id": "ubuntu",
+
+        "vcpu": 2,
+        "ram_mib": 2048,
+        "disk_gib": 30,
+
+        "network_id": "22222222-2222-4222-8222-222222222222",
+
+        "start": false,
+        "ssh": true,
+        "vnc": true
+    },
+
+    "lab_owner_b_id": "33333333-3333-4333-8333-333333333333",
+
+    "demo_vm_b": {
+        "name": "Ubuntu-Real-Test-B",
+        "os_id": "ubuntu",
+
+        "vcpu": 2,
+        "ram_mib": 2048,
+        "disk_gib": 30,
+
+        "network_id": "44444444-4444-4444-8444-444444444444",
+
+        "start": false,
+        "ssh": true,
+        "vnc": true
+    }
+}
