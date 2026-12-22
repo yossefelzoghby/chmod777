@@ -29,3 +29,6 @@ Status: development candidate. No actual Linux host, nftables, Libvirt, guest, o
 ## Evidence
 
 Final suite is 113 Python and 8 JavaScript tests (see updated test results). These tests use mocks for privileged operations. No production deployment was executed. Browser package files unchanged; last Windows `npm ci`, audit and production build at review checkpoint passed. No new browser build required for this Python-only patch.
+
+## Follow-up to 133ad44
+See `RECONCILIATION_RUNBOOK.md` for the new periodic supervision units, inventory failure recovery, operator-controlled offline reservation update procedure and live evidence checklist. This supersedes the earlier statement that no watchdog is provided; the candidate timer is not installed or proven operational. All production guards remain intact.

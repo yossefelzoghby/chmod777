@@ -345,3 +345,208 @@ ok 8 - reject malformed CSRF token
 # duration_ms 59.820572
 
 Privileged operations mocked; live Linux, GUI and network acceptance NOT RUN.
+
+=== Updated-review follow-up to 133ad44 ===
+Python 3.13.5 / Node 22.16.0: existing 121 tests plus 19 new Python regressions.
+Privileged commands mocked; actual service execution, nftables, Libvirt, guest connections, reboot and browser runtime NOT RUN.
+Browser protocol tests executed without installing dependencies; Windows pinned Vite lockfile not modified. Full browser build not executed in this environment.
+test_default_deny (test_linux_worker.LinuxPlanTests.test_default_deny) ... ok
+test_delete_with_reservation_denied (test_linux_worker.LinuxPlanTests.test_delete_with_reservation_denied) ... ok
+test_duplicate_reservation (test_linux_worker.LinuxPlanTests.test_duplicate_reservation) ... ok
+test_duplicate_subnet (test_linux_worker.LinuxPlanTests.test_duplicate_subnet) ... ok
+test_egress_explicit (test_linux_worker.LinuxPlanTests.test_egress_explicit) ... ok
+test_fixed_dhcp_and_filter (test_linux_worker.LinuxPlanTests.test_fixed_dhcp_and_filter) ... ok
+test_injection (test_linux_worker.LinuxPlanTests.test_injection) ... ok
+test_invalid_subnet (test_linux_worker.LinuxPlanTests.test_invalid_subnet) ... ok
+test_management_overlap (test_linux_worker.LinuxPlanTests.test_management_overlap) ... ok
+test_missing_reservation (test_linux_worker.LinuxPlanTests.test_missing_reservation) ... ok
+test_nft_check_failure_no_apply (test_linux_worker.LinuxPlanTests.test_nft_check_failure_no_apply) ... ok
+test_nonlinux_denied (test_linux_worker.LinuxPlanTests.test_nonlinux_denied) ... ok
+test_outside_reservation (test_linux_worker.LinuxPlanTests.test_outside_reservation) ... ok
+test_policy_check_before_create (test_linux_worker.LinuxPlanTests.test_policy_check_before_create) ... ok
+test_private_egress_denied (test_linux_worker.LinuxPlanTests.test_private_egress_denied) ... ok
+test_same_tenant_preview (test_linux_worker.LinuxPlanTests.test_same_tenant_preview) ... ok
+test_xml_identity (test_linux_worker.LinuxPlanTests.test_xml_identity) ... ok
+test_allocator_config_mismatch (test_network.NetworkTests.test_allocator_config_mismatch) ... ok
+test_assignment (test_network.NetworkTests.test_assignment) ... ok
+test_attachment_idempotency (test_network.NetworkTests.test_attachment_idempotency) ... ok
+test_attachment_visibility (test_network.NetworkTests.test_attachment_visibility) ... ok
+test_concurrent_create (test_network.NetworkTests.test_concurrent_create) ... ok
+test_concurrent_different_owners (test_network.NetworkTests.test_concurrent_different_owners) ... ok
+test_disabled (test_network.NetworkTests.test_disabled) ... ok
+test_duplicate_mac (test_network.NetworkTests.test_duplicate_mac) ... ok
+test_excluded_subnet (test_network.NetworkTests.test_excluded_subnet) ... ok
+test_firewall_model (test_network.NetworkTests.test_firewall_model) ... ok
+test_idempotent_create (test_network.NetworkTests.test_idempotent_create) ... ok
+test_invalid_mac (test_network.NetworkTests.test_invalid_mac) ... ok
+test_mock_metrics (test_network.NetworkTests.test_mock_metrics) ... ok
+test_persistence (test_network.NetworkTests.test_persistence) ... ok
+test_pool_exhaustion (test_network.NetworkTests.test_pool_exhaustion) ... ok
+test_real_fail_closed (test_network.NetworkTests.test_real_fail_closed) ... ok
+test_reconcile (test_network.NetworkTests.test_reconcile) ... ok
+test_release_and_delete (test_network.NetworkTests.test_release_and_delete) ... ok
+test_unique_subnets (test_network.NetworkTests.test_unique_subnets) ... ok
+test_vm_ownership (test_network.NetworkTests.test_vm_ownership) ... ok
+test_wrong_owner (test_network.NetworkTests.test_wrong_owner) ... ok
+test_xml (test_network.NetworkTests.test_xml) ... ok
+test_attach_requires_approved_reservation (test_production_candidate.CandidateTests.test_attach_requires_approved_reservation) ... ok
+test_changed_plan_denied (test_production_candidate.CandidateTests.test_changed_plan_denied) ... ok
+test_create_approved (test_production_candidate.CandidateTests.test_create_approved) ... ok
+test_create_wrong_owner (test_production_candidate.CandidateTests.test_create_wrong_owner) ... ok
+test_delete_failure_keeps_allocation (test_production_candidate.CandidateTests.test_delete_failure_keeps_allocation) ... ok
+test_delete_reservation_denied (test_production_candidate.CandidateTests.test_delete_reservation_denied) ... ok
+test_delete_success_releases_allocation (test_production_candidate.CandidateTests.test_delete_success_releases_allocation) ... ok
+test_hold_denies_start (test_production_candidate.CandidateTests.test_hold_denies_start) ... ok
+test_host_metrics_require_permission (test_production_candidate.CandidateTests.test_host_metrics_require_permission) ... ok
+test_release_reservation_after_trusted_release (test_production_candidate.CandidateTests.test_release_reservation_after_trusted_release) ... ok
+test_stable_reservations_restart (test_production_candidate.CandidateTests.test_stable_reservations_restart) ... ok
+test_stage_policy_denied_when_domains_running (test_production_candidate.CandidateTests.test_stage_policy_denied_when_domains_running) ... ok
+test_stage_policy_installs_hold_before_rules (test_production_candidate.CandidateTests.test_stage_policy_installs_hold_before_rules) ... ok
+test_unavailable_metrics_not_zero (test_production_candidate.CandidateTests.test_unavailable_metrics_not_zero) ... ok
+test_check_before_hold_apply (test_production_candidate.RecoveryTests.test_check_before_hold_apply) ... ok
+test_failed_hold_reported_and_still_attempt_suspend (test_production_candidate.RecoveryTests.test_failed_hold_reported_and_still_attempt_suspend) ... ok
+test_hold_rules_project_only (test_production_candidate.RecoveryTests.test_hold_rules_project_only) ... ok
+test_network_definition_verified_both (test_production_candidate.RecoveryTests.test_network_definition_verified_both) ... ok
+test_persistent_nic_checks_inactive (test_production_candidate.RecoveryTests.test_persistent_nic_checks_inactive) ... ok
+test_quarantine_on_unknown_status (test_production_candidate.RecoveryTests.test_quarantine_on_unknown_status) ... ok
+test_suspend_only_known_active_guest (test_production_candidate.RecoveryTests.test_suspend_only_known_active_guest) ... ok
+test_unapproved_dhcp_range_denied (test_production_candidate.RecoveryTests.test_unapproved_dhcp_range_denied) ... ok
+test_approval_exception_still_reconciles (test_reconciliation_supervisor.InventoryFailureTests.test_approval_exception_still_reconciles) ... ok
+test_candidate_plans_sqlite_failure_enters_real_recovery_logic (test_reconciliation_supervisor.InventoryFailureTests.test_candidate_plans_sqlite_failure_enters_real_recovery_logic) ... ok
+test_corrupt_snapshot_is_not_trusted (test_reconciliation_supervisor.InventoryFailureTests.test_corrupt_snapshot_is_not_trusted) ... ok
+test_failed_suspend_with_unconfirmed_state_requires_escalation (test_reconciliation_supervisor.InventoryFailureTests.test_failed_suspend_with_unconfirmed_state_requires_escalation) ... ok
+test_hold_failure_does_not_skip_persistent_block (test_reconciliation_supervisor.InventoryFailureTests.test_hold_failure_does_not_skip_persistent_block) ... ok
+test_loader_failure_is_also_recovered (test_reconciliation_supervisor.InventoryFailureTests.test_loader_failure_is_also_recovered) ... ok
+test_manifest_write_failure_does_not_skip_hold_or_suspend (test_reconciliation_supervisor.InventoryFailureTests.test_manifest_write_failure_does_not_skip_hold_or_suspend) ... ok
+test_missing_manifest_still_attempts_hold_and_never_suspends_unknown (test_reconciliation_supervisor.InventoryFailureTests.test_missing_manifest_still_attempts_hold_and_never_suspends_unknown) ... ok
+test_repeat_recovery_confirms_already_paused_guest (test_reconciliation_supervisor.InventoryFailureTests.test_repeat_recovery_confirms_already_paused_guest) ... ok
+test_unexpected_reconciliation_error_enters_emergency (test_reconciliation_supervisor.InventoryFailureTests.test_unexpected_reconciliation_error_enters_emergency) ... ok
+test_blocked_summary_escalates_inventory_unavailable_without_leaking_details (test_reconciliation_supervisor.SupervisorTests.test_blocked_summary_escalates_inventory_unavailable_without_leaking_details) ... ok
+test_failed_recovery_requests_systemd_fallback (test_reconciliation_supervisor.SupervisorTests.test_failed_recovery_requests_systemd_fallback) ... ok
+test_fallback_runs_without_ledger (test_reconciliation_supervisor.SupervisorTests.test_fallback_runs_without_ledger) ... ok
+test_healthy_summary_never_claims_packet_isolation (test_reconciliation_supervisor.SupervisorTests.test_healthy_summary_never_claims_packet_isolation) ... ok
+test_missing_ledger_is_not_created (test_reconciliation_supervisor.SupervisorTests.test_missing_ledger_is_not_created) ... ok
+test_periodic_run_uses_adapter_and_loader (test_reconciliation_supervisor.SupervisorTests.test_periodic_run_uses_adapter_and_loader) ... ok
+test_private_existing_ledger_uses_persisted_allocator (test_reconciliation_supervisor.SupervisorTests.test_private_existing_ledger_uses_persisted_allocator) ... ok
+test_service_timer_and_failure_fallback_contract (test_reconciliation_supervisor.SupervisorTests.test_service_timer_and_failure_fallback_contract) ... ok
+test_untrusted_ledger_rejected_before_sqlite_open (test_reconciliation_supervisor.SupervisorTests.test_untrusted_ledger_rejected_before_sqlite_open) ... ok
+test_blocked_manifest_denies (test_review_regressions.RecoveryReviewTests.test_blocked_manifest_denies) ... ok
+test_hold_on_missing_rules (test_review_regressions.RecoveryReviewTests.test_hold_on_missing_rules) ... ok
+test_audit_replay_wrong_owner_no_secret (test_review_regressions.SessionReviewTests.test_audit_replay_wrong_owner_no_secret) ... ok
+test_create_csrf_missing_and_invalid (test_review_regressions.SessionReviewTests.test_create_csrf_missing_and_invalid) ... ok
+test_default_three (test_review_regressions.SessionReviewTests.test_default_three) ... ok
+test_delete_csrf (test_review_regressions.SessionReviewTests.test_delete_csrf) ... ok
+test_pagination (test_review_regressions.SessionReviewTests.test_pagination) ... ok
+test_safe_get_bad_origin_denied (test_review_regressions.SessionReviewTests.test_safe_get_bad_origin_denied) ... ok
+test_safe_get_without_origin (test_review_regressions.SessionReviewTests.test_safe_get_without_origin) ... ok
+test_simulated_event_flag (test_review_regressions.SessionReviewTests.test_simulated_event_flag) ... ok
+test_bridge_denied (test_review_regressions.WorkerReviewTests.test_bridge_denied) ... ok
+test_exact_nic_accepted (test_review_regressions.WorkerReviewTests.test_exact_nic_accepted) ... ok
+test_extra_nic_denied (test_review_regressions.WorkerReviewTests.test_extra_nic_denied) ... ok
+test_hostdev_denied (test_review_regressions.WorkerReviewTests.test_hostdev_denied) ... ok
+test_lease_confirmation (test_review_regressions.WorkerReviewTests.test_lease_confirmation) ... ok
+test_lease_mismatch_unconfirmed (test_review_regressions.WorkerReviewTests.test_lease_mismatch_unconfirmed) ... ok
+test_manifest_exact_plan_accepted (test_review_regressions.WorkerReviewTests.test_manifest_exact_plan_accepted) ... ok
+test_manifest_stale_denied (test_review_regressions.WorkerReviewTests.test_manifest_stale_denied) ... ok
+test_missing_filter_denied (test_review_regressions.WorkerReviewTests.test_missing_filter_denied) ... ok
+test_policy_drift_denies_admission (test_review_regressions.WorkerReviewTests.test_policy_drift_denies_admission) ... ok
+test_policy_must_include_plan (test_review_regressions.WorkerReviewTests.test_policy_must_include_plan) ... ok
+test_wrong_mac_denied (test_review_regressions.WorkerReviewTests.test_wrong_mac_denied) ... ok
+test_echo_and_resize (test_sessions.GatewayTests.test_echo_and_resize) ... ok
+test_http_reject_arbitrary_target (test_sessions.GatewayTests.test_http_reject_arbitrary_target) ... ok
+test_invalid_resize (test_sessions.GatewayTests.test_invalid_resize) ... ok
+test_live_deactivation (test_sessions.GatewayTests.test_live_deactivation) ... ok
+test_live_revocation (test_sessions.GatewayTests.test_live_revocation) ... ok
+test_unauthenticated (test_sessions.GatewayTests.test_unauthenticated) ... ok
+test_vnc_binary (test_sessions.GatewayTests.test_vnc_binary) ... ok
+test_wrong_origin (test_sessions.GatewayTests.test_wrong_origin) ... ok
+test_connect_timeout (test_sessions.SessionTests.test_connect_timeout) ... ok
+test_disable_live (test_sessions.SessionTests.test_disable_live) ... ok
+test_disabled (test_sessions.SessionTests.test_disabled) ... ok
+test_disabled_after_ticket (test_sessions.SessionTests.test_disabled_after_ticket) ... ok
+test_duration_only_after_transport (test_sessions.SessionTests.test_duration_only_after_transport) ... ok
+test_events (test_sessions.SessionTests.test_events) ... ok
+test_expired (test_sessions.SessionTests.test_expired) ... ok
+test_heartbeat_and_restart (test_sessions.SessionTests.test_heartbeat_and_restart) ... ok
+test_idle (test_sessions.SessionTests.test_idle) ... ok
+test_invalid_method (test_sessions.SessionTests.test_invalid_method) ... ok
+test_limit (test_sessions.SessionTests.test_limit) ... ok
+test_mock_disabled (test_sessions.SessionTests.test_mock_disabled) ... ok
+test_replay_concurrent (test_sessions.SessionTests.test_replay_concurrent) ... ok
+test_revocation (test_sessions.SessionTests.test_revocation) ... ok
+test_ssh_endpoint (test_sessions.SessionTests.test_ssh_endpoint) ... ok
+test_state_changed (test_sessions.SessionTests.test_state_changed) ... ok
+test_ticket_not_persisted (test_sessions.SessionTests.test_ticket_not_persisted) ... ok
+test_vm_revocation (test_sessions.SessionTests.test_vm_revocation) ... ok
+test_vnc_boot (test_sessions.SessionTests.test_vnc_boot) ... ok
+test_vnc_invalid_port (test_sessions.SessionTests.test_vnc_invalid_port) ... ok
+test_wrong_owner (test_sessions.SessionTests.test_wrong_owner) ... ok
+test_wrong_scope (test_sessions.SessionTests.test_wrong_scope) ... ok
+
+----------------------------------------------------------------------
+Ran 132 tests in 1.313s
+
+OK
+TAP version 13
+# Subtest: scope only VM and method
+ok 1 - scope only VM and method
+  ---
+  duration_ms: 1.114434
+  type: 'test'
+  ...
+# Subtest: reject target and method injection
+ok 2 - reject target and method injection
+  ---
+  duration_ms: 0.96027
+  type: 'test'
+  ...
+# Subtest: secure URL with header ticket, no query
+ok 3 - secure URL with header ticket, no query
+  ---
+  duration_ms: 0.22979
+  type: 'test'
+  ...
+# Subtest: reject insecure remote origin and bad token
+ok 4 - reject insecure remote origin and bad token
+  ---
+  duration_ms: 0.159092
+  type: 'test'
+  ...
+# Subtest: same-origin authenticated POST
+ok 5 - same-origin authenticated POST
+  ---
+  duration_ms: 0.373247
+  type: 'test'
+  ...
+# Subtest: no connection after denied authorization
+ok 6 - no connection after denied authorization
+  ---
+  duration_ms: 0.185002
+  type: 'test'
+  ...
+# Subtest: CSRF token transmitted only as header
+ok 7 - CSRF token transmitted only as header
+  ---
+  duration_ms: 0.262019
+  type: 'test'
+  ...
+# Subtest: reject malformed CSRF token
+ok 8 - reject malformed CSRF token
+  ---
+  duration_ms: 0.161145
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 60.861778
+Normalized form: *-*-* *:*:00,30
+    Next elapse: Mon 2026-12-14 20:51:00 UTC
+       From now: 20s left
+
+Static systemd unit verification exit code: 0

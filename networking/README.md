@@ -19,3 +19,5 @@ Coordinate the actual host, LAN/DHCP ranges, VPN routes, existing Libvirt networ
 Independent review follow-up: see `REVIEW_RESPONSE.md` for corrected validation, policy manifest, HTTP/CSRF and session changes and the remaining acceptance gates. Real mode remains guarded.
 
 Production adapter and fail-closed recovery candidate: see `PRODUCTION_CANDIDATE.md`. This is not a production activation instruction; the real-mode guard remains intact.
+
+Updated-review patch: see `RECONCILIATION_RUNBOOK.md` for periodic reconciliation, emergency recovery on inventory failure, supervised deployment and controlled reservation changes. Production safety guards remain enabled; real Linux and browser connectivity evidence is pending.

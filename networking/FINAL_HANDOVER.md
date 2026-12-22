@@ -35,3 +35,6 @@ See `REVIEW_RESPONSE.md` for the newer code and remaining acceptance requirement
 
 ### Production candidate follow-up to ae4ca8b
 See `PRODUCTION_CANDIDATE.md` for the adapter, durable lab reservation planning, operator-only policy staging, boot-deny service template and quarantine recovery candidate. Production mode remains guarded; actual host enforcement, lifecycle integration and acceptance remain unverified. Emergency hold command success or VM suspend success is not proof of packet isolation.
+
+### Updated-review follow-up to 133ad44
+`RECONCILIATION_RUNBOOK.md` documents the fail-closed inventory recovery, candidate systemd reconciliation timer and failure service, offline addition of reservations, and remaining live evidence. These are not deployed. See the final test results for the portable regression suite and static unit checks. Browser lockfile unchanged; rebuild and actual runtime screenshots remain separate evidence.

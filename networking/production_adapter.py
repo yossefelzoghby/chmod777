@@ -173,10 +173,26 @@ class CandidateNetworkAdapter:
         if 'host.metrics' not in context.permissions: raise NetworkError('FORBIDDEN','Host metrics permission required')
         with self.locked(): return self.worker.get_host_network()
 
-    def reconcile_networks(self):
-        """Trusted operator only. Apply emergency hold on drift; never auto-release."""
+    def reconcile_networks(self, *, inventory_loader=None):
+        """Trusted operator/supervisor only. Never release a hold automatically.
+
+        A trusted loader can open the existing ledger inside the same lifecycle
+        lock. Database/allocator/plan failures must enter emergency recovery, not
+        escape before the host policy is blocked. Never interpret failure as an
+        empty *approved* inventory.
+        """
         with self.locked():
-            plans = candidate_plans(self.inventory)
-            try: digest = self._approved(plans)
-            except (NetworkError, ValueError, TypeError, KeyError): digest = None
-            return self.worker.reconcile_and_quarantine(plans, policy_digest=digest)
+            try:
+                inventory = inventory_loader() if inventory_loader is not None else self.inventory
+                plans = candidate_plans(inventory)
+            except Exception:
+                return self.worker.quarantine_inventory_failure()
+            try:
+                digest = self._approved(plans)
+            except Exception:
+                digest = None
+            try:
+                return self.worker.reconcile_and_quarantine(plans, policy_digest=digest)
+            except Exception:
+                # Unexpected reconciliation error: plans are still available.
+                return self.worker.emergency_quarantine(plans, {'reconciliation_failed': True})

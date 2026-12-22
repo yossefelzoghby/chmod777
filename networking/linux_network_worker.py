@@ -358,42 +358,98 @@ table bridge chmod777_hold_l2 {
         self._run('nft','-c','-f','-',data=rules)
         self._run('nft','-f','-',data=rules)
 
-    def reconcile_and_quarantine(self, plans, *, policy_digest):
-        """Candidate recovery policy: project-bridge deny and suspend known guests.
+    def _last_known_plans(self):
+        """Recovery-only snapshot from the private root-owned manifest.
 
-        Suspend is not proof of isolation for non-project NICs or offloaded traffic.
-        Unknown domains/networks are reported, never stopped indiscriminately.
-        An operator must verify packet cessation and escalate failed isolation.
+        A blocked snapshot is useful for identifying known guests but is NEVER
+        approval. Reject malformed/ambiguous inventory as a whole. Do not guess
+        which active domains belong to the project.
         """
-        plans=tuple(plans)
+        manifest = self._read_manifest()
+        if not isinstance(manifest, dict) or manifest.get('version') != 1 or not isinstance(manifest.get('plans'), list):
+            fail('Recovery inventory unavailable')
+        plans = tuple(TenantPlan(x['network_id'], x['owner_id'], x['subnet'],
+                                 tuple(Reservation(**r) for r in x['reservations']), x['same_tenant'])
+                      for x in manifest['plans'])
+        if [self._plan_record(p) for p in plans] != manifest['plans']:
+            fail('Invalid recovery inventory')
+        for values in ([uid(p.network_id) for p in plans], [uid(p.owner_id) for p in plans],
+                       [p.subnet for p in plans],
+                       [uid(r.vm_id) for p in plans for r in p.reservations],
+                       [r.mac.lower() for p in plans for r in p.reservations]):
+            if len(values) != len(set(values)):
+                fail('Ambiguous recovery inventory')
+        return plans
+
+    def quarantine_inventory_failure(self):
+        """Recover without the ledger; attempt hold even with no usable snapshot."""
+        report = {'inventory_unavailable': True, 'policy_matches': False}
         try:
-            report=self.reconcile_and_hold(plans,policy_digest=policy_digest)
-            if report['admission_allowed']:
-                try:
-                    for p in plans:
-                        self.verify_network_definition(p)
-                        for r in p.reservations: self.verify_persistent_nic(p,r.vm_id)
-                    self.virsh('nwfilter-dumpxml','clean-traffic')
-                except (NetworkError,ParseError,ValueError,TypeError,AttributeError):
-                    report['admission_allowed']=False
-        except (NetworkError,ParseError,ValueError,TypeError,AttributeError,OSError):
-            report={'admission_allowed':False,'inventory_unavailable':True}
-        if report.get('admission_allowed') and not self.quarantine_present():
-            return {**report,'hold_installed':False,'suspended':[],'isolation_verified':False}
-        report['admission_allowed']=False
-        report['quarantine_required']=sorted({uid(r.vm_id) for p in plans for r in p.reservations})
-        report['hold_installed']=False; report['suspended']=[]; report['suspend_failed']=[]; report['isolation_verified']=False
-        try: self._write_manifest({'version':1,'digest':None,'blocked':True,'plans':[self._plan_record(p) for p in plans]})
-        except (NetworkError,OSError): report['manifest_hold_failed']=True
-        try: self.apply_emergency_hold(); report['hold_installed']=True
-        except (NetworkError,OSError): report['hold_failed']=True
-        try: active=set(self.virsh('list','--uuid').splitlines())
-        except NetworkError: active=set(); report['active_inventory_unavailable']=True
+            plans = self._last_known_plans()
+            report['recovery_inventory_available'] = True
+        except Exception:
+            plans = ()
+            report['recovery_inventory_available'] = False
+        return self.emergency_quarantine(plans, report)
+
+    def emergency_quarantine(self, plans, report=None):
+        """Independent best-effort emergency actions; caller holds lifecycle lock.
+
+        Try packet hold and persistent admission block independently. Only suspend
+        known active guests. A command exit is not proof of effective isolation.
+        Never resume, destroy, delete data, or remove the hold automatically.
+        """
+        plans = tuple(plans)
+        report = dict(report or {})
+        report.update(admission_allowed=False, hold_installed=False, suspended=[],
+                      already_suspended=[], suspend_failed=[], isolation_verified=False,
+                      quarantine_applied=False)
+        report['quarantine_required'] = sorted({uid(r.vm_id) for p in plans for r in p.reservations})
+        try:
+            self.apply_emergency_hold()
+            report['hold_installed'] = True
+        except Exception:
+            report['hold_failed'] = True
+        try:
+            self._write_manifest({'version':1, 'digest':None, 'blocked':True,
+                                  'plans':[self._plan_record(p) for p in plans]})
+        except Exception:
+            report['manifest_hold_failed'] = True
+        try:
+            active = {uid(x.strip()) for x in self.virsh('list','--uuid').splitlines() if x.strip()}
+        except Exception:
+            active = set()
+            report['active_inventory_unavailable'] = True
+        report['unknown_active_count'] = len(active - set(report['quarantine_required']))
         for vm in report['quarantine_required']:
-            if vm not in active: continue
+            if vm not in active:
+                continue
             try:
-                self.virsh('suspend',vm); report['suspended'].append(vm)
-            except NetworkError: report['suspend_failed'].append(vm)
-        # Do not claim effective isolation from successful command exit.
-        report['quarantine_applied']=False
+                self.virsh('suspend', vm)
+                report['suspended'].append(vm)
+            except Exception:
+                # Repeated runs may encounter a domain already paused. Confirm
+                # its state instead of assuming a failed suspend is harmless.
+                try:
+                    paused = self.virsh('domstate', vm).strip() == 'paused'
+                except Exception:
+                    paused = False
+                report['already_suspended' if paused else 'suspend_failed'].append(vm)
         return report
+
+    def reconcile_and_quarantine(self, plans, *, policy_digest):
+        """Project-bridge hold and suspend known guests on any detected drift."""
+        plans = tuple(plans)
+        try:
+            report = self.reconcile_and_hold(plans, policy_digest=policy_digest)
+            if report['admission_allowed']:
+                for p in plans:
+                    self.verify_network_definition(p)
+                    for r in p.reservations:
+                        self.verify_persistent_nic(p, r.vm_id)
+                self.virsh('nwfilter-dumpxml','clean-traffic')
+                if not self.quarantine_present():
+                    return {**report, 'hold_installed':False, 'suspended':[], 'isolation_verified':False}
+        except Exception:
+            report = {'admission_allowed':False, 'reconciliation_failed':True}
+        return self.emergency_quarantine(plans, report)
