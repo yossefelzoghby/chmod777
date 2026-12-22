@@ -1,0 +1,58 @@
+Combined standalone tests, Python 3.13.5, local Linux execution (mock gateway, no real guest).
+test_allocator_config_mismatch (test_network.NetworkTests.test_allocator_config_mismatch) ... ok
+test_assignment (test_network.NetworkTests.test_assignment) ... ok
+test_attachment_idempotency (test_network.NetworkTests.test_attachment_idempotency) ... ok
+test_attachment_visibility (test_network.NetworkTests.test_attachment_visibility) ... ok
+test_concurrent_create (test_network.NetworkTests.test_concurrent_create) ... ok
+test_concurrent_different_owners (test_network.NetworkTests.test_concurrent_different_owners) ... ok
+test_disabled (test_network.NetworkTests.test_disabled) ... ok
+test_duplicate_mac (test_network.NetworkTests.test_duplicate_mac) ... ok
+test_excluded_subnet (test_network.NetworkTests.test_excluded_subnet) ... ok
+test_firewall_model (test_network.NetworkTests.test_firewall_model) ... ok
+test_idempotent_create (test_network.NetworkTests.test_idempotent_create) ... ok
+test_invalid_mac (test_network.NetworkTests.test_invalid_mac) ... ok
+test_mock_metrics (test_network.NetworkTests.test_mock_metrics) ... ok
+test_persistence (test_network.NetworkTests.test_persistence) ... ok
+test_pool_exhaustion (test_network.NetworkTests.test_pool_exhaustion) ... ok
+test_real_fail_closed (test_network.NetworkTests.test_real_fail_closed) ... ok
+test_reconcile (test_network.NetworkTests.test_reconcile) ... ok
+test_release_and_delete (test_network.NetworkTests.test_release_and_delete) ... ok
+test_unique_subnets (test_network.NetworkTests.test_unique_subnets) ... ok
+test_vm_ownership (test_network.NetworkTests.test_vm_ownership) ... ok
+test_wrong_owner (test_network.NetworkTests.test_wrong_owner) ... ok
+test_xml (test_network.NetworkTests.test_xml) ... ok
+test_echo_and_resize (test_sessions.GatewayTests.test_echo_and_resize) ... ok
+test_http_reject_arbitrary_target (test_sessions.GatewayTests.test_http_reject_arbitrary_target) ... ok
+test_invalid_resize (test_sessions.GatewayTests.test_invalid_resize) ... ok
+test_live_deactivation (test_sessions.GatewayTests.test_live_deactivation) ... ok
+test_live_revocation (test_sessions.GatewayTests.test_live_revocation) ... ok
+test_unauthenticated (test_sessions.GatewayTests.test_unauthenticated) ... ok
+test_vnc_binary (test_sessions.GatewayTests.test_vnc_binary) ... ok
+test_wrong_origin (test_sessions.GatewayTests.test_wrong_origin) ... ok
+test_connect_timeout (test_sessions.SessionTests.test_connect_timeout) ... ok
+test_disable_live (test_sessions.SessionTests.test_disable_live) ... ok
+test_disabled (test_sessions.SessionTests.test_disabled) ... ok
+test_disabled_after_ticket (test_sessions.SessionTests.test_disabled_after_ticket) ... ok
+test_duration_only_after_transport (test_sessions.SessionTests.test_duration_only_after_transport) ... ok
+test_events (test_sessions.SessionTests.test_events) ... ok
+test_expired (test_sessions.SessionTests.test_expired) ... ok
+test_heartbeat_and_restart (test_sessions.SessionTests.test_heartbeat_and_restart) ... ok
+test_idle (test_sessions.SessionTests.test_idle) ... ok
+test_invalid_method (test_sessions.SessionTests.test_invalid_method) ... ok
+test_limit (test_sessions.SessionTests.test_limit) ... ok
+test_mock_disabled (test_sessions.SessionTests.test_mock_disabled) ... ok
+test_replay_concurrent (test_sessions.SessionTests.test_replay_concurrent) ... ok
+test_revocation (test_sessions.SessionTests.test_revocation) ... ok
+test_ssh_endpoint (test_sessions.SessionTests.test_ssh_endpoint) ... ok
+test_state_changed (test_sessions.SessionTests.test_state_changed) ... ok
+test_ticket_not_persisted (test_sessions.SessionTests.test_ticket_not_persisted) ... ok
+test_vm_revocation (test_sessions.SessionTests.test_vm_revocation) ... ok
+test_vnc_boot (test_sessions.SessionTests.test_vnc_boot) ... ok
+test_vnc_invalid_port (test_sessions.SessionTests.test_vnc_invalid_port) ... ok
+test_wrong_owner (test_sessions.SessionTests.test_wrong_owner) ... ok
+test_wrong_scope (test_sessions.SessionTests.test_wrong_scope) ... ok
+
+----------------------------------------------------------------------
+Ran 52 tests in 0.682s
+
+OK

@@ -1,0 +1,10 @@
+[Unit]
+Description=Run chmod777 tenant policy reconciliation twice per minute (candidate)
+
+[Timer]
+OnCalendar=*-*-* *:*:00,30
+AccuracySec=1s
+Unit=chmod777-network-reconcile.service
+
+[Install]
+WantedBy=timers.target

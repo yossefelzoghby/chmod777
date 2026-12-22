@@ -1,0 +1,14 @@
+[Unit]
+Description=chmod777 emergency tenant network hold on supervisor failure (candidate)
+After=local-fs.target nftables.service
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+WorkingDirectory=/opt/chmod777
+ExecStart=/usr/bin/python3 -m networking.scripts.reconcile_guard --emergency
+TimeoutStartSec=300
+UMask=0077
+StandardOutput=journal
+StandardError=journal
