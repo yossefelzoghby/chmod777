@@ -1,0 +1,30 @@
+
+[Unit]
+Description=CHMOD777 Secure Guest Firstboot Provisioning
+After=local-fs.target bedrock-fix-mounts.service
+Before=ssh.service sshd.service lightdm.service
+ConditionPathExists=!/var/lib/chmod777/firstboot-completed
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+UMask=0077
+
+ExecStartPre=/usr/bin/mkdir -p /run/chmod777-seed
+
+ExecStartPre=/usr/bin/timeout 30 /bin/sh -c 'until test -b /dev/disk/by-label/CHMOD777; do sleep 1; done'
+
+ExecStartPre=/usr/bin/mount -t iso9660 -o ro,nosuid,nodev,noexec /dev/disk/by-label/CHMOD777 /run/chmod777-seed
+
+ExecStart=/usr/bin/python3 /opt/chmod777/guest_firstboot.py
+
+ExecStartPost=/usr/bin/umount /run/chmod777-seed
+
+ExecStopPost=-/usr/bin/umount /run/chmod777-seed
+
+RemainAfterExit=yes
+TimeoutStartSec=240
+
+[Install]
+WantedBy=multi-user.target

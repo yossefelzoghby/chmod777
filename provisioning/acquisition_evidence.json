@@ -1,0 +1,190 @@
+{
+    "schema_version": 1,
+    "scope": "11_included_operating_systems",
+    "record_type": "acquisition_evidence_index",
+    "review_date": "2026-12-22",
+    "production_deployment_enabled": false,
+    "records": [
+        {
+            "os_id": "freebsd",
+            "version": "14.5-RELEASE",
+            "verification_reference": "verification/freebsd.json",
+            "source_url": null,
+            "filename": "FreeBSD-14.5-RELEASE-amd64-disc1.iso",
+            "recorded_digests": {
+                "sha256": "a7f360c8dbd4727a8d3213ac85f6eb9b51ee4ed2577a2c31aaebbcae3d921d56"
+            },
+            "signature_verified": true,
+            "acquisition_date": null,
+            "licensing_status": "requires_evidence_review",
+            "approved_for_deployment": false,
+            "acquisition_status": "signature_and_checksum_verified"
+        },
+        {
+            "os_id": "arch-linux",
+            "version": "Rolling release",
+            "verification_reference": "verification/arch-linux.json",
+            "source_url": null,
+            "filename": "archlinux-2026.12.01-x86_64.iso",
+            "recorded_digests": {
+                "sha256": "f8afaefe7db7f33017f6b510526f565867b4482977c68e8b2d3b6471f274f468"
+            },
+            "signature_verified": true,
+            "acquisition_date": null,
+            "licensing_status": "requires_evidence_review",
+            "approved_for_deployment": false,
+            "acquisition_status": "signature_and_checksum_verified"
+        },
+        {
+            "os_id": "ubuntu",
+            "version": "24.04.5 LTS",
+            "verification_reference": "verification/ubuntu-desktop.json",
+            "source_url": null,
+            "filename": "ubuntu-24.04.4-desktop-amd64.iso",
+            "recorded_digests": {},
+            "signature_verified": false,
+            "acquisition_date": null,
+            "licensing_status": "requires_evidence_review",
+            "approved_for_deployment": false,
+            "acquisition_status": "retained_iso_quarantined_master_preserved",
+            "integrity_incident": {
+                "filename": "ubuntu-24.04.5.1-desktop-amd64.iso",
+                "size_bytes": 4477665280,
+                "expected_sha256": "4da4a0c9035da8e68a59a838674f403f0a54472c78a83b4fb7f78d03588f85a7",
+                "actual_sha256": "62b078acb581e03da9426d56236e1a3b3a21460eaa8ba7abfa674911abf8e24c",
+                "publisher_signature_verified": true,
+                "image_checksum_verified": false,
+                "status": "quarantined",
+                "registered_master_integrity_verified": true,
+                "original_master_provenance_confirmed": false,
+                "recorded_at": "2026-12-21T22:19:15.341957+00:00",
+                "diagnostic_result": "truncated_iso",
+                "declared_filesystem_size_bytes": 6250332160,
+                "actual_file_size_bytes": 4477665280,
+                "missing_filesystem_bytes": 1772666880,
+                "replacement_download_deferred": true,
+                "original_truncation_cause": "unconfirmed"
+            }
+        },
+        {
+            "os_id": "linux-mint",
+            "version": "22.3 (Zena)",
+            "verification_reference": "verification/linux-mint.json",
+            "source_url": null,
+            "filename": "linuxmint-22.3-cinnamon-64bit.iso",
+            "recorded_digests": {
+                "sha256": "a081ab202cfda17f6924128dbd2de8b63518ac0531bcfe3f1a1b88097c459bd4"
+            },
+            "signature_verified": true,
+            "acquisition_date": null,
+            "licensing_status": "requires_evidence_review",
+            "approved_for_deployment": false,
+            "acquisition_status": "signature_and_checksum_verified"
+        },
+        {
+            "os_id": "fedora",
+            "version": "44 (Workstation Edition)",
+            "verification_reference": "verification/fedora.json",
+            "source_url": "https://dl.fedoraproject.org/pub/fedora/linux/releases/44/Workstation/x86_64/iso/Fedora-Workstation-Live-44-1.7.x86_64.iso",
+            "filename": "Fedora-Workstation-Live-44-1.7.x86_64.iso",
+            "recorded_digests": {
+                "sha256": "1620295f6a00c27c3208f0c00b8ece4eab1ec69b9002152d97488bf26a426ddf"
+            },
+            "signature_verified": true,
+            "acquisition_date": null,
+            "licensing_status": "requires_evidence_review",
+            "approved_for_deployment": false,
+            "acquisition_status": "signature_and_checksum_verified"
+        },
+        {
+            "os_id": "debian",
+            "version": "13 (trixie)",
+            "verification_reference": "verification/debian.json",
+            "source_url": "https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2",
+            "filename": "debian-13-genericcloud-amd64.qcow2",
+            "recorded_digests": {
+                "sha256": "003af4aaabaa9d85652a235b56ee2a15c8cfc2eb8f2c933d4d4223358e7e0bf0",
+                "sha512": "5edd7292735159fc16780bd3a4316e35a3efd1cfd0bf4f8696ebb59142c764d793a4b274bbae704c7cf63b8de8dc8bff03ac8ec2c4f6e1d5e7bd0d13607afb9b"
+            },
+            "signature_verified": false,
+            "acquisition_date": null,
+            "licensing_status": "requires_evidence_review",
+            "approved_for_deployment": false,
+            "acquisition_status": "integrity_verified_signature_unconfirmed"
+        },
+        {
+            "os_id": "bedrock-linux",
+            "version": "0.7.31 Poki",
+            "verification_reference": "verification/bedrock-linux.json",
+            "source_url": null,
+            "filename": null,
+            "recorded_digests": {
+                "debian_sha256": "15bdd6ea20281256d787a267b2c4e658a68018c571322e1fc69fc746933c8526",
+                "installer_sha256": "bc8191eae73507bb6c510805eabe9bab22e0df8a6b455466b141802fffd4d5c5"
+            },
+            "signature_verified": false,
+            "acquisition_date": null,
+            "licensing_status": "requires_evidence_review",
+            "approved_for_deployment": false,
+            "acquisition_status": "publisher_digest_matches_recorded_evidence"
+        },
+        {
+            "os_id": "centos-stream",
+            "version": "10 (Coughlan)",
+            "verification_reference": "verification/centos-stream.json",
+            "source_url": "https://cloud.centos.org/centos/10-stream/x86_64/images/CentOS-Stream-GenericCloud-10-latest.x86_64.qcow2",
+            "filename": "CentOS-Stream-GenericCloud-10-latest.x86_64.qcow2",
+            "recorded_digests": {
+                "sha256": "15fb60af0b09b3964c0d33436af46a3ce46b81e6907e8e5ae308914125f7dd9a"
+            },
+            "signature_verified": false,
+            "acquisition_date": null,
+            "licensing_status": "requires_evidence_review",
+            "approved_for_deployment": false,
+            "acquisition_status": "integrity_verified_signature_unconfirmed"
+        },
+        {
+            "os_id": "rocky-linux",
+            "version": "9.9 (Blue Onyx)",
+            "verification_reference": "verification/rocky-linux.json",
+            "source_url": "https://download.rockylinux.org/pub/rocky/9.9/images/x86_64/Rocky-9-GenericCloud-Base-9.9-20261112.0.x86_64.qcow2",
+            "filename": "Rocky-9-GenericCloud-Base-9.9-20261112.0.x86_64.qcow2",
+            "recorded_digests": {
+                "sha256": "4f88f4209de50813d8054ab97309e7169a580206a0c4ea04f375d36c4846d50e"
+            },
+            "signature_verified": true,
+            "acquisition_date": null,
+            "licensing_status": "requires_evidence_review",
+            "approved_for_deployment": false,
+            "acquisition_status": "signature_and_checksum_verified"
+        },
+        {
+            "os_id": "windows-10",
+            "version": "22H2",
+            "verification_reference": "verification/windows-10.json",
+            "source_url": null,
+            "filename": "windows-10-22h2-x64.iso",
+            "recorded_digests": {
+                "sha256": "8a1a9e02f5285896d5c6f24bd5fbc063350d8c5dd73dfc4bea7595dcfd78b612"
+            },
+            "signature_verified": false,
+            "acquisition_date": null,
+            "licensing_status": "requires_evidence_review",
+            "approved_for_deployment": false,
+            "acquisition_status": "awaiting_original_artifact_handover"
+        },
+        {
+            "os_id": "windows-11",
+            "version": "25H2",
+            "verification_reference": "verification/windows-11.json",
+            "source_url": null,
+            "filename": null,
+            "recorded_digests": {},
+            "signature_verified": false,
+            "acquisition_date": null,
+            "licensing_status": "requires_evidence_review",
+            "approved_for_deployment": false,
+            "acquisition_status": "awaiting_original_artifact_handover"
+        }
+    ]
+}
