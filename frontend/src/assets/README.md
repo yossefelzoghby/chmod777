@@ -1,1 +1,0 @@
-All graphical elements are local CSS and Lucide icons. The catalog uses text-based OS family marks. Do not add third-party logos or artwork until licensing is checked. No external image URLs are required.
