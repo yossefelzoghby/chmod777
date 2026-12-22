@@ -1,0 +1,103 @@
+{
+    "os_id": "windows-11",
+    "version": "25H2",
+    "edition": "Pro",
+    "verification_status": "locally_verified",
+    "master": {
+        "format": "qcow2",
+        "virtual_size_gib": 80,
+        "sha256": "7606d4b1d219de83e9809ffdc54e3076f4b6afd17376fd2cb6240f18b0f11c9e",
+        "integrity_verified": true
+    },
+    "provisioning": {
+        "method": "windows_sysprep",
+        "offline_answer_injection": true,
+        "secure_boot_verified": true,
+        "tpm_2_0_verified": true
+    },
+    "vm_a": {
+        "checks": {
+            "Correct identity": true,
+            "Standard user": true,
+            "Tenant enabled": true,
+            "Administrator disabled": true,
+            "Guest disabled": true,
+            "All firewalls enabled": true,
+            "Secure Boot enabled": true,
+            "TPM 2.0 exposed": true,
+            "Correct Windows build": true,
+            "Storage marker": true,
+            "No seed ISO": true,
+            "No scanned plaintext credentials": true,
+            "Independent tenant profile": true,
+            "Reboot confirmed": true
+        },
+        "passed": 14,
+        "total": 14,
+        "credential_audit": {
+            "inspected": 21,
+            "matches": 0,
+            "errors": 0
+        }
+    },
+    "vm_b": {
+        "boot_verified": true,
+        "login_verified": true,
+        "disk_integrity_verified": true,
+        "offline_audit_completed": false,
+        "limitation": "Linux BitLocker readers could not parse the volume. Native Windows and privileged WinPE audits completed.",
+        "native_audit_completed": true,
+        "privileged_audit_completed": true,
+        "checks": {
+            "Correct identity": true,
+            "Standard user": true,
+            "Tenant enabled": true,
+            "Administrator disabled": true,
+            "Guest disabled": true,
+            "All firewalls enabled": true,
+            "Secure Boot enabled": true,
+            "TPM 2.0 exposed": true,
+            "Correct Windows build": true,
+            "Storage marker": true,
+            "No seed ISO": true,
+            "No scanned plaintext credentials": true,
+            "Independent tenant profile": true
+        },
+        "credential_audit": {
+            "inspected": 21,
+            "matches": 0,
+            "errors": 0,
+            "method": "privileged_windows_pe"
+        }
+    },
+    "regression_tests": {
+        "passed": 185,
+        "total": 185
+    },
+    "approved_for_deployment": false,
+    "available": false,
+    "limitations": [
+        "Linux BitLocker parsing failed for original VM B.",
+        "Native Windows and privileged WinPE verification completed.",
+        "Publisher installation-media checksum not independently verified.",
+        "Production licensing and deployment approval remain pending."
+    ],
+    "guest_checks": {
+        "passed": 27,
+        "total": 27
+    },
+    "acquisition_review": {
+        "publisher": "Microsoft",
+        "official_download_reference": "https://www.microsoft.com/en-us/software-download/windows11",
+        "exact_original_acquisition_url": null,
+        "original_acquisition_date": null,
+        "recorded_iso_filename": null,
+        "recorded_iso_sha256": null,
+        "publisher_checksum_verified": false,
+        "local_iso_rehashed": false,
+        "license_verification_status": "requires_team_evidence",
+        "production_deployment_approved": false,
+        "reviewed_at": "2026-12-21T22:38:29.149355+00:00",
+        "licensing_reference": "https://www.microsoft.com/licensing/guidance/Windows-11-Licensing-for-Virtual-Desktops"
+    }
+}

@@ -1,0 +1,75 @@
+{
+    "schema_version": 1,
+    "os_id": "ubuntu",
+    "operating_system": "Ubuntu Server",
+    "version": "24.04.5 LTS",
+    "architecture": "x86_64",
+    "verification_date": "2026-12-14",
+    "environment": {
+        "host": "Ubuntu 24.04 WSL2",
+        "hypervisor": "QEMU 8.2.2",
+        "acceleration": "KVM",
+        "network": "QEMU user networking",
+        "provisioning_method": "cloud_init"
+    },
+    "image": {
+        "source": "https://cloud-images.ubuntu.com/releases/noble/release/",
+        "official_signature_verified": true,
+        "source_checksum_verified": true,
+        "format": "qcow2",
+        "master_sha256": "a0244e3931361c59bfb94213bf3c8919dd4b2105d28c37c596f1f7c1e43cae0a",
+        "master_read_only": true,
+        "master_disk_usage_gib": 1.75
+    },
+    "resources": {
+        "vcpu": 2,
+        "ram_mib": 4096,
+        "disk_gib": 30,
+        "usable_ram_gib": 3.8
+    },
+    "performance": {
+        "initial_cloud_init_completion_seconds": 11.81,
+        "vm_01_repeat_boot_cloud_init_seconds": 7.89,
+        "vm_02_initial_cloud_init_seconds": 11.0,
+        "simultaneous_running_instances": 2
+    },
+    "verification": {
+        "official_image_authenticity": "passed",
+        "master_disk_integrity": "passed",
+        "instance_disk_creation": "passed",
+        "real_kvm_boot": "passed",
+        "cloud_init_completion": "passed",
+        "filesystem_expansion": "passed",
+        "hostname_assignment": "passed",
+        "tenant_account_creation": "passed",
+        "ssh_authentication": "passed",
+        "network_connectivity": "passed",
+        "resource_allocation": "passed",
+        "non_root_tenant_account": "passed",
+        "unauthorized_shutdown_rejection": "passed",
+        "restart_persistence": "passed",
+        "machine_identity_persistence": "passed",
+        "ssh_host_key_persistence": "passed",
+        "simultaneous_clone_execution": "passed",
+        "independent_machine_ids": "passed",
+        "independent_instance_ids": "passed",
+        "independent_ssh_host_keys": "passed",
+        "independent_mac_addresses": "passed",
+        "cross_credential_rejection": "passed",
+        "guest_data_isolation": "passed",
+        "graceful_qmp_shutdown": "passed",
+        "final_instance_disk_integrity": "passed",
+        "master_checksum_unchanged": "passed",
+        "master_permissions_unchanged": "passed"
+    },
+    "limitations": [
+        "Ubuntu Server development prototype only.",
+        "Ubuntu Desktop edition remains unverified.",
+        "Production Libvirt integration remains unverified.",
+        "Production tenant authorization remains unverified.",
+        "Full network isolation remains unverified.",
+        "VNC desktop access remains unverified."
+    ],
+    "status": "development_prototype_verified",
+    "approved_for_deployment": false
+}

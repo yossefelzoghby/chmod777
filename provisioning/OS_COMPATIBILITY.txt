@@ -1,0 +1,933 @@
+CHMOD777 - OPERATING SYSTEM COMPATIBILITY MATRIX
+================================================
+
+Last updated: 2026-12-19
+Architecture: x86_64
+Development hypervisor: QEMU/KVM
+Development environment: Ubuntu WSL2
+Production target: Linux KVM/Libvirt host
+
+
+OS COMPATIBILITY STATUS
+================================================
+
+Operating System             Provisioning          Status
+---------------------------------------------------------------
+Ubuntu 24.04.5 Desktop       Cloud-init            LOCAL VERIFIED
+Debian 13                    Cloud-init            LOCAL VERIFIED
+Fedora 44 Workstation        Cloud-init            LOCAL VERIFIED
+CentOS Stream 10             Cloud-init            LOCAL VERIFIED
+Rocky Linux 9.9              Cloud-init            LOCAL VERIFIED
+Linux Mint 22.3              Linux Firstboot       LOCAL VERIFIED
+Arch Linux                   Linux Firstboot       LOCAL VERIFIED
+FreeBSD 14.5                 FreeBSD Firstboot     LOCAL VERIFIED
+Bedrock Linux 0.7.31         Bedrock Firstboot     LOCAL VERIFIED
+Windows 10 22H2              Windows Sysprep       VERIFIED
+Windows 11 25H2              Windows Sysprep       VERIFIED
+Windows Server 2022 Desktop  Windows Sysprep       PENDING
+Windows Server 2022 Core     Windows Sysprep       PENDING
+
+
+UBUNTU DESKTOP VERIFICATION
+================================================
+
+Operating system: Ubuntu 24.04.5 LTS Desktop
+Installation source: Official Ubuntu 24.04.4 ISO
+Installation checksum: VERIFIED
+Installation checksum signature: VERIFIED
+Master disk format: QCOW2
+Master disk capacity: 30 GiB
+Master storage consumption: Approximately 9.3 GiB
+Master disk permissions: 0400
+
+CPU allocation: 2 vCPU
+RAM allocation: 4096 MiB
+Provisioning method: Cloud-init NoCloud
+
+Live instances tested: 3
+Original verification checks: 37/37
+Automated provisioning tests: 131/131
+
+SSH authentication: PASS
+VNC graphical login: PASS (two original clones)
+Independent machine identities: PASS
+Independent instance identities: PASS
+Independent SSH host keys: PASS
+Cross-instance SSH key rejection: PASS
+Storage isolation: PASS
+Restart persistence: PASS
+Graceful shutdown: PASS
+Master integrity: PASS
+Integrated provisioning: PASS
+Integrated VM boot: PASS
+Host-side credential cleanup: PASS
+
+PERFORMANCE
+---------------------------------------------------------------
+
+SSH readiness:                   13.07 seconds
+Cloud-init completion confirmed: 13.59 seconds
+Desktop service confirmed:       13.76 seconds
+Integrated overlay storage:      Approximately 28 MiB
+Observed guest RAM usage:        Approximately 803 MiB
+
+Measurements represent one local integration run.
+
+LIMITATIONS
+---------------------------------------------------------------
+
+UEFI boot compatibility remains unverified.
+Production Libvirt integration remains pending.
+Production network isolation remains unverified.
+Secure credential delivery remains pending.
+Production approval remains pending.
+
+Verification report: verification/ubuntu-desktop.json
+
+
+DEBIAN 13 VERIFICATION
+================================================
+
+Operating system: Debian GNU/Linux 13 (trixie)
+Source: Official Debian Generic Cloud image
+Source SHA-512 checksum: VERIFIED
+Source SHA-256 checksum: RECORDED
+Master format: QCOW2
+Master capacity: 20 GiB
+Master storage consumption: 962 MiB
+Master permissions: 0400
+
+CPU allocation: 2 vCPU
+RAM allocation: 2048 MiB
+Provisioning: Cloud-init NoCloud
+Firmware: UEFI VERIFIED
+
+Independent instances tested: 2
+Documented verification checks: 41/41
+Automated regression tests: 131/131
+
+SSH authentication: PASS
+Cloud-init provisioning: PASS
+Non-root guest accounts: PASS
+Independent machine identities: PASS
+Independent instance identities: PASS
+Independent hostnames: PASS
+Independent SSH host keys: PASS
+Independent UEFI NVRAM: PASS
+Cross-instance SSH key rejection: PASS
+Storage isolation: PASS
+Graceful restart: PASS
+Data persistence: PASS
+Graceful shutdown: PASS
+Integrated provisioning: PASS
+Master integrity: PASS
+Host-side credential cleanup: PASS
+
+PERFORMANCE
+---------------------------------------------------------------
+
+Clone 1 SSH readiness:           10.87 seconds
+Clone 2 SSH readiness:            9.67 seconds
+
+Clone 1 Cloud-init confirmation: 11.29 seconds
+Clone 2 Cloud-init confirmation: 10.03 seconds
+
+Clone 1 restart SSH readiness:    8.75 seconds
+Clone 2 restart SSH readiness:    8.48 seconds
+
+Average SSH readiness:           10.27 seconds
+Average Cloud-init confirmation: 10.66 seconds
+Average restart SSH readiness:    8.62 seconds
+
+Clone 1 RAM usage:               257 MiB
+Clone 2 RAM usage:               259 MiB
+Average RAM usage:               258 MiB
+
+Clone 1 overlay storage:          29 MiB
+Clone 2 overlay storage:          30 MiB
+Average overlay storage:         29.5 MiB
+
+Measurements represent two local integration runs.
+
+LIMITATIONS
+---------------------------------------------------------------
+
+VNC console access remains untested.
+Independent image signature verification remains pending.
+Additional offline guest generalization inspection remains pending.
+SSH password and root login rejection remain independently untested.
+Secure Boot was not tested.
+Production integration and approval remain pending.
+
+Verification report: verification/debian.json
+
+
+CENTOS STREAM 10 VERIFICATION
+================================================
+
+Operating system: CentOS Stream 10 (Coughlan)
+Source: Official CentOS GenericCloud image
+Source SHA-256 checksum: VERIFIED
+Master format: QCOW2
+Master capacity: 25 GiB
+Master storage consumption: 1.74 GiB
+Master permissions: 0400
+
+CPU allocation: 2 vCPU
+RAM allocation: 2048 MiB
+Provisioning: Cloud-init NoCloud
+Firmware: UEFI VERIFIED
+SELinux status: ENFORCING
+
+Independent instances tested: 2
+Documented verification checks: 44/44
+Automated regression tests: 131/131
+
+SSH authentication: PASS
+Cloud-init provisioning: PASS
+Non-root guest accounts: PASS
+Independent machine identities: PASS
+Independent instance identities: PASS
+Independent hostnames: PASS
+Independent SSH host keys: PASS
+Independent UEFI NVRAM: PASS
+Cross-instance SSH key rejection: PASS
+Storage isolation: PASS
+SELinux enforcement: PASS
+SELinux enforcement after restart: PASS
+Graceful restart: PASS
+Data persistence: PASS
+Graceful shutdown: PASS
+Integrated provisioning: PASS
+Master integrity: PASS
+Host-side credential cleanup: PASS
+
+PERFORMANCE
+---------------------------------------------------------------
+
+Clone 1 SSH readiness:            9.74 seconds
+Clone 2 SSH readiness:            9.40 seconds
+
+Clone 1 Cloud-init confirmation: 10.11 seconds
+Clone 2 Cloud-init confirmation:  9.72 seconds
+
+Clone 1 restart SSH readiness:    8.44 seconds
+Clone 2 restart SSH readiness:    8.34 seconds
+
+Average SSH readiness:            9.57 seconds
+Average Cloud-init confirmation:  9.915 seconds
+Average restart SSH readiness:    8.39 seconds
+
+Clone 1 RAM usage:               400 MiB
+Clone 2 RAM usage:               392 MiB
+Average RAM usage:               396 MiB
+
+Clone 1 overlay storage:         115 MiB (approx.)
+Clone 2 overlay storage:         115 MiB (approx.)
+Average overlay storage:         115 MiB (approx.)
+
+Measurements represent two local integration runs.
+
+LIMITATIONS
+---------------------------------------------------------------
+
+VNC console access remains untested.
+Independent image signature verification remains pending.
+Additional offline guest generalization inspection remains pending.
+SSH password and root login rejection remain independently untested.
+Secure Boot was not tested.
+SELinux is enforcing, but tenants use unconfined_t.
+Additional SELinux tenant confinement remains unverified.
+Production integration and approval remain pending.
+
+Verification report: verification/centos-stream.json
+
+
+ROCKY LINUX 9.9 VERIFICATION
+================================================
+
+Operating system: Rocky Linux 9.9 (Blue Onyx)
+Source: Official Rocky Linux GenericCloud Base image
+Source SHA-256 checksum: VERIFIED
+GPG detached signature: VERIFIED
+Signing key fingerprint: VERIFIED
+Signed image checksum: VERIFIED
+
+Signing key fingerprint:
+21CB256AE16FC54C6E652949702D426D350D275D
+
+Master format: QCOW2
+Master capacity: 25 GiB
+Master storage consumption: 1.18 GiB
+Master permissions: 0400
+
+CPU allocation: 2 vCPU
+RAM allocation: 2048 MiB
+Provisioning: Cloud-init NoCloud
+Firmware: UEFI VERIFIED
+SELinux status: ENFORCING
+
+Independent instances tested: 2
+Documented verification checks: 48/48
+Automated regression tests: 131/131
+
+Official image authentication: PASS
+Operating system version verification: PASS
+SSH authentication: PASS
+Cloud-init provisioning: PASS
+Non-root guest accounts: PASS
+Independent machine identities: PASS
+Independent instance identities: PASS
+Independent hostnames: PASS
+Independent SSH host keys: PASS
+Independent UEFI NVRAM: PASS
+Cross-instance SSH key rejection: PASS
+Storage isolation: PASS
+SELinux enforcement: PASS
+SELinux enforcement after restart: PASS
+Graceful restart: PASS
+Data persistence: PASS
+Graceful shutdown: PASS
+Integrated provisioning: PASS
+Master integrity: PASS
+Host-side credential cleanup: PASS
+
+PERFORMANCE
+---------------------------------------------------------------
+
+Clone 1 SSH readiness:           12.82 seconds
+Clone 2 SSH readiness:           12.33 seconds
+
+Clone 1 Cloud-init confirmation: 13.13 seconds
+Clone 2 Cloud-init confirmation: 12.64 seconds
+
+Clone 1 restart SSH readiness:    8.48 seconds
+Clone 2 restart SSH readiness:    8.39 seconds
+
+Average SSH readiness:           12.575 seconds
+Average Cloud-init confirmation: 12.885 seconds
+Average restart SSH readiness:    8.435 seconds
+
+Clone 1 RAM usage:               408 MiB
+Clone 2 RAM usage:               435 MiB
+Average RAM usage:               421.5 MiB
+
+Clone 1 overlay storage:          99 MiB (approx.)
+Clone 2 overlay storage:         102 MiB (approx.)
+Average overlay storage:         100.5 MiB (approx.)
+
+Measurements represent two local integration runs.
+
+TEST INCIDENT
+---------------------------------------------------------------
+
+The original fixed storage isolation test filename already
+existed in both guests.
+
+The test was repeated using a unique UUID-based filename.
+
+Independent storage, cross-instance isolation and restart
+persistence subsequently passed.
+
+The origin of the original files remains unconfirmed.
+
+LIMITATIONS
+---------------------------------------------------------------
+
+VNC console access remains untested.
+Additional offline guest generalization inspection remains pending.
+SSH password and root login rejection remain independently untested.
+Secure Boot was not tested.
+SELinux is enforcing, but tenants use unconfined_t.
+Additional SELinux tenant confinement remains unverified.
+Production integration and approval remain pending.
+
+Verification report: verification/rocky-linux.json
+
+
+
+FEDORA WORKSTATION 44 VERIFICATION
+================================================
+
+Operating system: Fedora 44 Workstation
+Desktop environment: GNOME
+Provisioning: Cloud-init NoCloud
+Firmware: UEFI VERIFIED
+SELinux status: ENFORCING
+
+Master format: QCOW2
+Master capacity: 30 GiB
+Master storage consumption: 6.25 GiB
+Master permissions: 0400
+
+Independent instances tested: 2
+Documented verification checks: 48/48
+Automated regression tests: 131/131
+
+SSH authentication: PASS
+GNOME desktop sessions: PASS
+Cloud-init provisioning: PASS
+Independent machine identities: PASS
+Independent instance identities: PASS
+Independent SSH host keys: PASS
+Independent private file contents: PASS
+Graceful restart: PASS
+Identity persistence: PASS
+Data persistence: PASS
+SELinux enforcement after restart: PASS
+Final disk integrity: PASS
+Master checksum preservation: PASS
+Host-side credential cleanup: PASS
+
+PERFORMANCE
+------------------------------------------------
+
+Clone 1 restart readiness: 14.38 seconds
+Clone 2 restart readiness: 18.79 seconds
+Average restart readiness: 16.585 seconds
+
+Clone 1 RAM usage: 828 MiB
+Clone 2 RAM usage: 844 MiB
+Average RAM usage: 836 MiB
+
+Overlay storage: Approximately 98 MiB per instance
+
+LIMITATIONS
+------------------------------------------------
+
+Source checksum and signature evidence requires review.
+Integrated provisioning evidence requires confirmation.
+Cross-instance credential rejection requires confirmation.
+Cross-instance file absence requires confirmation.
+Independent UEFI NVRAM isolation requires confirmation.
+Final graceful shutdown was not confirmed.
+All final QCOW2 integrity checks passed.
+SELinux tenants use unconfined_t.
+Secure Boot and audio functionality remain unverified.
+Production integration and approval remain pending.
+
+Verification report: verification/fedora.json
+
+
+LINUX MINT 22.3 CINNAMON VERIFICATION
+================================================
+
+Operating system: Linux Mint 22.3 (Zena)
+Desktop environment: Cinnamon
+Source: Official Linux Mint installation ISO
+Source SHA-256 checksum: VERIFIED
+GPG checksum signature: VERIFIED
+Signing key fingerprint: VERIFIED
+
+Master format: QCOW2
+Master capacity: 30 GiB
+Master storage consumption: Approximately 16.9 GiB
+Master permissions: 0400
+
+CPU allocation: 2 vCPU
+RAM allocation: 4096 MiB
+Provisioning: Linux Firstboot
+Firmware: UEFI VERIFIED
+
+Independent instances tested: 2
+Documented verification checks: 70/70
+Automated regression tests: 148/148
+
+Integrated provisioning: PASS
+Secure master generalization: PASS
+Offline generalization inspection: PASS
+Temporary administrator removal: PASS
+Independent overlay disks: PASS
+Independent UEFI NVRAM files: PASS
+Independent machine identities: PASS
+Independent VM identities: PASS
+Independent owner identities: PASS
+Independent SSH host keys: PASS
+Independent SSH key pairs: PASS
+Independent desktop passwords: PASS
+Custom Firstboot execution: PASS
+SSH authentication: PASS
+VNC graphical authentication: PASS
+Non-root tenant accounts: PASS
+SSH password authentication rejection: PASS
+Root SSH attempt rejection: PASS
+Cross-instance SSH key rejection: PASS
+Filesystem isolation: PASS
+Provisioning seed detachment: PASS
+Graceful shutdown and restart: PASS
+Restart without provisioning seed: PASS
+Firstboot restart protection: PASS
+Machine identity persistence: PASS
+SSH authentication persistence: PASS
+Desktop password persistence: PASS
+Tenant data persistence: PASS
+Final graceful shutdown: PASS
+Final disk integrity: PASS
+Master checksum preservation: PASS
+Host-side credential cleanup: PASS
+Host-side provisioning seed cleanup: PASS
+
+STORAGE MEASUREMENTS
+------------------------------------------------
+
+Clone A final overlay storage: 55.8 MiB
+Clone B final overlay storage: 55.3 MiB
+Average overlay storage:       55.55 MiB
+
+Master storage: Approximately 16.9 GiB
+
+Controlled boot timing and guest RAM measurements
+were not collected.
+
+LIMITATIONS
+------------------------------------------------
+
+Production Libvirt integration remains pending.
+Production network isolation remains unverified.
+Production tenant authorization remains unverified.
+Secure credential delivery remains pending.
+Authenticated production VNC access remains pending.
+Automatic seed detachment before tenant access remains pending.
+Desktop automount temporarily exposed provisioning media.
+Secure Boot and audio functionality remain unverified.
+Full effective SSH policy requires privileged reinspection.
+Credential deletion does not guarantee forensic erasure.
+Retired test disks are not approved production templates.
+Production approval remains pending.
+
+Verification report: verification/linux-mint.json
+
+
+ADDITIONAL PROTOTYPE
+================================================
+
+Ubuntu Server 24.04.5 LTS
+Status: LOCAL VERIFIED
+Purpose: Cloud-init provisioning and isolation testing
+
+Not counted as a separate required catalog template.
+
+Verification report: verification/ubuntu-server.json
+
+
+PERFORMANCE COMPARISON
+================================================
+
+Operating System        SSH Ready      RAM Usage     Master Storage
+-------------------------------------------------------------------
+Ubuntu Desktop          13.07s         803 MiB       9.3 GiB
+Debian 13               10.27s         258 MiB       962 MiB
+CentOS Stream 10         9.57s         396 MiB       1.74 GiB
+Rocky Linux 9.9         12.575s        421.5 MiB     1.18 GiB
+
+Results are local observations using different operating
+system configurations and resource profiles.
+
+They do not represent controlled comparative benchmarks
+or production performance guarantees.
+
+
+ARCH LINUX VERIFICATION
+================================================
+
+Operating system: Arch Linux (rolling release)
+Verification date: 2026-12-18
+Architecture: x86_64
+Installation source: Official 2026.12.01 ISO
+Installation checksum: VERIFIED
+Installation PGP signature: VERIFIED
+Signing key fingerprint: VERIFIED
+
+Master disk format: QCOW2
+Master disk capacity: 20 GiB
+Master storage consumption: Approximately 1.46 GiB
+Master disk permissions: 0400
+
+CPU allocation: 2 vCPU
+RAM allocation: 2048 MiB
+Firmware: UEFI
+Bootloader: systemd-boot
+Provisioning method: Linux Firstboot
+Independent instances tested: 2
+
+Documented verification checks: 87/87
+Automated regression tests: 156/156
+
+VERIFIED FUNCTIONALITY
+------------------------------------------------
+
+- Secure template generalization.
+- Independent QCOW2 overlay disks and UEFI NVRAM.
+- Independent VM and owner identifiers.
+- Independent hostnames and machine identities.
+- Independent tenant SSH keys and guest host keys.
+- Offline SSH host key authentication.
+- Public-key-only SSH authentication.
+- Root and template administrator login rejection.
+- Cross-tenant credential and filesystem isolation.
+- Independent Pacman keyrings.
+- Successful restart without provisioning media.
+- Persistent tenant identities and data.
+- Firstboot skipped after successful provisioning.
+- Final disk integrity and unchanged master checksum.
+- Host-side test and installation credential cleanup.
+
+STORAGE MEASUREMENTS
+------------------------------------------------
+
+Clone A final overlay: Approximately 131 MiB
+Clone B final overlay: Approximately 131 MiB
+Average overlay: Approximately 131 MiB
+
+LIMITATIONS
+------------------------------------------------
+
+Local WSL2 QEMU/KVM verification only.
+Headless operating system profile.
+Desktop authentication was not applicable.
+Secure Boot and audio remain unverified.
+Authenticated production VNC remains unverified.
+Production Libvirt integration remains pending.
+Production tenant authorization remains unverified.
+Production network isolation remains unverified.
+Controlled performance measurements were not collected.
+Host-side credential deletion is not forensic erasure.
+Production approval remains pending.
+
+Verification report: verification/arch-linux.json
+
+
+FREEBSD 14.5 VERIFICATION
+================================================
+
+Operating system: FreeBSD 14.5-RELEASE amd64
+Firmware: BIOS
+Provisioning: Custom FreeBSD Firstboot
+Independent instances tested: 2
+Documented verification checks: 85/85
+Automated regression tests: 161/161
+
+Verified functionality:
+- Secure master preparation and corrected offline template.
+- Independent QCOW2 overlays and Seed ISO configurations.
+- Independent guest identities and SSH host keys.
+- Public-key-only authentication and root login rejection.
+- Secure home, SSH directory and authorized key permissions.
+- Cross-clone key rejection and filesystem separation.
+- Restart without provisioning media and persistent user data.
+- Missing-seed fail-closed behavior.
+- Final disk integrity and master checksum preservation.
+- Host-side installation and test credential cleanup.
+
+Storage measurements:
+Master allocated storage: Approximately 1.59 GiB
+Clone A overlay: Approximately 10.38 MiB
+Clone B overlay: Approximately 10.38 MiB
+
+Limitations:
+Local WSL2 QEMU/KVM verification only.
+Full provisioning-manager and production Libvirt integration pending.
+Production network isolation and tenant authorization unverified.
+Independent out-of-band SSH host-key authentication unverified.
+Automatic seed detachment and authenticated production VNC pending.
+Host credential removal is not forensic erasure.
+Production approval remains pending.
+
+Verification report: verification/freebsd.json
+
+
+
+BEDROCK LINUX 0.7.31 VERIFICATION
+================================================
+
+Base distribution: Debian 12
+Firmware: UEFI
+Provisioning: Bedrock Firstboot
+Independent corrected instances: 2
+Sanitized master smoke instances: 1
+Documented verification checks: 55/55
+Automated regression tests: 183/183
+Template manager verification: PASS
+
+Local verification only.
+Production approval remains pending.
+
+Verification report: verification/bedrock-linux.json
+
+
+OUTSTANDING PRODUCTION REQUIREMENTS
+================================================
+
+- Production Libvirt integration.
+- UEFI boot verification for the Ubuntu catalog profile.
+- Debian VNC console verification.
+- CentOS VNC console verification.
+- Rocky Linux VNC console verification.
+- Independent Debian image signature verification.
+- Independent CentOS image signature verification.
+- Additional CentOS and Rocky Linux tenant confinement.
+- Investigation of the original Rocky Linux test files.
+- Production tenant authorization.
+- Production network isolation.
+- Secure credential generation and delivery.
+- Authenticated VNC access.
+- Automatic provisioning seed detachment before tenant access.
+- Privileged reinspection of effective Linux Mint SSH policy.
+- Trusted template registration and approval.
+- Production performance benchmarking.
+- Verification of remaining operating systems.
+
+All retired development test disks must remain excluded
+from production template registration.
+
+Runtime artifacts and credentials must not be committed
+to the Git repository.
+
+Host-side credential removal is not secure erasure of
+cached provisioning data inside retired guest disks.
+
+
+SUMMARY
+================================================
+
+Required templates:             13
+Locally verified templates:      9
+Pending local verification:      4
+Production-approved templates:   0
+Automated tests passed:         174
+Automated tests failed:           0
+
+Ubuntu documented checks:       37/37
+Debian documented checks:       41/41
+CentOS documented checks:       44/44
+Rocky documented checks:        48/48
+Fedora documented checks:       48/48
+Linux Mint documented checks:   70/70
+Arch Linux documented checks:  87/87
+FreeBSD documented checks:     85/85
+Bedrock documented checks:      55/55
+Total documented checks:       527/527
+
+Local verification refers to the completed core provisioning
+tests. Outstanding OS-specific checks are documented above.
+
+Production deployment remains disabled.
+
+WINDOWS 10 LOCAL VERIFICATION
+-----------------------------
+Windows 10 Pro 22H2: VERIFIED
+Security classification: LEGACY RESTRICTED
+Production deployment: DISABLED
+OS coverage: 10/13 (76.92%)
+Automated tests: 183/183
+Documented verification checks: 527/527
+
+
+LATEST DEVELOPMENT SYSTEM CHECKPOINT
+================================================
+
+Date: 2026-12-21
+
+Operating system configurations: 13
+Locally verified operating systems: 10
+Automated regression tests: 253/253 PASS
+Development template registry: IMPLEMENTED
+Secure template importer: IMPLEMENTED
+Unified provisioning interface: IMPLEMENTED
+Integration adapter: IMPLEMENTED
+Real Ubuntu standalone demo: PASSED
+Main server registration guide: COMPLETED
+Main server image registration: PENDING
+
+Windows 11: DEFERRED
+Windows Server 2022 Desktop: EXCLUDED FROM CURRENT SCOPE
+Windows Server 2022 Core: EXCLUDED FROM CURRENT SCOPE
+
+Production-approved templates: 0
+Production deployment: DISABLED
+
+See standalone_demo_results.json for the latest demo evidence.
+
+
+FINAL INDEPENDENT DEVELOPMENT CHECKPOINT
+================================================
+
+Locally verified operating systems: 11/13
+Selected OS verification coverage: 11/11
+Automated regression tests: 262/262 PASS
+
+Windows 11 independent guest verification: 27/27 PASS
+Windows 11 unified integration tests: 7/7 PASS
+Windows 11 unified development dispatch: IMPLEMENTED
+Windows 11 real unified-interface VM test: PENDING
+
+Windows Server 2022 Desktop: EXCLUDED
+Windows Server 2022 Core: EXCLUDED
+
+Main server template registration: PENDING
+Production-approved templates: 0
+Production deployment: DISABLED
+
+## Phase 10 — OS Catalog Completion Checkpoint
+
+Date: 2026-12-22
+
+Current agreed project scope:
+
+- 11 included operating systems.
+- 11 locally verified operating systems.
+- Windows Server 2022 Desktop Experience and Core
+  are explicitly excluded from the project scope.
+- 13 historical catalog identifiers are preserved for
+  backward compatibility.
+- 272/272 automated regression tests passed.
+- 12/12 dedicated catalog metadata tests passed.
+- 13/13 dedicated integration adapter tests passed.
+
+The catalog now contains:
+
+- Explicit included/excluded scope metadata.
+- OS version and architecture metadata.
+- Protected template references and checksums.
+- Minimum and recommended resource profiles.
+- Proposed disk and network device models.
+- Logical frontend logo identifiers.
+- Official release-support sources.
+- Local access verification metadata.
+- Verification dates where supported by evidence.
+
+Use list_public_templates(include_excluded=False)
+to retrieve only the 11 included operating systems.
+
+Remaining verification limitations:
+
+- Proposed VirtIO hardware profiles require runtime confirmation.
+- Logo identifiers require frontend asset mapping.
+- Windows report publication dates are not exact testing dates.
+- Some advertised VNC methods still require verification.
+- Ubuntu UEFI runtime verification remains pending.
+- Bedrock's fixed support deadline is unconfirmed.
+- Vendor lifecycle support does not prove guest patch compliance.
+
+Production deployment remains disabled.
+
+## Phase 11 — Acquisition Evidence Review Checkpoint
+
+Date: 2026-12-22
+
+Unified acquisition evidence is recorded in
+acquisition_evidence.json for all 11 included operating systems.
+
+Results:
+
+- Five systems have checksum and signature verification evidence.
+- Debian and CentOS Stream integrity was revalidated.
+- Independent Debian and CentOS signatures remain unconfirmed.
+- Bedrock publisher digest matches the recorded teammate evidence.
+- The incomplete Ubuntu ISO was quarantined.
+- The registered Ubuntu master remains checksum-verified.
+- Original Ubuntu master installation-media provenance remains unconfirmed.
+- Windows acquisition artifacts and licensing evidence await team handover.
+- Original acquisition dates and licensing metadata still require review.
+
+No additional OS images were downloaded or installed.
+
+Automated regression tests: 276/276 passed.
+Dedicated acquisition evidence tests: 4/4 passed.
+
+This checkpoint completes the acquisition evidence review.
+It does not grant production approval or indicate that all
+publisher authenticity and licensing gaps are resolved.
+
+Production deployment remains disabled.
+
+## Phase 12 — Master Template Registration Checkpoint
+
+Date: 2026-12-22
+
+### Registration results
+
+- Included operating systems: 11.
+- Physically registered and verified local master images: 8.
+- Local registration coverage: 72.73%.
+- Total registered master file size: 39.22 GiB.
+- Pending teammate artifact handover: 3.
+- Dedicated registration script tests: 12/12 passed.
+- Automated regression tests: 288/288 passed.
+
+### Registered local master images
+
+| OS | Filename |
+|---|---|
+| Ubuntu Desktop | ubuntu.qcow2 |
+| Debian | debian.qcow2 |
+| CentOS Stream | centos-stream.qcow2 |
+| Rocky Linux | rocky-linux.qcow2 |
+| Fedora | fedora.qcow2 |
+| Linux Mint | linux-mint.qcow2 |
+| Arch Linux | arch-linux.qcow2 |
+| FreeBSD | freebsd.qcow2 |
+
+All eight local masters were registered and verified.
+Imported master images remain read-only.
+Original source masters were preserved.
+
+### Pending teammate artifacts
+
+- Bedrock Linux
+- Windows 10
+- Windows 11
+
+These operating systems have independent verification
+evidence but their master images have not yet been
+registered on this development host through the unified
+template registry.
+
+### Reusable registration interface
+
+Registration script:
+
+    provisioning/scripts/register_masters.py
+
+Verify an existing registered master:
+
+    python3 -m provisioning.scripts.register_masters \
+        --verify-only --os-id debian
+
+Import masters from an administrator-selected directory:
+
+    python3 -m provisioning.scripts.register_masters \
+        --source-dir /path/to/transferred/masters \
+        --os-id debian fedora
+
+The source directory must contain the expected QCOW2
+filenames. The existing secure importer and registry
+perform template validation and registration.
+
+The script rejects excluded operating systems, duplicate
+identifiers, missing sources and symbolic image paths.
+
+Preflight validation occurs before new imports. Imports
+are sequential and do not constitute an atomic batch
+transaction.
+
+### Evidence
+
+- master_registration_results.json
+- scripts/register_masters.py
+- tests/test_register_masters.py
+
+### Remaining deployment requirements
+
+- Receive and verify the three teammate master images.
+- Transfer approved-for-transfer master files separately
+  from the GitHub repository.
+- Register and verify masters on the actual main server.
+- Resolve outstanding acquisition evidence limitations.
+- Complete production authorization and team integration.
+
+The eight registered masters are development templates.
+Production deployment remains disabled.
+
+Windows Server 2022 Desktop Experience and Core are
+explicitly excluded from the agreed project scope.
