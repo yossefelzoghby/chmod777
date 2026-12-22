@@ -1,0 +1,26 @@
+{
+  "version": "v1",
+  "effective_from": "2026-01-01T00:00:00+00:00",
+  "currency": "CT",
+  "microtokens_per_ct": 1000000,
+  "rounding": "half_up_to_microtoken",
+  "notes": "Cloud Tokens are simulated credits, not money. Paused resources keep their compute reservation and are charged for it; stopped resources bill storage only; deleted resources release storage.",
+  "rates": {
+    "vm": {
+      "cpu_ct_per_hour": "2",
+      "ram_ct_per_gib_hour": "1",
+      "storage_ct_per_gib_hour": "0.05",
+      "paused_charges_compute": true,
+      "worked_example": "4 vCPU, 8 GiB RAM, 80 GiB disk = 8 + 8 + 4 = 20 CT/h; 3 hours = 60 CT"
+    },
+    "container": {
+      "cpu_ct_per_hour": "1",
+      "ram_ct_per_gib_hour": "0.5",
+      "storage_ct_per_gib_hour": "0.02",
+      "paused_charges_compute": true,
+      "worked_example": "2 CPU, 2 GiB RAM, 10 GiB volume = 2 + 1 + 0.2 = 3.2 CT/h"
+    }
+  },
+  "initial_grant_ct": "1000",
+  "free_of_charge": ["ssh", "vnc", "dashboard", "container-terminal"]
+}
