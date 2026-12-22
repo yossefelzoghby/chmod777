@@ -144,7 +144,7 @@
                 "ram_mib": 4096,
                 "disk_gib": 30
             },
-            "firmware": "uefi",
+            "firmware": "bios",
             "tpm": false,
             "secure_boot": false,
             "desktop": true,
@@ -175,7 +175,7 @@
             "resource_profile_source": "local_test_profile",
             "logo_reference": "os:ubuntu",
             "support_status": "supported",
-            "firmware_verification": "unverified",
+            "firmware_verification": "locally_verified",
             "production_access_verified": {
                 "ssh": false,
                 "vnc": false
@@ -196,7 +196,9 @@
             "support_policy_notes": "Ubuntu 24.04 LTS standard security maintenance.",
             "support_source": "https://documentation.ubuntu.com/release-notes/24.04/",
             "support_reviewed_at": "2026-12-22",
-            "security_patch_status": "not_independently_verified"
+            "security_patch_status": "not_independently_verified",
+            "uefi_verification": "boot_failed_in_tested_configuration",
+            "firmware_selection_reason": "BIOS verified through successful real guest testing. A fresh OVMF UEFI attempt failed to find a bootable device and fell back to PXE."
         },
         {
             "os_id": "linux-mint",

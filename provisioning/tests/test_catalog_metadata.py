@@ -281,7 +281,7 @@ class TestCatalogMetadata(unittest.TestCase):
         ubuntu = get_template("ubuntu")
 
         self.assertEqual(
-            ubuntu["firmware_verification"], "unverified"
+            ubuntu["firmware_verification"], "locally_verified"
         )
 
 

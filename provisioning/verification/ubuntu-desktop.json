@@ -150,5 +150,30 @@
         "missing_filesystem_bytes": 1772666880,
         "replacement_download_deferred": true,
         "original_truncation_cause": "unconfirmed"
+    },
+    "firmware_compatibility_review": {
+        "review_date": "2026-12-22",
+        "selected_firmware": "bios",
+        "bios_verification": "locally_verified",
+        "uefi_attempt": {
+            "firmware": "OVMF UEFI",
+            "status": "boot_failed_in_tested_configuration",
+            "diagnostic": "UEFI boot device loading failed, followed by PXE fallback.",
+            "ssh_verified": false,
+            "cloud_init_verified": false,
+            "guest_uefi_verified": false,
+            "graceful_shutdown_verified": false,
+            "overlay_integrity_verified": true,
+            "master_integrity_verified": true,
+            "host_credentials_removed": true,
+            "temporary_seed_removed": true
+        },
+        "limitations": [
+            "Failure does not conclusively establish absence of an EFI bootloader.",
+            "Other UEFI boot configurations were not tested.",
+            "The existing master was not modified or reinstalled.",
+            "Original installation media provenance remains unresolved."
+        ],
+        "approved_for_deployment": false
     }
 }
