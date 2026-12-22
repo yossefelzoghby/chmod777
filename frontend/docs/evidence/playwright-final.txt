@@ -1,0 +1,66 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> chmod777-frontend@0.1.0 test:e2e
+> playwright test
+
+[WebServer] (node:36) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+[WebServer] (node:49) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+[WebServer] (node:62) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:71) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] opening handshake failed
+[WebServer] Traceback (most recent call last):
+[WebServer]   File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/websockets/http11.py", line 138, in parse
+[WebServer]     request_line = yield from parse_line(read_line)
+[WebServer]                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[WebServer]   File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/websockets/http11.py", line 320, in parse_line
+[WebServer]     line = yield from read_line(MAX_LINE_LENGTH)
+[WebServer]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[WebServer]   File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/websockets/streams.py", line 46, in read_line
+[WebServer]     raise EOFError(f"stream ends after {p} bytes, before end of line")
+[WebServer] EOFError: stream ends after 0 bytes, before end of line
+[WebServer] 
+[WebServer] The above exception was the direct cause of the following exception:
+[WebServer] 
+[WebServer] Traceback (most recent call last):
+[WebServer]   File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/websockets/server.py", line 547, in parse
+[WebServer]     request = yield from Request.parse(
+[WebServer]               ^^^^^^^^^^^^^^^^^^^^^^^^^
+[WebServer]   File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/websockets/http11.py", line 140, in parse
+[WebServer]     raise EOFError("connection closed while reading HTTP request line") from exc
+[WebServer] EOFError: connection closed while reading HTTP request line
+[WebServer] 
+[WebServer] The above exception was the direct cause of the following exception:
+[WebServer] 
+[WebServer] Traceback (most recent call last):
+[WebServer]   File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/websockets/asyncio/server.py", line 356, in conn_handler
+[WebServer]     await connection.handshake(
+[WebServer]   File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/websockets/asyncio/server.py", line 207, in handshake
+[WebServer]     raise self.protocol.handshake_exc
+[WebServer] websockets.exceptions.InvalidMessage: did not receive a valid HTTP request
+
+Running 12 tests using 1 worker
+
+(node:95) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 tests/screenshots.spec.ts:5:1 › capture actual mock UI screenshots (23.4s)
+  ✓   2 tests/workflows.spec.ts:5:1 › Alice catalog, pricing and wallet (3.8s)
+  ✓   3 tests/workflows.spec.ts:6:1 › VM creation, lifecycle and job progress (9.6s)
+  ✓   4 tests/workflows.spec.ts:7:1 › Tenant switch clears prior resources and blocks admin route (3.7s)
+  ✓   5 tests/workflows.spec.ts:8:1 › Admin invite, audit and credit adjustment (10.2s)
+  ✓   6 tests/workflows.spec.ts:9:1 › Container local image creation and text-only log rendering (5.5s)
+  ✓   7 tests/workflows.spec.ts:10:1 › Theme and mobile menu (3.5s)
+  ✓   8 tests/workflows.spec.ts:12:1 › Registration email verification reset and changed credentials (5.3s)
+  ✓   9 tests/workflows.spec.ts:15:1 › Administrator MFA enrollment and recovery code login (4.7s)
+  ✓  10 tests/workflows.spec.ts:18:1 › VM JSON upload and registry/custom container flows (4.4s)
+  ✓  11 tests/workflows.spec.ts:21:1 › Admin deactivation, impact preview and soft delete (9.6s)
+[WebServer] /workspace/scratch/4a92f52fb329/chmod777-feature-frontend/frontend/scripts/console_fixture.py:38: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+[WebServer]   pixels = b''.join(bytes((r,g,b,0)) for r,g,b in image.getdata())
+  ✓  12 tests/workflows.spec.ts:24:1 › SSH VNC and container protocol fixture, reconnect and revocation (11.4s)
+
+  12 passed (1.7m)

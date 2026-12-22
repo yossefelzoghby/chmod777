@@ -1,0 +1,1 @@
+const fs=require('node:fs');const path=require('node:path');fs.rmSync(path.join('dist','mockServiceWorker.js'),{force:true});console.log('Removed development worker from production output (if present).');

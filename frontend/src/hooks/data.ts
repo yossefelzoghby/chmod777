@@ -1,0 +1,5 @@
+import {useQuery,useQueryClient} from '@tanstack/react-query';
+import {useState,useRef} from 'react';
+import {ApiError} from '../services/api';
+export function useData<T>(key:string[],fn:()=>Promise<T>,interval?:number,enabled=true){return useQuery({queryKey:key,queryFn:fn,enabled,refetchInterval:interval,retry:(count,e)=>count<2&&(!(e instanceof ApiError)||e.status===0||e.status>=500),staleTime:1500});}
+export function useOperation(){const q=useQueryClient();const [busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');const active=useRef(false);async function run<T>(fn:()=>Promise<T>,message='Request accepted.'):Promise<T|undefined>{if(active.current)return;active.current=true;setBusy(true);setError('');setNotice('');try{const result=await fn();setNotice(message);void q.invalidateQueries();return result;}catch(e){setError(e instanceof Error?e.message:'Operation failed.');}finally{setBusy(false);active.current=false;}}return{busy,error,notice,run,clear:()=>{setError('');setNotice('');}};}
