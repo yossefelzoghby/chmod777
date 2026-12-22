@@ -13,7 +13,19 @@
         "sha256": "15fb60af0b09b3964c0d33436af46a3ce46b81e6907e8e5ae308914125f7dd9a",
         "independent_signature_verified": false,
         "original_virtual_size_gib": 10,
-        "file_size_bytes": 1094844416
+        "file_size_bytes": 1094844416,
+        "local_integrity_rechecked": true,
+        "integrity_rechecked_at": "2026-12-21T22:35:34.353276+00:00",
+        "signature_availability_review": {
+            "http_results": {
+                "SHA256SUM.asc": 502,
+                "SHA256SUM.sig": 502,
+                "SHA256SUM.gpg": 502,
+                "SHA256SUM.sign": 502
+            },
+            "status": "inconclusive_server_error",
+            "reviewed_at": "2026-12-21T22:36:46.199296+00:00"
+        }
     },
     "environment": {
         "host": "Ubuntu WSL2",

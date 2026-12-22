@@ -12,7 +12,20 @@
         "sha512_verified": true,
         "sha256": "003af4aaabaa9d85652a235b56ee2a15c8cfc2eb8f2c933d4d4223358e7e0bf0",
         "independent_signature_verified": false,
-        "downloaded_storage_mib": 328
+        "downloaded_storage_mib": 328,
+        "sha512": "5edd7292735159fc16780bd3a4316e35a3efd1cfd0bf4f8696ebb59142c764d793a4b274bbae704c7cf63b8de8dc8bff03ac8ec2c4f6e1d5e7bd0d13607afb9b",
+        "local_integrity_rechecked": true,
+        "integrity_rechecked_at": "2026-12-21T22:34:22.109993+00:00",
+        "signature_availability_review": {
+            "checked_endpoint": "https://cloud.debian.org/images/cloud/trixie/latest/",
+            "http_results": {
+                "SHA512SUMS.sign": 404,
+                "SHA512SUMS.asc": 404,
+                "SHA512SUMS.gpg": 404
+            },
+            "status": "not_found_at_checked_endpoint",
+            "reviewed_at": "2026-12-21T22:35:34.365229+00:00"
+        }
     },
     "environment": {
         "host": "Ubuntu WSL2",

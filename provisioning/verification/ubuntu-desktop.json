@@ -143,6 +143,12 @@
         "status": "quarantined",
         "registered_master_integrity_verified": true,
         "original_master_provenance_confirmed": false,
-        "recorded_at": "2026-12-21T22:19:15.341957+00:00"
+        "recorded_at": "2026-12-21T22:19:15.341957+00:00",
+        "diagnostic_result": "truncated_iso",
+        "declared_filesystem_size_bytes": 6250332160,
+        "actual_file_size_bytes": 4477665280,
+        "missing_filesystem_bytes": 1772666880,
+        "replacement_download_deferred": true,
+        "original_truncation_cause": "unconfirmed"
     }
 }

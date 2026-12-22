@@ -810,3 +810,124 @@ Remaining verification limitations:
 - Vendor lifecycle support does not prove guest patch compliance.
 
 Production deployment remains disabled.
+
+## Phase 11 — Acquisition Evidence Review Checkpoint
+
+Date: 2026-12-22
+
+Unified acquisition evidence is recorded in
+acquisition_evidence.json for all 11 included operating systems.
+
+Results:
+
+- Five systems have checksum and signature verification evidence.
+- Debian and CentOS Stream integrity was revalidated.
+- Independent Debian and CentOS signatures remain unconfirmed.
+- Bedrock publisher digest matches the recorded teammate evidence.
+- The incomplete Ubuntu ISO was quarantined.
+- The registered Ubuntu master remains checksum-verified.
+- Original Ubuntu master installation-media provenance remains unconfirmed.
+- Windows acquisition artifacts and licensing evidence await team handover.
+- Original acquisition dates and licensing metadata still require review.
+
+No additional OS images were downloaded or installed.
+
+Automated regression tests: 276/276 passed.
+Dedicated acquisition evidence tests: 4/4 passed.
+
+This checkpoint completes the acquisition evidence review.
+It does not grant production approval or indicate that all
+publisher authenticity and licensing gaps are resolved.
+
+Production deployment remains disabled.
+
+## Phase 12 — Master Template Registration Checkpoint
+
+Date: 2026-12-22
+
+### Registration results
+
+- Included operating systems: 11.
+- Physically registered and verified local master images: 8.
+- Local registration coverage: 72.73%.
+- Total registered master file size: 39.22 GiB.
+- Pending teammate artifact handover: 3.
+- Dedicated registration script tests: 12/12 passed.
+- Automated regression tests: 288/288 passed.
+
+### Registered local master images
+
+| OS | Filename |
+|---|---|
+| Ubuntu Desktop | ubuntu.qcow2 |
+| Debian | debian.qcow2 |
+| CentOS Stream | centos-stream.qcow2 |
+| Rocky Linux | rocky-linux.qcow2 |
+| Fedora | fedora.qcow2 |
+| Linux Mint | linux-mint.qcow2 |
+| Arch Linux | arch-linux.qcow2 |
+| FreeBSD | freebsd.qcow2 |
+
+All eight local masters were registered and verified.
+Imported master images remain read-only.
+Original source masters were preserved.
+
+### Pending teammate artifacts
+
+- Bedrock Linux
+- Windows 10
+- Windows 11
+
+These operating systems have independent verification
+evidence but their master images have not yet been
+registered on this development host through the unified
+template registry.
+
+### Reusable registration interface
+
+Registration script:
+
+    provisioning/scripts/register_masters.py
+
+Verify an existing registered master:
+
+    python3 -m provisioning.scripts.register_masters \
+        --verify-only --os-id debian
+
+Import masters from an administrator-selected directory:
+
+    python3 -m provisioning.scripts.register_masters \
+        --source-dir /path/to/transferred/masters \
+        --os-id debian fedora
+
+The source directory must contain the expected QCOW2
+filenames. The existing secure importer and registry
+perform template validation and registration.
+
+The script rejects excluded operating systems, duplicate
+identifiers, missing sources and symbolic image paths.
+
+Preflight validation occurs before new imports. Imports
+are sequential and do not constitute an atomic batch
+transaction.
+
+### Evidence
+
+- master_registration_results.json
+- scripts/register_masters.py
+- tests/test_register_masters.py
+
+### Remaining deployment requirements
+
+- Receive and verify the three teammate master images.
+- Transfer approved-for-transfer master files separately
+  from the GitHub repository.
+- Register and verify masters on the actual main server.
+- Resolve outstanding acquisition evidence limitations.
+- Complete production authorization and team integration.
+
+The eight registered masters are development templates.
+Production deployment remains disabled.
+
+Windows Server 2022 Desktop Experience and Core are
+explicitly excluded from the agreed project scope.

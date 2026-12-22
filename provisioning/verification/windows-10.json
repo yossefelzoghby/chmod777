@@ -1,108 +1,122 @@
 {
-  "os_id": "windows-10",
-  "name": "Windows 10 Pro",
-  "version": "22H2",
-  "provisioning_method": "windows_sysprep",
-  "verification_status": "locally_verified",
-  "security_status": "legacy_restricted",
-  "approved_for_deployment": false,
-  "architecture": "x86_64",
-  "firmware": "uefi",
-  "secure_boot": false,
-  "tpm_required": false,
-  "resources": {
-    "vcpu": 4,
-    "ram_mib": 6144,
-    "disk_gib": 64
-  },
-  "template": {
-    "filename": "windows-10.qcow2",
-    "format": "qcow2",
-    "sha256": "becadfcd31637d1ffb44d7ea99e730ebeeb52a09acdc61ed4189462ab28ec839",
-    "virtual_size_gib": 64,
-    "permissions": "0400"
-  },
-  "installation_media": {
-    "filename": "windows-10-22h2-x64.iso",
-    "sha256": "8a1a9e02f5285896d5c6f24bd5fbc063350d8c5dd73dfc4bea7595dcfd78b612"
-  },
-  "implementation": {
-    "generalization": "Sysprep",
-    "answer_file": "Windows/Panther/Unattend.xml",
-    "answer_file_delivery": "offline_instance_injection",
-    "independent_nvram": true,
-    "automatic_login": false,
-    "tenant_privilege": "standard_user",
-    "artifact_durability": true,
-    "network_scope": "isolated_local_testing"
-  },
-  "verification": {
-    "automated_regression_tests": 183,
-    "automated_regression_failures": 0,
-    "documented_checks": 12,
-    "passed_checks": 12,
-    "checks": [
-      {
-        "check": "Audit completed",
-        "result": "PASS"
-      },
-      {
-        "check": "Correct hostname",
-        "result": "PASS"
-      },
-      {
-        "check": "Correct tenant identity",
-        "result": "PASS"
-      },
-      {
-        "check": "Standard user",
-        "result": "PASS"
-      },
-      {
-        "check": "Tenant enabled",
-        "result": "PASS"
-      },
-      {
-        "check": "Administrator disabled",
-        "result": "PASS"
-      },
-      {
-        "check": "Guest disabled",
-        "result": "PASS"
-      },
-      {
-        "check": "All firewall profiles enabled",
-        "result": "PASS"
-      },
-      {
-        "check": "Windows 10 22H2 build",
-        "result": "PASS"
-      },
-      {
-        "check": "No seed ISO required",
-        "result": "PASS"
-      },
-      {
-        "check": "Production disabled",
-        "result": "PASS"
-      },
-      {
-        "check": "No scanned plaintext credentials",
-        "result": "PASS"
-      }
+    "os_id": "windows-10",
+    "name": "Windows 10 Pro",
+    "version": "22H2",
+    "provisioning_method": "windows_sysprep",
+    "verification_status": "locally_verified",
+    "security_status": "legacy_restricted",
+    "approved_for_deployment": false,
+    "architecture": "x86_64",
+    "firmware": "uefi",
+    "secure_boot": false,
+    "tpm_required": false,
+    "resources": {
+        "vcpu": 4,
+        "ram_mib": 6144,
+        "disk_gib": 64
+    },
+    "template": {
+        "filename": "windows-10.qcow2",
+        "format": "qcow2",
+        "sha256": "becadfcd31637d1ffb44d7ea99e730ebeeb52a09acdc61ed4189462ab28ec839",
+        "virtual_size_gib": 64,
+        "permissions": "0400"
+    },
+    "installation_media": {
+        "filename": "windows-10-22h2-x64.iso",
+        "sha256": "8a1a9e02f5285896d5c6f24bd5fbc063350d8c5dd73dfc4bea7595dcfd78b612"
+    },
+    "implementation": {
+        "generalization": "Sysprep",
+        "answer_file": "Windows/Panther/Unattend.xml",
+        "answer_file_delivery": "offline_instance_injection",
+        "independent_nvram": true,
+        "automatic_login": false,
+        "tenant_privilege": "standard_user",
+        "artifact_durability": true,
+        "network_scope": "isolated_local_testing"
+    },
+    "verification": {
+        "automated_regression_tests": 183,
+        "automated_regression_failures": 0,
+        "documented_checks": 12,
+        "passed_checks": 12,
+        "checks": [
+            {
+                "check": "Audit completed",
+                "result": "PASS"
+            },
+            {
+                "check": "Correct hostname",
+                "result": "PASS"
+            },
+            {
+                "check": "Correct tenant identity",
+                "result": "PASS"
+            },
+            {
+                "check": "Standard user",
+                "result": "PASS"
+            },
+            {
+                "check": "Tenant enabled",
+                "result": "PASS"
+            },
+            {
+                "check": "Administrator disabled",
+                "result": "PASS"
+            },
+            {
+                "check": "Guest disabled",
+                "result": "PASS"
+            },
+            {
+                "check": "All firewall profiles enabled",
+                "result": "PASS"
+            },
+            {
+                "check": "Windows 10 22H2 build",
+                "result": "PASS"
+            },
+            {
+                "check": "No seed ISO required",
+                "result": "PASS"
+            },
+            {
+                "check": "Production disabled",
+                "result": "PASS"
+            },
+            {
+                "check": "No scanned plaintext credentials",
+                "result": "PASS"
+            }
+        ],
+        "previous_runtime_evidence": [
+            "Independent instance provisioning",
+            "Tenant data persistence after reboot",
+            "Successful graphical login",
+            "Master checksum preservation"
+        ]
+    },
+    "limitations": [
+        "Windows 10 remains legacy restricted.",
+        "Production deployment is disabled.",
+        "Credential scanning covered selected setup files.",
+        "Offline injection is limited to the tested partition layout.",
+        "Windows licensing and ESU eligibility were not verified."
     ],
-    "previous_runtime_evidence": [
-      "Independent instance provisioning",
-      "Tenant data persistence after reboot",
-      "Successful graphical login",
-      "Master checksum preservation"
-    ]
-  },
-  "limitations": [
-    "Windows 10 remains legacy restricted.",
-    "Production deployment is disabled.",
-    "Credential scanning covered selected setup files.",
-    "Offline injection is limited to the tested partition layout.",
-    "Windows licensing and ESU eligibility were not verified."
-  ]
+    "acquisition_review": {
+        "publisher": "Microsoft",
+        "official_download_reference": "https://www.microsoft.com/en-us/software-download/windows10ISO",
+        "exact_original_acquisition_url": null,
+        "original_acquisition_date": null,
+        "recorded_iso_filename": "windows-10-22h2-x64.iso",
+        "recorded_iso_sha256": "8a1a9e02f5285896d5c6f24bd5fbc063350d8c5dd73dfc4bea7595dcfd78b612",
+        "publisher_checksum_verified": false,
+        "local_iso_rehashed": false,
+        "license_verification_status": "requires_team_evidence",
+        "production_deployment_approved": false,
+        "reviewed_at": "2026-12-21T22:38:29.137031+00:00",
+        "restriction": "Legacy compatibility only; ESU entitlement unverified."
+    }
 }

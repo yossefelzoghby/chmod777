@@ -9,7 +9,18 @@
         "debian_sha256": "15bdd6ea20281256d787a267b2c4e658a68018c571322e1fc69fc746933c8526",
         "installer_sha256": "bc8191eae73507bb6c510805eabe9bab22e0df8a6b455466b141802fffd4d5c5",
         "published_checksums_verified": true,
-        "independent_signatures_verified": false
+        "independent_signatures_verified": false,
+        "release_metadata_review": {
+            "release_tag": "0.7.31",
+            "installer_filename": "bedrock-linux-0.7.31-x86_64.sh",
+            "installer_source_url": "https://github.com/bedrocklinux/bedrocklinux-userland/releases/download/0.7.31/bedrock-linux-0.7.31-x86_64.sh",
+            "release_reference": "https://github.com/bedrocklinux/bedrocklinux-userland/releases/tag/0.7.31",
+            "publisher_asset_digest": "sha256:bc8191eae73507bb6c510805eabe9bab22e0df8a6b455466b141802fffd4d5c5",
+            "publisher_digest_matches_recorded_evidence": true,
+            "local_installer_rehashed": false,
+            "independent_signature_verified": false,
+            "reviewed_at": "2026-12-21T22:36:46.179674+00:00"
+        }
     },
     "environment": {
         "host": "Ubuntu WSL2",

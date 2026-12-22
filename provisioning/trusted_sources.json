@@ -31,7 +31,8 @@
             "bedrocklinux.org"
         ],
         "centos-stream": [
-            "mirror.stream.centos.org"
+            "mirror.stream.centos.org",
+            "cloud.centos.org"
         ],
         "rocky-linux": [
             "download.rockylinux.org",
