@@ -1,0 +1,174 @@
+{
+  "$defs": {
+    "Port": {
+      "additionalProperties": false,
+      "properties": {
+        "requested_host_port": {
+          "anyOf": [
+            {
+              "maximum": 65535,
+              "minimum": 1024,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Requested Host Port"
+        },
+        "container_port": {
+          "maximum": 65535,
+          "minimum": 1,
+          "title": "Container Port",
+          "type": "integer"
+        },
+        "protocol": {
+          "default": "tcp",
+          "enum": [
+            "tcp",
+            "udp"
+          ],
+          "title": "Protocol",
+          "type": "string"
+        }
+      },
+      "required": [
+        "container_port"
+      ],
+      "title": "Port",
+      "type": "object"
+    },
+    "Volume": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 100,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9_.-]+$",
+          "title": "Name",
+          "type": "string"
+        },
+        "target": {
+          "maxLength": 255,
+          "pattern": "^/(data|app/data|mnt/data)(/[a-zA-Z0-9_-]+)*$",
+          "title": "Target",
+          "type": "string"
+        },
+        "size_gib": {
+          "maximum": 1000,
+          "minimum": 1,
+          "title": "Size Gib",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "target",
+        "size_gib"
+      ],
+      "title": "Volume",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "maxLength": 100,
+      "minLength": 1,
+      "pattern": "^[a-zA-Z0-9_.-]+$",
+      "title": "Name",
+      "type": "string"
+    },
+    "image_id": {
+      "format": "uuid",
+      "title": "Image Id",
+      "type": "string"
+    },
+    "cpu_limit": {
+      "exclusiveMinimum": 0,
+      "maximum": 32,
+      "title": "Cpu Limit",
+      "type": "number"
+    },
+    "ram_mib": {
+      "maximum": 65536,
+      "minimum": 64,
+      "title": "Ram Mib",
+      "type": "integer"
+    },
+    "disk_gib": {
+      "maximum": 1000,
+      "minimum": 1,
+      "title": "Disk Gib",
+      "type": "integer"
+    },
+    "command": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 32,
+      "title": "Command",
+      "type": "array"
+    },
+    "environment": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Protected environment values; never returned by the API. Use synthetic values during development.",
+      "maxProperties": 64,
+      "title": "Environment",
+      "type": "object",
+      "writeOnly": true
+    },
+    "ports": {
+      "items": {
+        "$ref": "#/$defs/Port"
+      },
+      "maxItems": 32,
+      "title": "Ports",
+      "type": "array"
+    },
+    "volumes": {
+      "items": {
+        "$ref": "#/$defs/Volume"
+      },
+      "maxItems": 16,
+      "title": "Volumes",
+      "type": "array"
+    },
+    "restart_policy": {
+      "default": "no",
+      "enum": [
+        "no",
+        "on-failure",
+        "unless-stopped"
+      ],
+      "title": "Restart Policy",
+      "type": "string"
+    },
+    "network_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Network Id"
+    }
+  },
+  "required": [
+    "name",
+    "image_id",
+    "cpu_limit",
+    "ram_mib",
+    "disk_gib"
+  ],
+  "title": "ContainerCreate",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

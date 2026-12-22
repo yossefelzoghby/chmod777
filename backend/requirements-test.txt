@@ -1,0 +1,6 @@
+-r requirements.txt
+pytest==9.0.2
+httpx==0.28.1
+aiosmtpd==1.4.6
+jsonschema==4.26.0
+PyYAML==6.0.3
