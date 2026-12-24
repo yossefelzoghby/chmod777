@@ -1,0 +1,126 @@
+{
+  "description": "Synthetic usage events for the standalone billing demo. Two tenants (tenant-a, tenant-b) with a VM and a container each. Timestamps are UTC ISO-8601 and are trusted server timestamps in production; here they are fixed so the demo is reproducible.",
+  "now": "2026-03-01T15:00:00+00:00",
+  "events": [
+    {
+      "event_id": "evt-a-vm-create",
+      "owner_id": "tenant-a",
+      "resource_id": "vm-a-1",
+      "resource_type": "vm",
+      "event_type": "create",
+      "occurred_at": "2026-03-01T12:00:00+00:00",
+      "state_before": null,
+      "state_after": "stopped",
+      "allocation": {
+        "cpu": "4",
+        "ram_mib": 8192,
+        "disk_gib": 80
+      },
+      "sequence": 1,
+      "source": "libvirt-reconcile"
+    },
+    {
+      "event_id": "evt-a-vm-start",
+      "owner_id": "tenant-a",
+      "resource_id": "vm-a-1",
+      "resource_type": "vm",
+      "event_type": "start",
+      "occurred_at": "2026-03-01T12:00:00+00:00",
+      "state_before": "stopped",
+      "state_after": "running",
+      "allocation": {
+        "cpu": "4",
+        "ram_mib": 8192,
+        "disk_gib": 80
+      },
+      "sequence": 2,
+      "source": "libvirt-events"
+    },
+    {
+      "event_id": "evt-a-vm-pause",
+      "owner_id": "tenant-a",
+      "resource_id": "vm-a-1",
+      "resource_type": "vm",
+      "event_type": "pause",
+      "occurred_at": "2026-03-01T13:00:00+00:00",
+      "state_before": "running",
+      "state_after": "paused",
+      "allocation": {
+        "cpu": "4",
+        "ram_mib": 8192,
+        "disk_gib": 80
+      },
+      "sequence": 3,
+      "source": "libvirt-events"
+    },
+    {
+      "event_id": "evt-a-ct-start",
+      "owner_id": "tenant-a",
+      "resource_id": "ct-a-1",
+      "resource_type": "container",
+      "event_type": "start",
+      "occurred_at": "2026-03-01T12:00:00+00:00",
+      "state_before": null,
+      "state_after": "running",
+      "allocation": {
+        "cpu": "2",
+        "ram_mib": 2048,
+        "disk_gib": 10
+      },
+      "sequence": 1,
+      "source": "podman-events"
+    },
+    {
+      "event_id": "evt-a-ct-stop",
+      "owner_id": "tenant-a",
+      "resource_id": "ct-a-1",
+      "resource_type": "container",
+      "event_type": "stop",
+      "occurred_at": "2026-03-01T14:00:00+00:00",
+      "state_before": "running",
+      "state_after": "stopped",
+      "allocation": {
+        "cpu": "2",
+        "ram_mib": 2048,
+        "disk_gib": 10
+      },
+      "sequence": 2,
+      "source": "podman-events"
+    },
+    {
+      "event_id": "evt-b-ct-start",
+      "owner_id": "tenant-b",
+      "resource_id": "ct-b-1",
+      "resource_type": "container",
+      "event_type": "start",
+      "occurred_at": "2026-03-01T12:00:00+00:00",
+      "state_before": null,
+      "state_after": "running",
+      "allocation": {
+        "cpu": "1",
+        "ram_mib": 1024,
+        "disk_gib": 5
+      },
+      "sequence": 1,
+      "source": "podman-events"
+    },
+    {
+      "event_id": "evt-a-ct-start",
+      "owner_id": "tenant-a",
+      "resource_id": "ct-a-1",
+      "resource_type": "container",
+      "event_type": "start",
+      "occurred_at": "2026-03-01T12:00:00+00:00",
+      "state_before": null,
+      "state_after": "running",
+      "allocation": {
+        "cpu": "2",
+        "ram_mib": 2048,
+        "disk_gib": 10
+      },
+      "sequence": 1,
+      "source": "podman-events",
+      "note": "deliberate replay of evt-a-ct-start (same event_id) to show deduplication"
+    }
+  ]
+}
