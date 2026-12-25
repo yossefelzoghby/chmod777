@@ -1,221 +1,110 @@
-<div align="center">
+# RISC-V Single-Cycle Processor
 
-# chmod777
+![Architecture](https://img.shields.io/badge/Architecture-Single_Cycle-blue)
+![HDL](https://img.shields.io/badge/HDL-Verilog-orange)
+![Simulation](https://img.shields.io/badge/Simulation-AMD_Vivado-red)
+![Status](https://img.shields.io/badge/Status-In_Development-yellow)
 
-### Secure private cloud management platform
+## Project Overview
 
-Manage virtual machines, rootless containers and cloud resources through a unified web portal.
+A modular 64-bit single-cycle RISC-V processor designed using Verilog HDL and verified through Vivado behavioral simulation. The project follows the Lecture 8 datapath, with the Main Control and ALU Control combined into one module. Physical FPGA deployment is not required.
 
-![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-Control%20Plane-009688?logo=fastapi&logoColor=white)
-![React](https://img.shields.io/badge/React-TypeScript-61DAFB?logo=react&logoColor=black)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-4169E1?logo=postgresql&logoColor=white)
-![QEMU](https://img.shields.io/badge/QEMU-KVM-FF6600)
-![Podman](https://img.shields.io/badge/Podman-Rootless-892CA0?logo=podman&logoColor=white)
-
-![Regression](https://img.shields.io/badge/Regression-954%20passed-238636)
-![Development](https://img.shields.io/badge/Deployment-Local%20lab-2563EB)
-
-**Nile University · Cloud Computing and Networking**
-
-[Features](#features) · [Architecture](#architecture) · [Getting started](#getting-started) · [Testing](#testing) · [Documentation](#documentation)
-
-</div>
-
----
-
-## Overview
-
-**chmod777** is an integrated cloud management system developed to explore how cloud platforms provision, operate, secure and account for computing resources. It brings together virtualization, operating-system provisioning, container management, network security, identity management and usage-based billing.
-
-The platform provides a browser-based experience backed by real QEMU/KVM virtual machines and rootless Podman containers. The integrated laptop deployment is designed for coursework and controlled demonstrations; the repository also contains independent infrastructure components and production-candidate adapters.
-
-Podman implements Docker-compatible container workflows and was approved as a Docker alternative for this project.
-
-## Features
-
-| Area | Capabilities |
-| --- | --- |
-| Virtual machines | Interactive creation wizard, JSON configuration import/export, CPU/RAM/disk allocation, QCOW2 overlays, start, stop, shutdown, restart, pause, resume and deletion |
-| OS provisioning | Verified template catalog, guest firstboot, SSH key provisioning, BIOS/UEFI, Windows 11 Secure Boot and TPM 2.0 |
-| Networking | Per-VM network namespaces, controlled IPv4 internet access, nftables filtering, restricted host/private-network access and approved network selection |
-| Remote access | Browser VNC, eligible guest SSH, container terminal, authenticated console tickets and guest host-key verification |
-| Containers | Rootless Podman, Docker Hub search and pull, local image search, Dockerfile creation and image builds, image inspection and vulnerability scanning, container lifecycle and logs |
-| Security | Account authentication, administrator MFA, CSRF protection, access control, quota enforcement, audit events and runtime admission checks |
-| CloudTokens | Virtual credits, resource-based pricing, usage tracking, runtime-based cost estimates and resource admission |
-| Administration | User activation/deactivation, resource inventory, account management and audit visibility |
-
-### Virtual machine catalog
-
-The repository contains Linux, FreeBSD and Windows provisioning profiles, including Ubuntu, Debian, Fedora, Linux Mint, Arch Linux, Rocky Linux, CentOS Stream, Bedrock Linux, FreeBSD and Windows 11.
-
-Availability in the integrated portal depends on the locally installed and verified template, supported firmware, guest configuration and host capacity. Windows 11 and Ubuntu were demonstrated with real guest boot and HTTPS access. Not every catalog entry has completed end-to-end acceptance on the integrated deployment.
+**University:** Nile University — ITCS School  
+**Course:** CSC311 — Introduction to Computer Architecture  
+**Team:** Four members
 
 ## Architecture
 
-```mermaid
-flowchart TD
-    U["User / Administrator"] --> UI["React + TypeScript dashboard"]
-    UI -->|"HTTPS / authenticated console"| API["FastAPI control plane"]
-    API --> DB[("PostgreSQL")]
-    API -->|"Private Unix socket"| RW["Local runtime worker"]
-    API --> BILL["CloudTokens and admission"]
-    RW --> VM["QEMU / KVM"]
-    RW --> CON["Rootless Podman"]
-    VM --> DISK["QCOW2 overlays and OS templates"]
-    VM --> NET["Per-VM namespace + nftables"]
-    CON --> REG["Docker Hub / local images"]
-    CON --> SCAN["Trivy image scanning"]
-```
+The processor includes a Program Counter, Instruction Memory, Unified Control Unit, Register File, Immediate Generator, ALU, Branch Logic, Data Memory and the required multiplexers. Fetch, decode, execute, memory access and writeback are logical stages within one clock cycle, not a hardware pipeline.
 
-The web application manages accounts and workloads through the control plane. A separate local runtime worker handles the QEMU and Podman operations without inheriting database credentials. The local portal uses persistent database state and a private runtime socket. Independent Libvirt, networking and billing modules support further production-oriented integration and validation.
+| Property | Team design convention |
+|---|---|
+| Instruction width | 32 bits |
+| Data, ALU and PC width | 64 bits |
+| Registers | 32 × 64-bit; x0 is always zero |
+| Clock | Rising edge |
+| Reset | Synchronous active high |
+| Memory | Default 256 instruction words and 256 data doublewords |
+| HDL | Verilog |
 
-### Repository structure
+See [the shared interface contract](docs/interface_contract.md) for exact ports, ALU codes and wiring conventions. These design conventions are for compatibility and are not additional instructor requirements.
+
+## Instruction Scope
+
+The official specification explicitly names the following instructions:
+
+| Category | Instructions |
+|---|---|
+| R-type | add, sub, and, or, xor, sll, srl |
+| I-type | addi, andi, ori, xori |
+| Immediate shifts | slli, srli |
+| Memory | ld, sd |
+| Branches | beq, blt |
+
+The specification is open-ended. Confirm any further required instructions against the instructor-provided test program and agree on the common subset before integration. The current Control Unit also decodes sra, slt, sltu, slti, sltiu, srai, bne, bge, bltu and bgeu; this does not establish that the complete CPU supports them yet.
+
+## Team Responsibilities
+
+| Task | Responsibility | Owner |
+|---|---|---|
+| 1 | ALU and arithmetic logic | Member 1 |
+| 2 | Unified Control Unit and control truth table | Member 2 |
+| 3 | Register File and Immediate Generator | Member 3 |
+| 4 | Program Counter, Branch Logic and PC update | Member 4 |
+| 5 | Instruction Memory, Data Memory and CPU integration | All members |
+
+Each student provides their original Verilog implementation, a simple testbench and a clear module explanation.
+
+## Repository Structure
 
 ```text
-chmod777/
-├── backend/          FastAPI APIs, identity, administration and database
-├── billing/          CloudTokens pricing, wallet, ledger and usage
-├── config/           Shared configuration
-├── contracts/        OpenAPI and integration contracts
-├── docker_management/ Rootless Podman, images and containers
-├── docs/             User manual and project/testing report
-├── frontend/         React dashboard, wizards and browser consoles
-├── integration/      Local portal, runtime worker and host integration
-├── networking/       Network policies, isolation and remote access
-├── provisioning/     OS catalog, templates and guest provisioning
-├── scripts/          Host preparation and authorized lab tooling
-├── tests/            Project-level tests
-├── virtualization/   QEMU/KVM and Libvirt engine
-├── PORTAL-INTEGRATION.md
-└── Start-Integrated-Cloud.cmd
+RISC-V-Single-Cycle-Processor/
+├── rtl/                     # Verilog modules
+├── tb/                      # Testbenches
+├── programs/                # Assembly and machine code
+├── vivado/                  # Local Vivado projects
+├── docs/
+│   ├── diagrams/
+│   ├── individual_reports/
+│   ├── waveforms/
+│   ├── interface_contract.md
+│   ├── control_truth_table.pdf
+│   └── instruction_decoding_table.pdf
+├── .gitignore
+└── README.md
 ```
 
-## Getting started
-
-### 1. Prerequisites
-
-The demonstrated installation uses a prepared Windows machine running Ubuntu 24.04 in WSL2 with working KVM acceleration. A new installation requires appropriate host configuration, not just a repository clone.
-
-- Node.js compatible with the frontend's `package.json`, npm, and Python 3.12.
-- Ubuntu 24.04 with `/dev/kvm`, QEMU, PostgreSQL, nftables and the approved VM network helper.
-- OVMF firmware; swtpm and the required Secure Boot firmware for Windows 11.
-- Rootless Podman and Trivy for container execution and mandatory image scanning.
-- Sufficient CPU, RAM and disk space, and registered, integrity-verified QCOW2 master images.
-- Administrator-approved forwarding and a root-owned guest network helper, configured for the trusted local operator.
-
-See [Portal integration](PORTAL-INTEGRATION.md) and the [host integration guide](virtualization/HOST_INTEGRATION.md) for prerequisites and operational boundaries before configuring a new host.
-
-### 2. Clone the repository
+## Getting Started
 
 ```bash
-git clone https://github.com/yossefelzoghby/chmod777.git
-cd chmod777
+git clone https://github.com/yossefelzoghby/RISC-V-Single-Cycle-Processor.git
+cd RISC-V-Single-Cycle-Processor
 ```
 
-### 3. Launch on the prepared Windows host
+Read `docs/interface_contract.md` before implementing your assigned task. Work directly on `main`, pull the latest changes before editing and stage only your own files. Coordinate any interface changes with the team. No feature branches or CI/CD setup are required.
 
-Run **`Start-Integrated-Cloud.cmd`** from the repository root in Windows (PowerShell example):
+Use Vivado to add RTL files as Design Sources and testbenches as Simulation Sources. Select the appropriate testbench as simulation top and run Behavioral Simulation. A RISC-V assembler can be used to generate machine code for the integrated processor.
 
-```powershell
-.\Start-Integrated-Cloud.cmd
-```
+## Project Status
 
-The launcher builds the API-backed frontend and starts the local PostgreSQL database, runtime worker and HTTPS service in WSL. It can install missing dependencies on first launch, subject to host permissions and installer prompts.
+- [x] Repository structure established.
+- [x] Git ignore rules configured locally.
+- [x] Updated shared interface contract prepared.
+- [ ] Team confirms updated interfaces and instruction scope.
+- [ ] Task 1: ALU — status not yet confirmed.
+- [x] Task 2: Control Unit implementation, truth tables, testbench, module explanation and waveform evidence prepared. Twelve representative instruction intervals were manually verified in Vivado.
+- [ ] Task 3: Register File and Immediate Generator — status not yet confirmed.
+- [ ] Task 4: PC and Branch Logic — status not yet confirmed.
+- [ ] Task 5: Memories and full CPU integration.
+- [ ] Execute and document the instructor-provided test program.
+- [ ] Complete group IEEE report and presentation.
 
-Open **<https://localhost:8443>**, verify the expected local TLS certificate, and sign in using the local account configured by the application. Keep the launcher running while using the portal.
+## Final Submission
 
-The OS master images are not distributed in this repository. The default template location is `~/chmod777_storage/templates`; missing images remain unavailable. Runtime files and credentials are stored outside the repository.
+One team member submits the complete integrated CPU, machine-code memory file, simulation results (PC updates, instruction execution, register writes, ALU outputs, memory reads/writes and branching), IEEE-format PDF report and 10–15 minute presentation. The report must include an introduction, datapath diagram, design methodology, control truth table, module explanations, full simulation waveforms and conclusion. Use the instructor's `Conference-template-letter.doc` template.
 
-### 4. Example workflows
+Individual Verilog submissions must follow `NAME_ID_TASK_NO.v`. The complete project, report and presentation are due during the discussion week before finals. Confirm the exact date and packaging of tasks containing multiple modules with the instructor.
 
-**Virtual machine:** Select Create VM → available operating system → CPU, memory, disk and guest identity → network and connection method → Review → Submit. Alternatively, import a valid JSON configuration using the VM wizard.
+## Academic Integrity
 
-**Container:** Search Docker Hub → pull an explicit image tag → save a Dockerfile → build and scan the image → launch a container → open its terminal → stop or delete it when finished.
-
-See the [user manual](docs/chmod777-User-Manual.docx) for step-by-step examples.
-
-## Testing
-
-Final regression evidence: **25 December 2026**. The table combines the successful backend rerun with unchanged results from the other test suites.
-
-| Test suite | Passed | Failed | Skipped |
-| --- | ---: | ---: | ---: |
-| Backend | 117 | 0 | 0 |
-| Billing | 64 | 0 | 0 |
-| Podman management | 116 | 0 | 0 |
-| Networking | 132 | 0 | 0 |
-| OS provisioning | 288 | 0 | 0 |
-| Virtualization | 203 | 0 | 30 |
-| Integration | 34 | 0 | 0 |
-| **Total** | **954** | **0** | **30** |
-
-Additional verification:
-
-- **192 Python subtests** passed, counted separately.
-- **65 frontend checks and tests** passed (55 core checks and 10 Vitest tests); TypeScript type checking passed.
-- PostgreSQL concurrency testing passed for duplicate-job prevention, quota admission, reserved resource accounting and distinct lifecycle events using synthetic compute.
-- Live PostgreSQL authentication contention and recovery checks passed.
-- Real Ubuntu and Windows 11 boot and HTTPS connectivity were demonstrated.
-- A custom Podman image was built, scanned and run; its terminal returned the expected application output.
-
-To run the automated suites from a prepared development environment with the documented test dependencies and host tools installed:
-
-```bash
-for suite in backend/tests billing/tests docker_management/tests \
-  networking/tests provisioning/tests virtualization/tests integration; do
-  python -m pytest "$suite" -q -p no:cacheprovider || break
-done
-```
-
-Frontend:
-
-```bash
-cd frontend
-npm ci
-npm test
-npm run typecheck
-```
-
-Concurrency tests must use an isolated test database. The separate real Libvirt acceptance procedures require an authorized Linux lab host; do not run them against production workloads.
-
-Full methodology and limitations are recorded in the [project and testing report](docs/chmod777-Project-and-Testing-Report.docx).
-
-## Security and deployment boundaries
-
-The integrated portal demonstrates a **trusted single-operator local deployment**. It is not certified as a secure public multi-tenant cloud. Keep the HTTPS endpoint local; do not expose the runtime socket, credentials, TLS private keys or arbitrary host mounts.
-
-Security-related features include rootless execution, approved image scanning, input validation, constrained guest networking and authenticated console access. The custom Podman AppArmor profile, production host confinement, complete cross-tenant isolation, physical storage quota enforcement and full production billing integration still require separate host-specific validation.
-
-Local image builds use the selected Dockerfile without external context archives or build-network access. The local runtime also restricts arbitrary port publication, host volumes and restart policies. The 30 skipped real Libvirt tests are not counted as passed.
-
-## Documentation
-
-| Guide | Description |
-| --- | --- |
-| [User manual](docs/chmod777-User-Manual.docx) | Launching and using the portal, VM creation and container workflows |
-| [Project and testing report](docs/chmod777-Project-and-Testing-Report.docx) | Architecture, requirements traceability, verification results and limitations |
-| [Portal integration](PORTAL-INTEGRATION.md) | Host prerequisites, startup and local security boundary |
-| [Virtualization engine](virtualization/README.md) | QEMU/KVM and independent Libvirt implementation |
-| [Authorized host integration](virtualization/HOST_INTEGRATION.md) | Lab installation and real acceptance procedures |
-| [Network security](networking/README.md) | Network policy, admission and isolation |
-| [OS provisioning](provisioning/README.md) | Templates and guest setup |
-| [Podman runtime](docker_management/README.md) | Container management and image workflows |
-| [CloudTokens billing](billing/README.md) | Pricing and usage accounting |
-| [Backend](backend/README.md) | API and control plane |
-| [Frontend](frontend/README.md) | Web interface and development |
-| [OpenAPI contract](contracts/openapi.yaml) | API schema |
-
-## Team and development
-
-Developed collaboratively for the Cloud Computing and Networking course at Nile University. The six technical areas are virtualization, OS provisioning, networking and security, Podman and billing, backend and administration, and the frontend experience.
-
-Use feature branches and review changes before merging into the shared codebase. Keep VM images, databases, credentials, runtime data and private logs out of Git; use only approved templates and test infrastructure.
-
----
-
-<div align="center">
-
-**chmod777** — Learn cloud computing by building and operating a cloud platform.
-
-</div>
+All submitted work must be original. Do not copy external Verilog code or design files. Every member must understand and explain their implementation. Report only actual simulation results.
