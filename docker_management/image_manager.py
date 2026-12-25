@@ -226,7 +226,7 @@ class ImageManager:
             self._owned[str(parsed)] = str(parsed)
         else:
             job.state = "failed"
-            job.error = (result.stderr or result.stdout)[:400]
+            job.error = (result.stderr or result.stdout)[-4000:]
             job.progress.append(job.error)
         return job
 
@@ -287,7 +287,7 @@ class ImageManager:
             self._owned[str(parsed_tag)] = str(parsed_tag)
         else:
             job.state = "failed"
-            job.error = (result.stderr or result.stdout)[:400]
+            job.error = (result.stderr or result.stdout)[-4000:]
             job.progress.append(job.error)
         return job
 

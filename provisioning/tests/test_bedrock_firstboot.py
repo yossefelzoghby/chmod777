@@ -91,9 +91,11 @@ class BedrockFirstbootTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             guest_firstboot.validate_config(config)
 
-    def test_password_rejected(self):
+    def test_password_accepted(self):
         config = self.config()
         config["desktop_password_hash"] = "$6$salt$" + "A" * 86
+        self.assertEqual(guest_firstboot.validate_config(config)[3],config["desktop_password_hash"])
+        config["desktop_password_hash"]="not-a-hash"
         with self.assertRaises(ValueError):
             guest_firstboot.validate_config(config)
 

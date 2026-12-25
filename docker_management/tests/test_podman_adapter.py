@@ -84,6 +84,21 @@ class ArgvValidationTests(unittest.TestCase):
         with self.assertRaises(PolicyViolation):
             self.adapter.run(["create", "--volume", "/etc:/host-etc", "img:1"])
 
+    def test_policy_generated_tmpfs_is_allowed(self):
+        spec = "/tmp:rw,noexec,nosuid,size=64m"
+        result = self.adapter.run(["create", "--tmpfs", spec, "img:1", "sleep", "3600"])
+        self.assertEqual(result.returncode, 0)
+
+    def test_tmpfs_exception_does_not_allow_host_binds(self):
+        for flag, spec in (
+            ("--volume", "/tmp:rw,noexec,nosuid,size=64m"),
+            ("-v", "/tmp:rw,noexec,nosuid,size=64m"),
+            ("--tmpfs", "/etc:/host-etc"),
+            ("--tmpfs", "/tmp:rw,size=64m"),
+        ):
+            with self.assertRaises(PolicyViolation, msg=spec):
+                self.adapter.run(["create", flag, spec, "img:1"])
+
     def test_socket_reference_is_refused(self):
         with self.assertRaises(PolicyViolation):
             self.adapter.run(["create", "--volume", "vol:/run/podman/podman.sock", "img:1"])

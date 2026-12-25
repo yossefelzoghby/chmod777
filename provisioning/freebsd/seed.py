@@ -35,13 +35,16 @@ def create_freebsd_seed(
     vm_id,
     hostname,
     username,
-    ssh_public_key
+    ssh_public_key,
+    *,
+    desktop_password_hash=None
 ):
     config = generate_freebsd_config(
         vm_id,
         hostname,
         username,
-        ssh_public_key
+        ssh_public_key,
+        desktop_password_hash=desktop_password_hash
     )
 
     initialize_freebsd_storage()

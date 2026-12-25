@@ -81,12 +81,9 @@ class LinuxFirstbootTests(unittest.TestCase):
                 password_hash="PlaintextPassword123"
             )
 
-    def test_arch_password_rejected(self):
-        with self.assertRaises(ValueError):
-            self.generate_config(
-                os_id="arch-linux",
-                password_hash=self.password_hash
-            )
+    def test_arch_password_accepted(self):
+        config=self.generate_config(os_id="arch-linux",password_hash=self.password_hash)
+        self.assertEqual(config["desktop_password_hash"],self.password_hash)
 
     def test_arch_without_password_supported(self):
         config = self.generate_config(
@@ -150,15 +147,9 @@ class LinuxFirstbootTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             guest_firstboot.validate_config(config)
 
-    def test_guest_rejects_arch_password(self):
-        config = self.generate_config(
-            os_id="arch-linux"
-        )
-
-        config["desktop_password_hash"] = self.password_hash
-
-        with self.assertRaises(ValueError):
-            guest_firstboot.validate_config(config)
+    def test_guest_accepts_arch_password(self):
+        config = self.generate_config(os_id="arch-linux",password_hash=self.password_hash)
+        self.assertEqual(guest_firstboot.validate_config(config)[3],self.password_hash)
 
     def test_mint_password_capability(self):
         self.assertTrue(
@@ -167,14 +158,14 @@ class LinuxFirstbootTests(unittest.TestCase):
             )
         )
 
-    def test_unsupported_password_capabilities(self):
+    def test_extended_password_capabilities(self):
         for os_id in (
             "arch-linux",
             "freebsd",
             "bedrock-linux"
         ):
             with self.subTest(os_id=os_id):
-                self.assertFalse(
+                self.assertTrue(
                     seed_manager.supports_desktop_password(
                         os_id
                     )

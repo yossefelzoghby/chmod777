@@ -50,11 +50,21 @@ def create_component(root, configuration_pass):
     )
 
 
+def validate_custom_password(password, username):
+    if not isinstance(password, str) or not 12 <= len(password) <= 64 or not password.isascii() or not password.isprintable() or not all((
+        any(c.isupper() for c in password), any(c.islower() for c in password),
+        any(c.isdigit() for c in password), any(not c.isalnum() and not c.isspace() for c in password)
+    )) or username.lower() in password.lower():
+        raise ValueError("Use a Windows password of 12–64 printable ASCII characters with uppercase, lowercase, number and symbol; omit the username.")
+
+
 def generate_unattend_xml(
     vm_id,
     os_id,
     computer_name,
-    username
+    username,
+    *,
+    password=None
 ):
 
     identity = generate_windows_identity(
@@ -64,7 +74,10 @@ def generate_unattend_xml(
         username
     )
 
-    password = generate_secure_password()
+    if password is None:
+        password = generate_secure_password()
+    else:
+        validate_custom_password(password,identity["username"])
 
     root = ET.Element(
         f"{{{UNATTEND_NS}}}unattend"

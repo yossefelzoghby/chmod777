@@ -1,0 +1,19 @@
+.live-shell .topbar{justify-content:space-between}
+.live-banner{padding:10px 28px;background:#edf4ff;color:#24447a;font-size:12px;border-bottom:1px solid #d8e3f7}
+.live-form{display:grid;gap:16px;max-width:620px}
+.live-form label{display:grid;gap:7px;font-weight:600}
+.live-form button{justify-self:start}
+.live-profile{display:grid;gap:8px;border:1px solid var(--border);border-radius:10px;padding:15px;background:var(--bg)}
+.live-profile .badge{justify-self:start}
+.live-catalog{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.live-catalog .panel{display:flex;flex-direction:column;gap:10px}
+.live-catalog .btn{align-self:flex-start;margin-top:auto}
+.live-service{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--border)}
+.live-service:last-child{border:0}
+.live-wrap{flex-wrap:wrap}
+.live-specs{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:12px;margin:8px 0 18px}
+.live-specs>div{display:grid;gap:5px;background:var(--bg);border:1px solid var(--border);padding:12px;border-radius:8px}
+.live-console-tools{margin-bottom:12px}
+.live-console{width:100%;height:clamp(360px,65vh,950px);background:#252525;border-radius:9px;overflow:hidden}
+.live-login{max-width:480px;margin:12vh auto;padding:32px;display:grid;gap:17px}
+.live-login svg{color:var(--primary)}

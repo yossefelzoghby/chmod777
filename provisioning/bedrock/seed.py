@@ -40,14 +40,17 @@ def create_bedrock_seed(
     vm_id,
     hostname,
     username,
-    ssh_public_key
+    ssh_public_key,
+    *,
+    desktop_password_hash=None
 ):
 
     config = generate_bedrock_config(
         vm_id,
         hostname,
         username,
-        ssh_public_key
+        ssh_public_key,
+        desktop_password_hash=desktop_password_hash
     )
 
     initialize_bedrock_storage()

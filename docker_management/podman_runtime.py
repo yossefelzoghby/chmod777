@@ -148,6 +148,7 @@ class AdapterConfig:
     max_output_bytes: int = 512 * 1024
     require_rootless: bool = True
     require_cgroup_v2: bool = True
+    build_with_cgroupfs: bool = False
     allowed_oci_runtimes: tuple = ("crun", "runc")
 
 
@@ -203,12 +204,16 @@ class PodmanAdapter:
         for flag in FORBIDDEN_FLAGS:
             if flag in joined:
                 raise PolicyViolation(f"forbidden Podman flag {flag!r}")
-        for part in cleaned[2:]:
+        for index, part in enumerate(cleaned[2:], start=2):
             if _CONTROL_CHARS.search(part):
                 raise ValidationError("argument contains control characters")
             if any(fragment in part for fragment in FORBIDDEN_PATH_PARTS):
                 raise PolicyViolation("container runtime sockets may not be mounted or referenced")
             if part.startswith("/") and self._is_host_bind(part):
+                # The policy-generated tmpfs is an in-container RAM mount, not a host bind.
+                if (subcommand == "create" and cleaned[index - 1] == "--tmpfs"
+                        and re.fullmatch(r"/tmp:rw,noexec,nosuid,size=[1-9][0-9]{0,3}m", part)):
+                    continue
                 raise PolicyViolation("host path binds are not permitted")
         return cleaned
 
@@ -220,6 +225,8 @@ class PodmanAdapter:
     # -- execution --------------------------------------------------------
     def run(self, args: Sequence[str], timeout: Optional[float] = None) -> CommandResult:
         argv = self.validate_argv([self.config.binary, *args])
+        if self.config.build_with_cgroupfs and argv[1] == "build":
+            argv.insert(1, "--cgroup-manager=cgroupfs")
         binary = shutil.which(self.config.binary) or self.config.binary
         started = time.monotonic()
         try:
@@ -244,6 +251,8 @@ class PodmanAdapter:
         duration = time.monotonic() - started
         stdout, truncated_out = self._bound(completed.stdout)
         stderr, truncated_err = self._bound(completed.stderr)
+        if argv[1] == "create" and completed.returncode != 0:
+            print("Podman create failed:", stderr[-4000:], flush=True)
         return CommandResult(
             argv=tuple(argv),
             returncode=completed.returncode,

@@ -26,13 +26,7 @@ def supports_desktop_password(os_id):
 
     method = template["provisioning_method"]
 
-    return (
-        method == "cloud_init"
-        or (
-            method == "linux_firstboot"
-            and os_id == "linux-mint"
-        )
-    )
+    return method in SUPPORTED_METHODS
 
 
 def create_provisioning_seed(
@@ -86,20 +80,20 @@ def create_provisioning_seed(
 
         result = create_freebsd_seed(
             vm_id=vm_id,
-            os_id=os_id,
             hostname=hostname,
             username=username,
-            ssh_public_key=ssh_public_key
+            ssh_public_key=ssh_public_key,
+            desktop_password_hash=password_hash
         )
 
     elif method == "bedrock_firstboot":
 
         result = create_bedrock_seed(
             vm_id=vm_id,
-            os_id=os_id,
             hostname=hostname,
             username=username,
-            ssh_public_key=ssh_public_key
+            ssh_public_key=ssh_public_key,
+            desktop_password_hash=password_hash
         )
 
     else:

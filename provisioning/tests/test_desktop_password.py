@@ -210,8 +210,8 @@ class TestDesktopPassword(unittest.TestCase):
         with self.assertRaises(ValueError):
             seed_manager.create_provisioning_seed(
                 self.vm_id,
-                "freebsd",
-                "freebsd-test",
+                "windows-11",
+                "windows-test",
                 "tenantuser",
                 self.public_key,
                 desktop_password_hash=self.password_hash

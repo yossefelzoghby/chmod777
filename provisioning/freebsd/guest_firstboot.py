@@ -25,6 +25,14 @@ def run_command(*arguments):
     )
 
 
+def validate_desktop_password_hash(value):
+    if value is None:
+        return None
+    if not isinstance(value, str) or not re.fullmatch(r"\$6\$[./A-Za-z0-9]{1,16}\$[./A-Za-z0-9]{86}", value):
+        raise ValueError("Invalid desktop password hash.")
+    return value
+
+
 def validate_config(config):
     if not isinstance(config, dict):
         raise ValueError("Invalid configuration.")
@@ -95,6 +103,7 @@ def validate_config(config):
     if result.returncode != 0:
         raise ValueError("Invalid SSH public key.")
 
+    validate_desktop_password_hash(config.get("desktop_password_hash"))
     return hostname.lower(), username, public_key
 
 
@@ -103,7 +112,8 @@ def configure_hostname(hostname):
     run_command("hostname", hostname)
 
 
-def configure_user(username, public_key):
+def configure_user(username, public_key, desktop_password_hash=None):
+    password_hash = validate_desktop_password_hash(desktop_password_hash)
     try:
         pwd.getpwnam(username)
     except KeyError:
@@ -131,6 +141,17 @@ def configure_user(username, public_key):
         "-w", "no"
     )
 
+    if password_hash is not None:
+        result = subprocess.run(
+            ["pw", "usermod", "-n", username, "-H", "0"],
+            input=password_hash + "\n", capture_output=True, text=True, timeout=30
+        )
+        if result.returncode != 0:
+            raise RuntimeError("Guest password configuration failed.")
+        records = [line.split(":", 2) for line in Path("/etc/master.passwd").read_text().splitlines()]
+        matches = [fields[1] for fields in records if len(fields) >= 2 and fields[0] == username]
+        if matches != [password_hash]:
+            raise RuntimeError("Guest password activation verification failed.")
     account = pwd.getpwnam(username)
 
     groups = {
@@ -255,7 +276,7 @@ def apply_firstboot():
 
     configure_ssh_security()
     configure_hostname(hostname)
-    configure_user(username, public_key)
+    configure_user(username, public_key, config.get("desktop_password_hash"))
     configure_network()
 
     STATE_DIR.mkdir(mode=0o700, exist_ok=True)

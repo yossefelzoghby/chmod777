@@ -2,11 +2,11 @@ export type Role = 'user'|'admin';
 export type State = 'creating'|'stopped'|'running'|'paused'|'stopping'|'failed'|'deleting'|'deleted';
 export type Kind = 'vm'|'container';
 export type ConsoleKind = 'ssh'|'vnc'|'terminal';
-export interface User {user_id:string;username:string;email:string;role:Role;status:'active'|'inactive'|'deleted';last_login:string;balance:number;quota:Quota;vm_count?:number;container_count?:number}
+export interface User {user_id:string;username:string;email:string;role:Role;status:'active'|'inactive'|'deleted';last_login:string;dashboard_session_seconds?:number;balance:number;quota:Quota;vm_count?:number;container_count?:number}
 export interface Quota {cpu:number;ram_mib:number;disk_gib:number;resources:number}
 export interface SessionAccount {user:User;csrf_token:string;expires_at:string}
 export interface LoginResult {account?:SessionAccount;mfa_required?:boolean;challenge_id?:string}
-export interface OS {id:string;name:string;family:string;version:string;logo:string;recommended:string;support:string;available:boolean;ssh:boolean;vnc:boolean;min_cpu:number;min_ram_mib:number;min_disk_gib:number}
+export interface OS {id:string;name:string;family:string;version:string;logo:string;recommended:string;support:string;available:boolean;ssh:boolean;vnc:boolean;guest_password_mode?:"automatic"|"unsupported"|"manual";min_cpu:number;min_ram_mib:number;min_disk_gib:number}
 export interface Resource {resource_id:string;kind:Kind;name:string;os_id?:string;image?:string;state:State;cpu:number;ram_mib:number;disk_gib:number;private_ip?:string;network:string;created_at:string;runtime_seconds:number;cost:number;rate:number;ports?:string[];volume?:string;connection?:'ssh'|'vnc'|'both';updated_at:string;billing_status?:'stopped_for_billing'}
 export interface VMConfig {name:string;os_id:string;vcpu:number;ram_mib:number;disk_gib:number;hostname:string;guest_username:string;password?:string;ssh_public_key?:string;network:string;connection:'ssh'|'vnc'|'both'}
 export interface ContainerConfig {name:string;source:'existing'|'registry'|'build';image:string;cpu:number;ram_mib:number;disk_gib:number;network:string;ports:string[];command:string[];environment:{name:string;value:string;secret:boolean}[];restart_policy:'no'|'on-failure'|'always';dockerfile_id?:string;volume?:string}

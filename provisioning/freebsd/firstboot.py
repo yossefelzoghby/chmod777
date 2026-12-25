@@ -5,7 +5,8 @@ from provisioning.template_manager import validate_vm_id
 from provisioning.cloud_init.generator import (
     validate_hostname,
     validate_username,
-    validate_ssh_key
+    validate_ssh_key,
+    validate_desktop_password_hash
 )
 
 
@@ -13,7 +14,9 @@ def generate_freebsd_config(
     vm_id,
     hostname,
     username,
-    ssh_public_key
+    ssh_public_key,
+    *,
+    desktop_password_hash=None
 ):
     validate_vm_id(vm_id)
 
@@ -33,7 +36,7 @@ def generate_freebsd_config(
         raise ValueError("Reserved FreeBSD username.")
     public_key = validate_ssh_key(ssh_public_key)
 
-    return {
+    config = {
         "schema_version": 1,
         "vm_id": vm_id,
         "os_id": "freebsd",
@@ -57,3 +60,8 @@ def generate_freebsd_config(
         "status": "configuration_prepared",
         "approved_for_deployment": False
     }
+
+    password_hash = validate_desktop_password_hash(desktop_password_hash)
+    if password_hash is not None:
+        config["desktop_password_hash"] = password_hash
+    return config

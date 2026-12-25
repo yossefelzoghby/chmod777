@@ -44,12 +44,6 @@ def generate_firstboot_config(
         desktop_password_hash
     )
 
-    if password_hash is not None and os_id != "linux-mint":
-        raise ValueError(
-            "Desktop password provisioning is not supported "
-            "for this operating system."
-        )
-
     config = {
         "schema_version": 1,
         "vm_id": vm_id,

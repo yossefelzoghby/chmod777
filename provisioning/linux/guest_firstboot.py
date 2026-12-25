@@ -149,12 +149,6 @@ def validate_config(config):
         config.get("desktop_password_hash")
     )
 
-    if password_hash is not None and os_id != "linux-mint":
-        raise ValueError(
-            "Desktop password provisioning is not supported "
-            "for this operating system."
-        )
-
     return (
         hostname.lower(),
         username,

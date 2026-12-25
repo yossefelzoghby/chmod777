@@ -8,7 +8,7 @@ except ImportError:
 import copy
 from pathlib import Path
 from uuid import uuid4
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from .validators import VMError, authorize, require_active, validate_uuid, validate_config, validate_name, validate_integer
 from .domain_builder import generate_mac
 from .event_store import utc_now
@@ -25,11 +25,12 @@ from .real_domain_security import resolve_network
 
 class RealVMManager:
 
-    def __init__(self, *, db_path, approved_templates, approved_networks, storage_root, context_provider):
+    def __init__(self, *, db_path, approved_templates, approved_networks, storage_root, context_provider, network_adapter=None):
         if fcntl is None:
             raise VMError("HOST_UNSUPPORTED", "Real engine requires Linux.")
         if not callable(context_provider):
             raise VMError('INVALID_CONTEXT_PROVIDER', 'Trusted account provider required.')
+        self.network_adapter = network_adapter
         self.context_provider = context_provider
         self.storage_root = Path(storage_root)
         self.db_path = Path(db_path)
@@ -111,6 +112,20 @@ class RealVMManager:
         except self.hypervisor.libvirt.libvirtError:
             raise VMError("NETWORK_UNAVAILABLE", "Approved network is unavailable.") from None
         return name
+
+    def _approved_domain_xml(self, vm, xml, context):
+        adapter = getattr(self, 'network_adapter', None)
+        if adapter is None:
+            return xml
+        from .network_integration import attach_approved_nic
+        return attach_approved_nic(adapter, vm, xml, context)
+
+    def _network_admission(self, vm, context):
+        adapter = getattr(self, 'network_adapter', None)
+        if adapter is None:
+            return nullcontext()
+        from .network_integration import admission
+        return admission(adapter, vm, context)
 
     def _verify_domain(self, vm, profile=None, require_confinement=True):
         profile = profile or self._profile(vm)
@@ -223,6 +238,7 @@ class RealVMManager:
                     self.store.append_event(conn, vm, 'storage_allocated', 'creating', 'creating', context)
                 disk_path = self.disks.get_internal_path(vm['disk'], owner_id)
                 vm['domain_xml'] = build_real_domain_xml(vm, disk_path, network_ref, profile)
+                vm['domain_xml'] = self._approved_domain_xml(vm, vm['domain_xml'], context)
                 self._save(vm)
                 state = self.hypervisor.create(vm_id, vm['domain_xml'])
                 self._verify_domain(vm, profile)
@@ -276,13 +292,17 @@ class RealVMManager:
                 self._verify_domain(vm)
                 self._verify_offline_disk(vm)
                 self._check_capacity(vm, exclude_vm_id=vm_id, starting=True)
-                state = self.hypervisor.transition(vm_id, 'start')
-                self._confirm_activated(vm)
+                with self._network_admission(vm, context):
+                    state = self.hypervisor.transition(vm_id, 'start')
+                    self._confirm_activated(vm)
                 return self._finish(vm, state, 'restarted', context)
-            state = self.hypervisor.transition(vm_id, action)
             if action in {"start", "resume"}:
-                self._confirm_activated(vm)
-            elif action == "pause":
+                with self._network_admission(vm, context):
+                    state = self.hypervisor.transition(vm_id, action)
+                    self._confirm_activated(vm)
+            else:
+                state = self.hypervisor.transition(vm_id, action)
+            if action == "pause":
                 self._verify_domain(vm)
             event_names = {'start': 'started', 'shutdown': 'stopped', 'force_stop': 'force_stopped', 'pause': 'paused', 'resume': 'resumed'}
             return self._finish(vm, state, event_names[action], context)

@@ -1,0 +1,55 @@
+#!/bin/bash
+set -euo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+[[ $EUID == 0 && ${SUDO_UID:-0} != 0 && ${SUDO_UID:-} =~ ^[0-9]+$ && ${SUDO_GID:-} =~ ^[0-9]+$ ]]
+[[ $# -ge 2 && $2 =~ ^[0-9a-f]{8}$ ]]
+action=$1; id=$2; shift 2
+ns=c7-$id; dev=c7h$id; tab=c7_$id
+# 16384 distinct /30 networks within 10.252.0.0/16.
+n=$((16#$id % 16384 * 4)); host=10.252.$((n/256)).$((n%256+1)); guest=10.252.$((n/256)).$((n%256+2))
+case "$action" in
+setup)
+ [[ $# == 0 ]]; [[ $(sysctl -n net.ipv4.ip_forward) == 1 ]]
+ exec 9>/run/lock/chmod777-guest-network.lock; flock 9
+ ! ip netns list | grep -Eq "^$ns( |$)" && ! ip link show "$dev" >/dev/null 2>&1
+ ! ip -4 route show exact "10.252.$((n/256)).$((n%256))/30" | grep -q .
+ ip netns add "$ns"
+ cleanup(){ ip netns del "$ns" || true; nft delete table inet "$tab" || true; rm -f "/etc/netns/$ns/resolv.conf"; rmdir "/etc/netns/$ns" || true; }
+ trap cleanup ERR
+ mkdir -p "/etc/netns/$ns"; printf 'nameserver 1.1.1.1\nnameserver 8.8.8.8\n' > "/etc/netns/$ns/resolv.conf"
+ ip link add "$dev" type veth peer name c7peer netns "$ns"
+ ip addr add "$host/30" dev "$dev"
+ ip -n "$ns" addr add "$guest/30" dev c7peer
+ nft -f - <<NFT
+table inet $tab {
+ chain input { type filter hook input priority -20; policy accept; iifname "$dev" ct state established,related accept; iifname "$dev" drop; }
+ chain forward { type filter hook forward priority -20; policy accept;
+ iifname "$dev" meta nfproto ipv6 drop
+ iifname "$dev" ip saddr != $guest drop
+ iifname "$dev" ct state invalid drop
+ iifname "$dev" ip daddr { 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16, 198.18.0.0/15, 224.0.0.0/4, 240.0.0.0/4 } drop
+ iifname "$dev" oifname != "eth0" drop
+ oifname "$dev" ip saddr "$host" ip daddr "$guest" tcp dport 2222 ct state new accept
+ oifname "$dev" ct state established,related accept
+ oifname "$dev" drop
+ }
+ chain postrouting { type nat hook postrouting priority 100; policy accept; ip saddr $guest oifname "eth0" masquerade; }
+}
+NFT
+ ip link set "$dev" up; ip -n "$ns" link set lo up; ip -n "$ns" link set c7peer up
+ ip -n "$ns" route add default via "$host"
+ trap - ERR
+ printf '%s\n' "$guest"
+ ;;
+enter)
+ [[ $# -gt 0 && $1 == qemu-system-x86_64 ]]; shift
+ nft list table inet "$tab" >/dev/null
+ exec ip netns exec "$ns" setpriv --reuid "$SUDO_UID" --regid "$SUDO_GID" --init-groups --no-new-privs /usr/bin/qemu-system-x86_64 "$@"
+ ;;
+cleanup)
+ [[ $# == 0 ]]; exec 9>/run/lock/chmod777-guest-network.lock; flock 9
+ if ip netns list | grep -Eq "^$ns( |$)"; then [[ -z $(ip netns pids "$ns") ]]; ip netns del "$ns"; fi
+ if nft list table inet "$tab" >/dev/null 2>&1; then nft delete table inet "$tab"; fi
+ rm -f "/etc/netns/$ns/resolv.conf"; rmdir "/etc/netns/$ns" 2>/dev/null || true
+ ;;
+*) exit 2;; esac

@@ -55,8 +55,18 @@ class ContainerCreate(Strict):
 
 class DockerfileCreate(Strict):
     format: Literal['Dockerfile','Containerfile']='Dockerfile'
-    name: str = Field(min_length=1,max_length=100,pattern=r'^[a-zA-Z0-9_.-]+$')
+    name: str = Field(min_length=1,max_length=100,pattern=r'^[a-zA-Z0-9_.-]+(?:/[a-zA-Z0-9_.-]+)*$')
     content: str = Field(min_length=1,max_length=65536)
+
+    @model_validator(mode='after')
+    def validate_workspace_path(self):
+        parts = self.name.split('/')
+        if any(part in ('.', '..') for part in parts):
+            raise ValueError('invalid workspace path')
+        if len(parts) > 1 and parts[-1] != self.format:
+            raise ValueError('Dockerfile path must match its format')
+        return self
+
 
 class PullImage(Strict):
     reference: str = Field(min_length=1,max_length=200,pattern=r'^docker\.io/[a-z0-9][a-z0-9_.-]*/[a-z0-9][a-z0-9_.-]*:[a-zA-Z0-9_.-]+$')

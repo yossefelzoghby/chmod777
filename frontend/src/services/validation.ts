@@ -13,9 +13,16 @@ export function validateVM(v:VMConfig,os?:OS):string[] {
  if(!v.network)errors.push('Select an approved network.');
  if(!['ssh','vnc','both'].includes(v.connection)||(os&&((v.connection!=='vnc'&&!os.ssh)||(v.connection!=='ssh'&&!os.vnc))))errors.push('Select a supported console.');
  if(v.ssh_public_key&&!/^(ssh-(ed25519|rsa)|ecdsa-sha2-nistp(256|384|521)) [A-Za-z0-9+/=]+(?: [^\r\n]*)?$/.test(v.ssh_public_key))errors.push('Enter an SSH public key, not a private key.');
- if(v.password&&(typeof v.password!=='string'||v.password.length<8))errors.push('Guest password must contain at least 8 characters.');
+ if(os?.guest_password_mode==='automatic'){
+  if(os.id==='win11'){
+   if(!/^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,13}[a-zA-Z0-9])?$/.test(v.hostname)||/^\d+$/.test(v.hostname))errors.push('Windows hostname must be 1–15 characters and not all digits.');
+   if(!/^[a-zA-Z][a-zA-Z0-9_-]{0,19}$/.test(v.guest_username)||['administrator','admin','guest','defaultaccount','wdagutilityaccount','system','root'].includes(v.guest_username.toLowerCase()))errors.push('Choose a valid Windows guest username.');
+   if(typeof v.password!=='string'||!/^[ -~]{12,64}$/.test(v.password)||!/[A-Z]/.test(v.password)||!/[a-z]/.test(v.password)||!/[0-9]/.test(v.password)||!/[!-\/:-@\[-`{-~]/.test(v.password)||v.password.toLowerCase().includes(v.guest_username.toLowerCase()))errors.push('Windows password: 12–64 printable ASCII characters, including uppercase, lowercase, number and symbol; omit the username.');
+  }else if(typeof v.password!=='string'||[...v.password].length<12||new TextEncoder().encode(v.password).length>128||/[\u0000-\u001f\u007f-\u009f]/.test(v.password))errors.push('Choose a guest password of at least 12 characters and at most 128 UTF-8 bytes, without control characters.');
+ }else if(v.password&&(typeof v.password!=='string'||v.password.length<8))errors.push('Guest password must contain at least 8 characters.');
+ if(os?.guest_password_mode&&os.guest_password_mode!=='automatic'&&v.password)errors.push('This template cannot provision a custom guest password from the website.');
  if(v.ssh_public_key&&!os?.ssh)errors.push('SSH public key is not supported by this template.');
- if(!v.password&&!v.ssh_public_key)errors.push('Supply a guest password or SSH public key.');
+ if(v.network!=='isolated-offline'&&!v.password&&!v.ssh_public_key)errors.push('Supply a guest password or SSH public key.');
  return errors;
 }
 export function validateContainer(v:ContainerConfig):string[]{const e:string[]=[];if(!safeName(v.name))e.push('Invalid container name.');if(!['existing','registry','build'].includes(v.source)||typeof v.image!=='string'||!v.image.trim()||!/^[a-zA-Z0-9][a-zA-Z0-9._/:@-]{0,254}$/.test(v.image))e.push('Select a valid image.');if(v.source==='build'&&!v.dockerfile_id)e.push('Select a Dockerfile.');if(!Number.isFinite(v.cpu)||v.cpu<0.25||v.cpu>64)e.push('CPU must be between 0.25 and 64.');if(!integer(v.ram_mib,128,131072)||!integer(v.disk_gib,1,2048))e.push('Invalid memory or storage allocation.');if(!v.network)e.push('Select an approved network.');if(v.ports.some(p=>!/^\d{1,5}\/(tcp|udp)$/.test(p)||Number(p.split('/')[0])<1||Number(p.split('/')[0])>65535))e.push('Ports must be guest ports, e.g. 8080/tcp.');if(v.environment.some(x=>!/^[_A-Za-z][_A-Za-z0-9]*$/.test(x.name)))e.push('Invalid environment variable name.');if(v.volume&&!safeName(v.volume))e.push('Volume must be an approved logical name, not a path.');return e;}

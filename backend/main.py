@@ -1,3 +1,4 @@
+import asyncio
 """Independent mock control-plane implementation."""
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -102,7 +103,13 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
         raise RuntimeError('SQLite is only allowed for isolated unit tests')
     if not sqlite and not settings.database_url.startswith('postgresql'):
         raise RuntimeError('PostgreSQL required')
-    engine = create_engine(settings.database_url, hide_parameters=True, **({'connect_args': {'check_same_thread': False}, 'poolclass': StaticPool} if sqlite else {'pool_pre_ping': True}))
+    engine = create_engine(settings.database_url, hide_parameters=True, **({'connect_args': {'check_same_thread': False}, 'poolclass': StaticPool} if sqlite else {
+        'pool_pre_ping': True,
+        'pool_timeout': 15,
+        'connect_args': {
+            'options': '-c lock_timeout=5000 -c statement_timeout=30000'
+        }
+    }))
     if sqlite:
         from sqlalchemy import event
         @event.listens_for(engine, 'connect')
@@ -134,19 +141,21 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
             response = JSONResponse(status_code=403, content={'error': {'code': 'invalid_origin', 'message': 'Request rejected'}, 'request_id': request.state.request_id})
         else:
             response = await call_next(request)
-        failed_admin = getattr(request.state, 'admin_attempt', None) if response.status_code >= 400 else None
-        failed_privileged_request=(response.status_code>=400 and request.url.path.startswith('/api/v1/admin/') and request.method not in {'GET','HEAD','OPTIONS'})
-        if response.status_code in {401,403,429} or failed_admin or failed_privileged_request or (response.status_code==404 and getattr(request.state,'authenticated',False)):
-            with factory.begin() as audit_db:
-                audit_db.add(SecurityEvent(request_id=request.state.request_id,code=f'http_{response.status_code}',actor_id=getattr(request.state,'actor_id',None)))
-                # Persist known-target failed admin actions after the request transaction rolls back.
-                if failed_admin:
-                    actor, target, action, reason = failed_admin
-                    if audit_db.get(User, actor) and audit_db.get(User, target):
-                        audit_db.add(AuditLog(actor_id=actor,target_id=target,action=action,reason=reason,request_id=request.state.request_id,result='failed'))
-        if getattr(request.state,'billing_denial',False) and getattr(request.state,'authenticated',False):
-            with factory.begin() as billing_db:
-                billing_db.add(Notification(owner_id=request.state.actor_id,code='insufficient_balance'))
+        def persist_security_events():
+            failed_admin = getattr(request.state, 'admin_attempt', None) if response.status_code >= 400 else None
+            failed_privileged_request=(response.status_code>=400 and request.url.path.startswith('/api/v1/admin/') and request.method not in {'GET','HEAD','OPTIONS'})
+            if response.status_code in {401,403,429} or failed_admin or failed_privileged_request or (response.status_code==404 and getattr(request.state,'authenticated',False)):
+                with factory.begin() as audit_db:
+                    audit_db.add(SecurityEvent(request_id=request.state.request_id,code=f'http_{response.status_code}',actor_id=getattr(request.state,'actor_id',None)))
+                    # Persist known-target failed admin actions after the request transaction rolls back.
+                    if failed_admin:
+                        actor, target, action, reason = failed_admin
+                        if audit_db.get(User, actor) and audit_db.get(User, target):
+                            audit_db.add(AuditLog(actor_id=actor,target_id=target,action=action,reason=reason,request_id=request.state.request_id,result='failed'))
+            if getattr(request.state,'billing_denial',False) and getattr(request.state,'authenticated',False):
+                with factory.begin() as billing_db:
+                    billing_db.add(Notification(owner_id=request.state.actor_id,code='insufficient_balance'))
+        await asyncio.to_thread(persist_security_events)
         response.headers['X-Request-ID'] = request.state.request_id
         response.headers['Cache-Control'] = 'no-store'
         response.headers['X-Content-Type-Options'] = 'nosniff'
@@ -218,15 +227,48 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
         except (ValueError, TypeError): return
         request.state.admin_attempt=(actor.id,target,action,reason)
 
-    def current(request: Request, s: Session = Depends(db)):
+    def current(request: Request, s: Session = Depends(db, scope="function")):
         token = request.cookies.get(COOKIE)
         if not token:
             fail(401,'not_authenticated')
         # Lock user first, then session: same order as account revocation.
         token_hash = digest(token)
         user_id = s.scalar(select(AuthSession.user_id).where(AuthSession.token_hash == token_hash))
-        u = s.scalar(select(User).where(User.id == user_id).with_for_update()) if user_id else None
-        sess = s.scalar(select(AuthSession).where(AuthSession.token_hash == token_hash).with_for_update()) if u else None
+        if user_id is None:
+            fail(401, 'not_authenticated')
+
+        # Do not hold authentication locks during slow dashboard polling.
+        path = request.url.path
+        polling = not sqlite and (
+            (request.method == "GET"
+             and path.startswith("/api/v1/portal/")
+             and not path.startswith("/api/v1/portal/admin/"))
+            or (request.method == "POST"
+                and path == "/api/v1/account/heartbeat")
+        )
+
+        if polling:
+            u = s.scalar(
+                select(User).where(User.id == user_id)
+                .with_for_update(skip_locked=True)
+            ) if user_id else None
+
+            sess = s.scalar(
+                select(AuthSession)
+                .where(AuthSession.token_hash == token_hash)
+                .with_for_update(skip_locked=True)
+            ) if u else None
+
+            activity_locked = u is not None and sess is not None
+
+            if not activity_locked:
+                # Never authenticate using unlocked fallback data.
+                # Release any partial lock and ask the client to retry.
+                s.rollback()
+                fail(503, 'authentication_temporarily_unavailable')
+        else:
+            u = s.scalar(select(User).where(User.id == user_id).with_for_update()) if user_id else None
+            sess = s.scalar(select(AuthSession).where(AuthSession.token_hash == token_hash).with_for_update()) if u else None
         t = now()
         if not u or u.status != 'active' or not sess or sess.ended_at is not None or t - sess.last_activity >= settings.idle_seconds or t - sess.started_at >= settings.absolute_seconds:
             fail(401,'not_authenticated')
@@ -237,7 +279,12 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
                 fail(403,'csrf_failed')
         request.state.authenticated=True
         request.state.actor_id=u.id
-        sess.last_activity = t
+        if not polling or activity_locked:
+            sess.last_activity = max(sess.last_activity, t)
+
+        if polling:
+            s.commit()
+
         return u, sess
 
     def permission(p):
@@ -252,7 +299,7 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
             response.delete_cookie(name, path='/', secure=True, httponly=(name==COOKIE), samesite='strict')
 
     @app.post('/api/v1/auth/register', status_code=201,response_model=AccountResponse)
-    def register(body: Registration, request: Request, s: Session = Depends(db)):
+    def register(body: Registration, request: Request, s: Session = Depends(db, scope="function")):
         throttle(request,'register',5)
         u = User(username=body.username.lower(),email=body.email.lower() if body.email else None,password_hash=PH.hash(body.password),role='user',status='active')
         s.add(u)
@@ -265,7 +312,7 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
         return out(request,public_user(u))
 
     @app.post('/api/v1/auth/login',response_model=AccountResponse)
-    def login(body: Login, request: Request, response: Response, s: Session = Depends(db)):
+    def login(body: Login, request: Request, response: Response, s: Session = Depends(db, scope="function")):
         throttle(request,'login',10)
         u = s.scalar(select(User).where(User.username == body.username.lower()).with_for_update())
         valid = verify_password(u.password_hash if u else None,body.password)
@@ -293,7 +340,7 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
         return out(request,public_user(identity[0]))
 
     @app.post('/api/v1/auth/logout')
-    def logout(request: Request,response: Response,identity=Depends(current),s: Session=Depends(db)):
+    def logout(request: Request,response: Response,identity=Depends(current),s: Session=Depends(db, scope="function")):
         identity[1].ended_at=now()
         if identity[0].mfa_pending_session_id==identity[1].id: clear_pending_mfa(identity[0])
         from backend.services.remote import close_matching
@@ -303,7 +350,7 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
         return out(request,{'logged_out': True})
 
     @app.post('/api/v1/account/password', dependencies=[Depends(sensitive_limit)])
-    def password(body: ChangePassword,request: Request,response: Response,identity=Depends(current),s: Session=Depends(db)):
+    def password(body: ChangePassword,request: Request,response: Response,identity=Depends(current),s: Session=Depends(db, scope="function")):
         u=identity[0]
         if u.role=='admin':record_admin_attempt(request,u,u.id,'admin_password_change','Authenticated password change')
         if not verify_password(u.password_hash,body.old_password) or (u.role=='admin' and not verify_totp(u,body.otp,settings.mfa_key,now())):
@@ -317,7 +364,7 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
         return out(request,{'password_changed': True})
 
     @app.get('/api/v1/admin/users')
-    def list_users(request: Request,offset: int=Query(0,ge=0),limit: int=Query(25,ge=1,le=100),status: str|None=Query(None,pattern='^(active|inactive|deleted)$'),search: str=Query('',max_length=64),role: str|None=Query(None,pattern='^(user|admin)$'),identity=Depends(permission('user.read')),s: Session=Depends(db)):
+    def list_users(request: Request,offset: int=Query(0,ge=0),limit: int=Query(25,ge=1,le=100),status: str|None=Query(None,pattern='^(active|inactive|deleted)$'),search: str=Query('',max_length=64),role: str|None=Query(None,pattern='^(user|admin)$'),identity=Depends(permission('user.read')),s: Session=Depends(db, scope="function")):
         q=select(User)
         if status: q=q.where(User.status==status)
         if role: q=q.where(User.role==role)
@@ -326,19 +373,19 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
         return out(request,[public_user(u) for u in users])
 
     @app.get('/api/v1/admin/users/{user_id}')
-    def get_user(user_id: str,request: Request,identity=Depends(permission('user.read')),s: Session=Depends(db)):
+    def get_user(user_id: str,request: Request,identity=Depends(permission('user.read')),s: Session=Depends(db, scope="function")):
         u=s.get(User,user_id)
         if not u: fail(404,'not_found')
         q=s.get(Quota,user_id)
         return out(request,{**public_user(u),'allocated':usage(s,u.id),'quota': {k:getattr(q,k) for k in QUOTA_FIELDS} if q else None,'dashboard_session_seconds':session_seconds(s,u.id),'dashboard_duration_definition':'sum_of_sessions_not_active_work','dashboard_duration_billed':False,'wallet':app.state.providers.billing.view(s,u.id,'wallet') if 'billing.adjust' in PERMISSIONS.get(identity[0].role,set()) else None})
 
     @app.get('/api/v1/admin/users/{user_id}/resources')
-    def user_resources(user_id:UUID,request:Request,offset:int=Query(0,ge=0),limit:int=Query(25,ge=1,le=100),identity=Depends(permission('user.read')),s:Session=Depends(db)):
+    def user_resources(user_id:UUID,request:Request,offset:int=Query(0,ge=0),limit:int=Query(25,ge=1,le=100),identity=Depends(permission('user.read')),s:Session=Depends(db, scope="function")):
         if not s.get(User,str(user_id)): fail(404,'not_found')
         rows=s.scalars(select(Resource).where(Resource.owner_id==str(user_id),Resource.state!='deleted').order_by(Resource.created_at,Resource.id).offset(offset).limit(limit))
         return out(request,[{'id':r.id,'kind':r.kind,'name':r.name,'state':r.state,'created_at':utc(r.created_at)} for r in rows])
 
-    def admin_action(user_id: str,action: str,body: AdminAction,request: Request,identity=Depends(permission('user.manage')),s: Session=Depends(db)):
+    def admin_action(user_id: str,action: str,body: AdminAction,request: Request,identity=Depends(permission('user.manage')),s: Session=Depends(db, scope="function")):
         actor=identity[0]
         if action not in {'activate','deactivate','force-logout','soft-delete'}: fail(404,'not_found')
         record_admin_attempt(request,actor,user_id,action,body.reason)
@@ -365,13 +412,13 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
         return out(request,public_user(target))
 
     @app.get('/api/v1/admin/audit')
-    def audit(request: Request,limit: int=Query(25,ge=1,le=100),offset: int=Query(0,ge=0),identity=Depends(permission('security.read')),s: Session=Depends(db)):
+    def audit(request: Request,limit: int=Query(25,ge=1,le=100),offset: int=Query(0,ge=0),identity=Depends(permission('security.read')),s: Session=Depends(db, scope="function")):
         rows=s.scalars(select(AuditLog).order_by(AuditLog.timestamp.desc(),AuditLog.id).offset(offset).limit(limit)).all()
         return out(request,[{'actor_id': a.actor_id,'target_id': a.target_id,'action':a.action,'reason':a.reason,'timestamp':utc(a.timestamp),'request_id':a.request_id,'result':a.result} for a in rows])
 
     # Explicit route registration avoids a broad catch-all swallowing admin endpoints.
     def action_route(action):
-        def endpoint(user_id:str,body:AdminAction,request:Request,identity=Depends(permission('user.manage')),s:Session=Depends(db)):
+        def endpoint(user_id:str,body:AdminAction,request:Request,identity=Depends(permission('user.manage')),s:Session=Depends(db, scope="function")):
             return admin_action(user_id,action,body,request,identity,s)
         return endpoint
     for action in ['activate','deactivate','force-logout','soft-delete']:
@@ -379,7 +426,7 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
     app.add_api_route('/api/v1/admin/users/{user_id}',action_route('soft-delete'),methods=['DELETE'],dependencies=[Depends(sensitive_limit)],name='admin_delete')
 
     @app.post('/api/v1/admin/users/{user_id}/anonymize',dependencies=[Depends(sensitive_limit)])
-    def anonymize(user_id:UUID,body:AdminAction,request:Request,identity=Depends(permission('user.manage')),s:Session=Depends(db)):
+    def anonymize(user_id:UUID,body:AdminAction,request:Request,identity=Depends(permission('user.manage')),s:Session=Depends(db, scope="function")):
         from backend.services.retention import anonymize_account, RETENTION_SECONDS
         actor=identity[0];target_id=str(user_id)
         record_admin_attempt(request,actor,target_id,'account_anonymize',body.reason)
@@ -397,7 +444,7 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
         return out(request,{'user_id':target.id,'anonymized_at':utc(target.anonymized_at),'replayed':replay,'history_preserved':True})
 
     @app.get('/api/v1/admin/health')
-    def health(request:Request,identity=Depends(permission('security.read')),s:Session=Depends(db)):
+    def health(request:Request,identity=Depends(permission('security.read')),s:Session=Depends(db, scope="function")):
         from backend.services.health import status
         return out(request,status(s))
 
@@ -406,12 +453,12 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
         return out(request,{'last_activity':utc(identity[1].last_activity)})
 
     @app.get('/api/v1/account/session-duration')
-    def duration(request:Request,identity=Depends(current),s:Session=Depends(db)):
+    def duration(request:Request,identity=Depends(current),s:Session=Depends(db, scope="function")):
         # Sum of session intervals, not work time. Cap open sessions at idle/absolute expiry.
         return out(request,{'seconds':session_seconds(s,identity[0].id),'definition':'sum_of_sessions_not_active_work','billed':False})
 
     @app.patch('/api/v1/account/profile',response_model=AccountResponse)
-    def profile(body:ProfilePatch,request:Request,identity=Depends(current),s:Session=Depends(db)):
+    def profile(body:ProfilePatch,request:Request,identity=Depends(current),s:Session=Depends(db, scope="function")):
         u=identity[0]
         email_changed=body.email is not None and body.email.lower()!=u.email
         if u.role=='admin':record_admin_attempt(request,u,u.id,'admin_profile_change','Authenticated profile change')
@@ -432,7 +479,7 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
         return out(request,public_user(u))
 
     @app.post('/api/v1/account/email/verification',status_code=202,dependencies=[Depends(sensitive_limit)])
-    def email_verification(request:Request,identity=Depends(current),s:Session=Depends(db)):
+    def email_verification(request:Request,identity=Depends(current),s:Session=Depends(db, scope="function")):
         u=identity[0]
         if not u.email: fail(409,'email_required')
         if u.email_verified_at is not None: return out(request,{'accepted':True,'already_verified':True})
@@ -463,7 +510,7 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
         return out(request,public_user(u))
 
     @app.post('/api/v1/account/mfa/enrollment',dependencies=[Depends(sensitive_limit)])
-    def start_mfa(body:MFAEnrollStart,request:Request,identity=Depends(permission('user.manage')),s:Session=Depends(db)):
+    def start_mfa(body:MFAEnrollStart,request:Request,identity=Depends(permission('user.manage')),s:Session=Depends(db, scope="function")):
         u,session=identity
         record_admin_attempt(request,u,u.id,'mfa_enrollment','Authenticated factor enrollment')
         if not verify_password(u.password_hash,body.password) or not verify_totp(u,body.otp,settings.mfa_key,now()):
@@ -477,7 +524,7 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
         return out(request,{'secret':secret,'algorithm':'SHA1','digits':6,'period_seconds':30,'expires_in_seconds':300})
 
     @app.post('/api/v1/account/mfa/enrollment/confirm',dependencies=[Depends(sensitive_limit)])
-    def confirm_mfa(body:MFAEnrollConfirm,request:Request,response:Response,identity=Depends(permission('user.manage')),s:Session=Depends(db)):
+    def confirm_mfa(body:MFAEnrollConfirm,request:Request,response:Response,identity=Depends(permission('user.manage')),s:Session=Depends(db, scope="function")):
         u,session=identity
         record_admin_attempt(request,u,u.id,'mfa_rotate','Authenticated factor rotation')
         t=now()
@@ -509,7 +556,7 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
         return None
 
     @app.post('/api/v1/auth/password-reset',status_code=202)
-    def reset_request(body:ResetRequest,request:Request,s:Session=Depends(db)):
+    def reset_request(body:ResetRequest,request:Request,s:Session=Depends(db, scope="function")):
         throttle(request,'reset-request',5)
         u=s.scalar(select(User).where(User.email==body.email.lower() if body.email else User.username==body.username.lower()).with_for_update())
         # Never reveal account presence or accept an unverified email destination.
@@ -528,7 +575,7 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
         return out(request,{'accepted':True})
 
     @app.post('/api/v1/auth/password-reset/confirm')
-    def reset_confirm(body:ResetConfirm,request:Request,s:Session=Depends(db)):
+    def reset_confirm(body:ResetConfirm,request:Request,s:Session=Depends(db, scope="function")):
         throttle(request,'reset-confirm',10)
         token_hash=digest(body.token)
         user_id=s.scalar(select(PasswordReset.user_id).where(PasswordReset.token_hash==token_hash))
@@ -539,7 +586,7 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
         return out(request,{'password_changed':True})
 
     @app.post('/api/v1/admin/users/{user_id}/reset-password',status_code=202,dependencies=[Depends(sensitive_limit)])
-    def admin_reset(user_id:UUID,body:AdminAction,request:Request,identity=Depends(permission('user.manage')),s:Session=Depends(db)):
+    def admin_reset(user_id:UUID,body:AdminAction,request:Request,identity=Depends(permission('user.manage')),s:Session=Depends(db, scope="function")):
         actor=identity[0]; target_id=str(user_id)
         record_admin_attempt(request,actor,target_id,'reset_password',body.reason)
         if not verify_password(actor.password_hash,body.password) or not verify_totp(actor,body.otp,settings.mfa_key,now()): fail(401,'invalid_credentials')
@@ -566,7 +613,7 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
         return out(request,{'accepted':True})
 
     @app.post('/api/v1/admin/users',status_code=201,dependencies=[Depends(sensitive_limit)])
-    def create_user(body:AdminCreate,request:Request,identity=Depends(permission('user.manage')),s:Session=Depends(db)):
+    def create_user(body:AdminCreate,request:Request,identity=Depends(permission('user.manage')),s:Session=Depends(db, scope="function")):
         actor=identity[0]
         record_admin_attempt(request,actor,actor.id,'create_user',body.reason)
         if not verify_password(actor.password_hash,body.admin_password) or not verify_totp(actor,body.otp,settings.mfa_key,now()): fail(401,'invalid_credentials')
@@ -577,7 +624,7 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
         return out(request,public_user(u))
 
     @app.patch('/api/v1/admin/users/{user_id}/quota',dependencies=[Depends(sensitive_limit)])
-    def patch_quota(user_id:str,body:QuotaPatch,request:Request,identity=Depends(permission('user.manage')),s:Session=Depends(db)):
+    def patch_quota(user_id:str,body:QuotaPatch,request:Request,identity=Depends(permission('user.manage')),s:Session=Depends(db, scope="function")):
         actor=identity[0]
         record_admin_attempt(request,actor,user_id,'quota_update',body.reason)
         if not verify_password(actor.password_hash,body.password) or not verify_totp(actor,body.otp,settings.mfa_key,now()): fail(401,'invalid_credentials')
@@ -595,7 +642,7 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
         return out(request,{k:getattr(q,k) for k in QUOTA_FIELDS})
 
     @app.post('/api/v1/admin/users/{user_id}/cleanup',status_code=202,dependencies=[Depends(sensitive_limit)])
-    def cleanup(user_id:UUID,body:AdminAction,request:Request,identity=Depends(permission('resource.manage_all')),s:Session=Depends(db)):
+    def cleanup(user_id:UUID,body:AdminAction,request:Request,identity=Depends(permission('resource.manage_all')),s:Session=Depends(db, scope="function")):
         actor=identity[0]; target_id=str(user_id)
         record_admin_attempt(request,actor,target_id,'mock_cleanup',body.reason)
         if not verify_password(actor.password_hash,body.password) or not verify_totp(actor,body.otp,settings.mfa_key,now()): fail(401,'invalid_credentials')
@@ -621,7 +668,7 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
         return out(request,{'mock':True,'job_ids':jobs,'phase':'compute' if compute else 'images','retains_user_files_and_history':True,'physical_cleanup_available':False})
 
     @app.get('/api/v1/admin/users/{user_id}/delete-preview')
-    def preview(user_id:str,request:Request,identity=Depends(permission('user.read')),s:Session=Depends(db)):
+    def preview(user_id:str,request:Request,identity=Depends(permission('user.read')),s:Session=Depends(db, scope="function")):
         target=s.get(User,user_id)
         if not target: fail(404,'not_found')
         return out(request,{'user_id':user_id,'status':target.status,'allocated':usage(s,user_id),'preserves_files_and_history':True,'permanent_cleanup_available':False,'mock_cleanup_available':target.status=='deleted'})
@@ -632,6 +679,12 @@ def create_app(settings: Settings, providers=None, reset_delivery=None):
         sensitive_limit(request)
         if not verify_password(actor.password_hash,body.password) or not verify_totp(actor,body.otp,settings.mfa_key,now()): fail(401,'invalid_credentials')
     register_platform(app,db,current,permission,out,fail,utc,reauthorize)
+    if os.getenv("CHMOD_LOCAL_PORTAL")=="1":
+        from integration.portal import register_portal
+        from fastapi.routing import APIRoute
+        app.router.route_class=APIRoute
+        register_portal(app,settings,db,current,permission,out,fail)
+        app.router.route_class=ContractRoute
     from backend.api.openapi_contract import attach_contract
     attach_contract(app)
     app.add_middleware(BodyLimit)
