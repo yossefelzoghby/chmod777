@@ -1,0 +1,115 @@
+{
+  "$defs": {
+    "PricingAllocation": {
+      "additionalProperties": false,
+      "properties": {
+        "vcpu": {
+          "maximum": 32,
+          "minimum": 0,
+          "title": "Vcpu",
+          "type": "number"
+        },
+        "ram_mib": {
+          "maximum": 65536,
+          "minimum": 0,
+          "title": "Ram Mib",
+          "type": "integer"
+        },
+        "disk_gib": {
+          "maximum": 17000,
+          "minimum": 1,
+          "title": "Disk Gib",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "vcpu",
+        "ram_mib",
+        "disk_gib"
+      ],
+      "title": "PricingAllocation",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "resource_type": {
+      "enum": [
+        "vm",
+        "container",
+        "image"
+      ],
+      "title": "Resource Type",
+      "type": "string"
+    },
+    "hours": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "maximum": 720,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Hours"
+    },
+    "duration_seconds": {
+      "anyOf": [
+        {
+          "maximum": 2592000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Duration Seconds"
+    },
+    "state": {
+      "default": "running",
+      "enum": [
+        "running",
+        "paused",
+        "stopped"
+      ],
+      "title": "State",
+      "type": "string"
+    },
+    "allocation": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PricingAllocation"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "pricing_version": {
+      "anyOf": [
+        {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Pricing Version"
+    }
+  },
+  "required": [
+    "resource_type"
+  ],
+  "title": "Estimate",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

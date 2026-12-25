@@ -1,0 +1,39 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "username": {
+      "maxLength": 64,
+      "minLength": 3,
+      "pattern": "^[a-zA-Z0-9_.-]+$",
+      "title": "Username",
+      "type": "string"
+    },
+    "password": {
+      "maxLength": 128,
+      "minLength": 12,
+      "title": "Password",
+      "type": "string"
+    },
+    "email": {
+      "anyOf": [
+        {
+          "format": "email",
+          "maxLength": 254,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Email"
+    }
+  },
+  "required": [
+    "username",
+    "password"
+  ],
+  "title": "Registration",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

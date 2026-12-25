@@ -1,0 +1,17 @@
+[Unit]
+Description=chmod777 fail-closed tenant network boot guard (candidate)
+After=local-fs.target nftables.service
+Before=chmod777-vm-worker.service
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+WorkingDirectory=/opt/chmod777
+ExecStart=/usr/bin/python3 -m networking.scripts.boot_guard
+RemainAfterExit=yes
+TimeoutStartSec=90
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,14 @@
+add table inet chmod777_hold
+delete table inet chmod777_hold
+add table bridge chmod777_hold_l2
+delete table bridge chmod777_hold_l2
+table inet chmod777_hold {
+ chain input { type filter hook input priority -300; policy accept; iifname "c7*" drop; }
+ chain output { type filter hook output priority -300; policy accept; oifname "c7*" drop; }
+ chain forward { type filter hook forward priority -300; policy accept; iifname "c7*" drop; oifname "c7*" drop; }
+}
+table bridge chmod777_hold_l2 {
+ chain input { type filter hook input priority -300; policy accept; meta ibrname "c7*" drop; }
+ chain output { type filter hook output priority -300; policy accept; meta obrname "c7*" drop; }
+ chain forward { type filter hook forward priority -300; policy accept; meta ibrname "c7*" drop; meta obrname "c7*" drop; }
+}

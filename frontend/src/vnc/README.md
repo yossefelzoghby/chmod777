@@ -1,0 +1,1 @@
+The shared Console component in ../terminal/Console.tsx uses noVNC RFB for VNC. The real backend must issue a short-lived authorized gateway session and HttpOnly cookie before the browser connects. No ticket is placed in the URL. The local fixture is not a VM.

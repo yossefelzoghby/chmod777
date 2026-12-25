@@ -1,0 +1,39 @@
+# Review and render placeholders on actual Ubuntu host. NOT an installed config.
+# Include from http context. No raw VNC/SSH listener exposed here.
+map $http_upgrade $chmod777_connection_upgrade {
+    default upgrade;
+    '' close;
+}
+limit_req_zone $binary_remote_addr zone=chmod777_console_requests:10m rate=5r/s;
+limit_conn_zone $binary_remote_addr zone=chmod777_console_clients:10m;
+server {
+    listen @APPROVED_LAN_IP@:443 ssl;
+    server_name @LAB_DOMAIN@;
+    ssl_certificate @CERTIFICATE_PATH@;
+    ssl_certificate_key @PRIVATE_KEY_PATH@;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    client_max_body_size 4k;
+    client_body_timeout 10s;
+    client_header_timeout 10s;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header X-Content-Type-Options nosniff always;
+    location ^~ /api/v1/console/ {
+        # No ticket-bearing headers or console contents in logs.
+        access_log off;
+        error_log /var/log/nginx/chmod777-console-error.log crit;
+        limit_req zone=chmod777_console_requests burst=10 nodelay;
+        limit_conn chmod777_console_clients 8;
+        proxy_pass http://127.0.0.1:8765;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $chmod777_connection_upgrade;
+        proxy_buffering off;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 90s;
+        proxy_send_timeout 30s;
+    }
+    location / { return 404; }
+}

@@ -1,0 +1,7502 @@
+openapi: 3.1.0
+info:
+  title: chmod777 control plane — mock integration
+  version: 0.4.0
+  description: Independent control plane, mock providers only. Production is disabled.
+    202 means queued, not completed.
+paths:
+  /api/v1/auth/register:
+    post:
+      summary: Register
+      operationId: register_api_v1_auth_register_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Registration'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: &id001
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        default: &id002
+          description: Sanitized failure; inspect error.code and request_id. No cross-tenant
+            existence or request secrets disclosed.
+          content: *id001
+      security: []
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+  /api/v1/auth/login:
+    post:
+      summary: Login
+      operationId: login_api_v1_auth_login_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Login'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security: []
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+  /api/v1/auth/me:
+    get:
+      summary: Me
+      operationId: me_api_v1_auth_me_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountResponse'
+        default: *id002
+      security:
+      - SessionCookie: []
+  /api/v1/auth/logout:
+    post:
+      summary: Logout
+      operationId: logout_api_v1_auth_logout_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_LoggedOut_'
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+  /api/v1/account/password:
+    post:
+      summary: Password
+      operationId: password_api_v1_account_password_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePassword'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_PasswordChanged_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+  /api/v1/admin/users:
+    get:
+      summary: List Users
+      operationId: list_users_api_v1_admin_users_get
+      parameters:
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 25
+          title: Limit
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^(active|inactive|deleted)$
+          - type: 'null'
+          title: Status
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 64
+          default: ''
+          title: Search
+      - name: role
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^(user|admin)$
+          - type: 'null'
+          title: Role
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_list_AccountData__'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+    post:
+      summary: Create User
+      operationId: create_user_api_v1_admin_users_post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminCreate'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+  /api/v1/admin/users/{user_id}:
+    get:
+      summary: Get User
+      operationId: get_user_api_v1_admin_users__user_id__get
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: User Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_AdminUser_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+    delete:
+      summary: Admin Delete
+      operationId: admin_delete_api_v1_admin_users__user_id__delete
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: User Id
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminAction'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/admin/users/{user_id}/resources:
+    get:
+      summary: User Resources
+      operationId: user_resources_api_v1_admin_users__user_id__resources_get
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: User Id
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 25
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_list_UserResource__'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+  /api/v1/admin/audit:
+    get:
+      summary: Audit
+      operationId: audit_api_v1_admin_audit_get
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 25
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_list_AuditData__'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+  /api/v1/admin/users/{user_id}/activate:
+    post:
+      summary: Admin Activate
+      operationId: admin_activate_api_v1_admin_users__user_id__activate_post
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: User Id
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminAction'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/admin/users/{user_id}/deactivate:
+    post:
+      summary: Admin Deactivate
+      operationId: admin_deactivate_api_v1_admin_users__user_id__deactivate_post
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: User Id
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminAction'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/admin/users/{user_id}/force-logout:
+    post:
+      summary: Admin Force-Logout
+      operationId: admin_force_logout_api_v1_admin_users__user_id__force_logout_post
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: User Id
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminAction'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/admin/users/{user_id}/soft-delete:
+    post:
+      summary: Admin Soft-Delete
+      operationId: admin_soft_delete_api_v1_admin_users__user_id__soft_delete_post
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: User Id
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminAction'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/admin/users/{user_id}/anonymize:
+    post:
+      summary: Anonymize
+      operationId: anonymize_api_v1_admin_users__user_id__anonymize_post
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: User Id
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminAction'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_Anonymized_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/admin/health:
+    get:
+      summary: Health
+      operationId: health_api_v1_admin_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_Health_'
+        default: *id002
+      security:
+      - SessionCookie: []
+  /api/v1/account/heartbeat:
+    post:
+      summary: Heartbeat
+      operationId: heartbeat_api_v1_account_heartbeat_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_Heartbeat_'
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+  /api/v1/account/session-duration:
+    get:
+      summary: Duration
+      operationId: duration_api_v1_account_session_duration_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_SessionDuration_'
+        default: *id002
+      security:
+      - SessionCookie: []
+  /api/v1/account/profile:
+    patch:
+      summary: Profile
+      operationId: profile_api_v1_account_profile_patch
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfilePatch'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+  /api/v1/account/email/verification:
+    post:
+      summary: Email Verification
+      operationId: email_verification_api_v1_account_email_verification_post
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_VerificationAccepted_'
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+  /api/v1/account/email/verification/confirm:
+    post:
+      summary: Confirm Email
+      operationId: confirm_email_api_v1_account_email_verification_confirm_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailConfirm'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+  /api/v1/account/mfa/enrollment:
+    post:
+      summary: Start Mfa
+      operationId: start_mfa_api_v1_account_mfa_enrollment_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MFAEnrollStart'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_MFASecret_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+  /api/v1/account/mfa/enrollment/confirm:
+    post:
+      summary: Confirm Mfa
+      operationId: confirm_mfa_api_v1_account_mfa_enrollment_confirm_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MFAEnrollConfirm'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_MFAConfirmed_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+  /api/v1/auth/password-reset:
+    post:
+      summary: Reset Request
+      operationId: reset_request_api_v1_auth_password_reset_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetRequest'
+        required: true
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_Accepted_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security: []
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+  /api/v1/auth/password-reset/confirm:
+    post:
+      summary: Reset Confirm
+      operationId: reset_confirm_api_v1_auth_password_reset_confirm_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetConfirm'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_PasswordChanged_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security: []
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+  /api/v1/admin/users/{user_id}/reset-password:
+    post:
+      summary: Admin Reset
+      operationId: admin_reset_api_v1_admin_users__user_id__reset_password_post
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: User Id
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminAction'
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_Accepted_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/admin/users/{user_id}/quota:
+    patch:
+      summary: Patch Quota
+      operationId: patch_quota_api_v1_admin_users__user_id__quota_patch
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: User Id
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuotaPatch'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_QuotaData_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/admin/users/{user_id}/cleanup:
+    post:
+      summary: Cleanup
+      operationId: cleanup_api_v1_admin_users__user_id__cleanup_post
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: User Id
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminAction'
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_CleanupResult_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/admin/users/{user_id}/delete-preview:
+    get:
+      summary: Preview
+      operationId: preview_api_v1_admin_users__user_id__delete_preview_get
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: User Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_DeletePreview_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+  /api/v1/os/templates:
+    get:
+      summary: Templates
+      operationId: templates_api_v1_os_templates_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_list_TemplateData__'
+        default: *id002
+      security:
+      - SessionCookie: []
+  /api/v1/os/templates/{template}:
+    get:
+      summary: Template
+      operationId: template_api_v1_os_templates__template__get
+      parameters:
+      - name: template
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Template
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_TemplateData_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+  /api/v1/admin/os/templates/{template}:
+    patch:
+      summary: Toggle Template
+      operationId: toggle_template_api_v1_admin_os_templates__template__patch
+      parameters:
+      - name: template
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Template
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TemplateToggle'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_TemplateData_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/vms/import:
+    post:
+      summary: Create Vm
+      operationId: create_vm_api_v1_vms_import_post
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 100
+          pattern: ^[a-zA-Z0-9_.:-]+$
+          title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VMCreate'
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/vms:
+    post:
+      summary: Create Vm
+      operationId: create_vm_api_v1_vms_post
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 100
+          pattern: ^[a-zA-Z0-9_.:-]+$
+          title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VMCreate'
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+    get:
+      summary: Vm List
+      operationId: vm_list_api_v1_vms_get
+      parameters:
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 25
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_list_Annotated_Union_PublicVM__PublicContainer__PublicImage__PublicDockerfile___FieldInfo_annotation_NoneType__required_True__discriminator__kind_____'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+  /api/v1/containers:
+    post:
+      summary: Create Container
+      operationId: create_container_api_v1_containers_post
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 100
+          pattern: ^[a-zA-Z0-9_.:-]+$
+          title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContainerCreate'
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+    get:
+      summary: Container List
+      operationId: container_list_api_v1_containers_get
+      parameters:
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 25
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_list_Annotated_Union_PublicVM__PublicContainer__PublicImage__PublicDockerfile___FieldInfo_annotation_NoneType__required_True__discriminator__kind_____'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+  /api/v1/dockerfiles:
+    post:
+      summary: Create Dockerfile
+      operationId: create_dockerfile_api_v1_dockerfiles_post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DockerfileCreate'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+    get:
+      summary: Dockerfile List
+      operationId: dockerfile_list_api_v1_dockerfiles_get
+      parameters:
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 25
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_list_Annotated_Union_PublicVM__PublicContainer__PublicImage__PublicDockerfile___FieldInfo_annotation_NoneType__required_True__discriminator__kind_____'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+  /api/v1/dockerfiles/{rid}:
+    patch:
+      summary: Edit Dockerfile
+      operationId: edit_dockerfile_api_v1_dockerfiles__rid__patch
+      parameters:
+      - name: rid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Rid
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DockerfileCreate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+    delete:
+      summary: Delete Dockerfile
+      operationId: delete_dockerfile_api_v1_dockerfiles__rid__delete
+      parameters:
+      - name: rid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Rid
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_Deleted_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+    get:
+      summary: Dockerfile Detail
+      operationId: dockerfile_detail_api_v1_dockerfiles__rid__get
+      parameters:
+      - name: rid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Rid
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+  /api/v1/images/pull:
+    post:
+      summary: Pull
+      operationId: pull_api_v1_images_pull_post
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 100
+          pattern: ^[a-zA-Z0-9_.:-]+$
+          title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PullImage'
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/images/build:
+    post:
+      summary: Build
+      operationId: build_api_v1_images_build_post
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 100
+          pattern: ^[a-zA-Z0-9_.:-]+$
+          title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BuildImage'
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/images/search:
+    get:
+      summary: Search Local
+      operationId: search_local_api_v1_images_search_get
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 100
+          default: ''
+          title: Q
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_SearchImages_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+  /api/v1/images/{rid}/share/{user_id}:
+    post:
+      summary: Share Image
+      operationId: share_image_api_v1_images__rid__share__user_id__post
+      parameters:
+      - name: rid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Rid
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: User Id
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_Shared_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+    delete:
+      summary: Unshare Image
+      operationId: unshare_image_api_v1_images__rid__share__user_id__delete
+      parameters:
+      - name: rid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Rid
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: User Id
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_Shared_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/images/{rid}/scan:
+    get:
+      summary: Image Scan
+      operationId: image_scan_api_v1_images__rid__scan_get
+      parameters:
+      - name: rid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Rid
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_ImageScan_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+  /api/v1/networks:
+    get:
+      summary: Networks
+      operationId: networks_api_v1_networks_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_list_NetworkData__'
+        default: *id002
+      security:
+      - SessionCookie: []
+    post:
+      summary: Create Network
+      operationId: create_network_api_v1_networks_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NetworkCreate'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_NetworkCreated_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+  /api/v1/registry/search:
+    get:
+      summary: Search Registry
+      operationId: search_registry_api_v1_registry_search_get
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 100
+          default: ''
+          title: Q
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_RegistryResults_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+  /api/v1/registry/tags:
+    get:
+      summary: Registry Tags
+      operationId: registry_tags_api_v1_registry_tags_get
+      parameters:
+      - name: reference
+        in: query
+        required: true
+        schema:
+          type: string
+          maxLength: 100
+          title: Reference
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_RegistryTags_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+  /api/v1/vms/{rid}:
+    get:
+      summary: Vm Detail
+      operationId: vm_detail_api_v1_vms__rid__get
+      parameters:
+      - name: rid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Rid
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+    delete:
+      summary: Vm Delete
+      operationId: vm_delete_api_v1_vms__rid__delete
+      parameters:
+      - name: rid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Rid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 100
+          pattern: ^[a-zA-Z0-9_.:-]+$
+          title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+    patch:
+      summary: Rename Vm
+      operationId: rename_vm_api_v1_vms__rid__patch
+      parameters:
+      - name: rid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Rid
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            minLength: 8
+            maxLength: 100
+            pattern: ^[a-zA-Z0-9_.:-]+$
+          - type: 'null'
+          title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VMUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceResponse'
+        '202':
+          description: Queued configuration; poll job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+      description: 'Name-only update: 200. CPU/RAM/disk (optionally with name): Idempotency-Key
+        required; 202 persistent job.'
+  /api/v1/vms/{rid}/start:
+    post:
+      summary: Vm Start
+      operationId: vm_start_api_v1_vms__rid__start_post
+      parameters:
+      - name: rid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Rid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 100
+          pattern: ^[a-zA-Z0-9_.:-]+$
+          title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/vms/{rid}/shutdown:
+    post:
+      summary: Vm Shutdown
+      operationId: vm_shutdown_api_v1_vms__rid__shutdown_post
+      parameters:
+      - name: rid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Rid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 100
+          pattern: ^[a-zA-Z0-9_.:-]+$
+          title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/vms/{rid}/force-stop:
+    post:
+      summary: Vm Force-Stop
+      operationId: vm_force_stop_api_v1_vms__rid__force_stop_post
+      parameters:
+      - name: rid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Rid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 100
+          pattern: ^[a-zA-Z0-9_.:-]+$
+          title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/vms/{rid}/restart:
+    post:
+      summary: Vm Restart
+      operationId: vm_restart_api_v1_vms__rid__restart_post
+      parameters:
+      - name: rid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Rid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 100
+          pattern: ^[a-zA-Z0-9_.:-]+$
+          title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/vms/{rid}/pause:
+    post:
+      summary: Vm Pause
+      operationId: vm_pause_api_v1_vms__rid__pause_post
+      parameters:
+      - name: rid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Rid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 100
+          pattern: ^[a-zA-Z0-9_.:-]+$
+          title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/vms/{rid}/resume:
+    post:
+      summary: Vm Resume
+      operationId: vm_resume_api_v1_vms__rid__resume_post
+      parameters:
+      - name: rid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Rid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 100
+          pattern: ^[a-zA-Z0-9_.:-]+$
+          title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/vms/{rid}/metrics:
+    get:
+      summary: Vm Metrics
+      operationId: vm_metrics_api_v1_vms__rid__metrics_get
+      parameters:
+      - name: rid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Rid
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_MetricsData_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+  /api/v1/containers/{rid}:
+    get:
+      summary: Container Detail
+      operationId: container_detail_api_v1_containers__rid__get
+      parameters:
+      - name: rid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Rid
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+    delete:
+      summary: Container Delete
+      operationId: container_delete_api_v1_containers__rid__delete
+      parameters:
+      - name: rid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Rid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 100
+          pattern: ^[a-zA-Z0-9_.:-]+$
+          title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/containers/{rid}/start:
+    post:
+      summary: Container Start
+      operationId: container_start_api_v1_containers__rid__start_post
+      parameters:
+      - name: rid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Rid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 100
+          pattern: ^[a-zA-Z0-9_.:-]+$
+          title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/containers/{rid}/stop:
+    post:
+      summary: Container Stop
+      operationId: container_stop_api_v1_containers__rid__stop_post
+      parameters:
+      - name: rid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Rid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 100
+          pattern: ^[a-zA-Z0-9_.:-]+$
+          title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/containers/{rid}/restart:
+    post:
+      summary: Container Restart
+      operationId: container_restart_api_v1_containers__rid__restart_post
+      parameters:
+      - name: rid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Rid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 100
+          pattern: ^[a-zA-Z0-9_.:-]+$
+          title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/containers/{rid}/pause:
+    post:
+      summary: Container Pause
+      operationId: container_pause_api_v1_containers__rid__pause_post
+      parameters:
+      - name: rid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Rid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 100
+          pattern: ^[a-zA-Z0-9_.:-]+$
+          title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/containers/{rid}/resume:
+    post:
+      summary: Container Resume
+      operationId: container_resume_api_v1_containers__rid__resume_post
+      parameters:
+      - name: rid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Rid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 100
+          pattern: ^[a-zA-Z0-9_.:-]+$
+          title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/containers/{rid}/metrics:
+    get:
+      summary: Container Metrics
+      operationId: container_metrics_api_v1_containers__rid__metrics_get
+      parameters:
+      - name: rid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Rid
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_MetricsData_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+  /api/v1/images:
+    get:
+      summary: Image List
+      operationId: image_list_api_v1_images_get
+      parameters:
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 25
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_list_Annotated_Union_PublicVM__PublicContainer__PublicImage__PublicDockerfile___FieldInfo_annotation_NoneType__required_True__discriminator__kind_____'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+  /api/v1/images/{rid}:
+    get:
+      summary: Image Detail
+      operationId: image_detail_api_v1_images__rid__get
+      parameters:
+      - name: rid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Rid
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+    delete:
+      summary: Image Delete
+      operationId: image_delete_api_v1_images__rid__delete
+      parameters:
+      - name: rid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Rid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 100
+          pattern: ^[a-zA-Z0-9_.:-]+$
+          title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/vms/{rid}/configure:
+    post:
+      summary: Configure Vm
+      operationId: configure_vm_api_v1_vms__rid__configure_post
+      parameters:
+      - name: rid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Rid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 100
+          pattern: ^[a-zA-Z0-9_.:-]+$
+          title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VMUpdate'
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/vms/{rid}/disk/expand:
+    post:
+      summary: Expand Disk
+      operationId: expand_disk_api_v1_vms__rid__disk_expand_post
+      parameters:
+      - name: rid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Rid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 100
+          pattern: ^[a-zA-Z0-9_.:-]+$
+          title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DiskExpand'
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/vms/{rid}/network:
+    get:
+      summary: Vm Network
+      operationId: vm_network_api_v1_vms__rid__network_get
+      parameters:
+      - name: rid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Rid
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_NetworkDescription_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+  /api/v1/vms/{rid}/usage:
+    get:
+      summary: Vm Usage
+      operationId: vm_usage_api_v1_vms__rid__usage_get
+      parameters:
+      - name: rid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Rid
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 25
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Page_list_UsageShort__'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+  /api/v1/containers/{rid}/logs:
+    get:
+      summary: Logs
+      operationId: logs_api_v1_containers__rid__logs_get
+      parameters:
+      - name: rid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Rid
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_Logs_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+  /api/v1/vms/{rid}/ssh/session:
+    post:
+      summary: Ssh Session
+      operationId: ssh_session_api_v1_vms__rid__ssh_session_post
+      parameters:
+      - name: rid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Rid
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_RemoteTicket_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/vms/{rid}/vnc/session:
+    post:
+      summary: Vnc Session
+      operationId: vnc_session_api_v1_vms__rid__vnc_session_post
+      parameters:
+      - name: rid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Rid
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_RemoteTicket_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/containers/{rid}/terminal/session:
+    post:
+      summary: Terminal Session
+      operationId: terminal_session_api_v1_containers__rid__terminal_session_post
+      parameters:
+      - name: rid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Rid
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_RemoteTicket_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/sessions/{sid}/mock-consume:
+    post:
+      summary: Consume
+      operationId: consume_api_v1_sessions__sid__mock_consume_post
+      parameters:
+      - name: sid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Sid
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketConsume'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_RemoteData_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/sessions/{sid}/mock-heartbeat:
+    post:
+      summary: Heartbeat
+      operationId: heartbeat_api_v1_sessions__sid__mock_heartbeat_post
+      parameters:
+      - name: sid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Sid
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_RemoteData_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/sessions:
+    get:
+      summary: Sessions
+      operationId: sessions_api_v1_sessions_get
+      parameters:
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 25
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Page_list_RemoteData__'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+  /api/v1/sessions/{sid}:
+    delete:
+      summary: Revoke Session
+      operationId: revoke_session_api_v1_sessions__sid__delete
+      parameters:
+      - name: sid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Sid
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_RemoteRevoked_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/jobs:
+    get:
+      summary: Jobs
+      operationId: jobs_api_v1_jobs_get
+      parameters:
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 25
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_list_JobData__'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+  /api/v1/jobs/{jid}:
+    get:
+      summary: Job
+      operationId: job_api_v1_jobs__jid__get
+      parameters:
+      - name: jid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Jid
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_JobDetail_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+  /api/v1/jobs/{jid}/cancel:
+    post:
+      summary: Cancel
+      operationId: cancel_api_v1_jobs__jid__cancel_post
+      parameters:
+      - name: jid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Jid
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/notifications:
+    get:
+      summary: Notifications
+      operationId: notifications_api_v1_notifications_get
+      parameters:
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 25
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Page_list_NotificationData__'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+  /api/v1/notifications/{nid}/acknowledge:
+    post:
+      summary: Acknowledge
+      operationId: acknowledge_api_v1_notifications__nid__acknowledge_post
+      parameters:
+      - name: nid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Nid
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_Acknowledged_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/metrics:
+    get:
+      summary: Metrics
+      operationId: metrics_api_v1_metrics_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_UserMetrics_'
+        default: *id002
+      security:
+      - SessionCookie: []
+  /api/v1/activity:
+    get:
+      summary: Activity
+      operationId: activity_api_v1_activity_get
+      parameters:
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 25
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Page_list_ActivityData__'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+  /api/v1/billing/wallet:
+    get:
+      summary: Billing Wallet
+      operationId: billing_wallet_api_v1_billing_wallet_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WalletResponse'
+        default: *id002
+      security:
+      - SessionCookie: []
+  /api/v1/billing/pricing:
+    get:
+      summary: Billing Pricing
+      operationId: billing_pricing_api_v1_billing_pricing_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlansResponse'
+        default: *id002
+      security:
+      - SessionCookie: []
+  /api/v1/billing/usage:
+    get:
+      summary: Billing Usage
+      operationId: billing_usage_api_v1_billing_usage_get
+      parameters:
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 25
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Page_UsageHistory_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+  /api/v1/billing/transactions:
+    get:
+      summary: Billing Transactions
+      operationId: billing_transactions_api_v1_billing_transactions_get
+      parameters:
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 25
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Page_Transactions_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+  /api/v1/billing/summary:
+    get:
+      summary: Billing Summary
+      operationId: billing_summary_api_v1_billing_summary_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_BillingSummary_'
+        default: *id002
+      security:
+      - SessionCookie: []
+  /api/v1/admin/resources:
+    get:
+      summary: Resources
+      operationId: resources_api_v1_admin_resources_get
+      parameters:
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 25
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_list_AdminResource__'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+  /api/v1/admin/security:
+    get:
+      summary: Security
+      operationId: security_api_v1_admin_security_get
+      parameters:
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 25
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Page_list_SecurityData__'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+  /api/v1/billing/estimate:
+    post:
+      summary: Estimate
+      operationId: estimate_api_v1_billing_estimate_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Estimate'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstimateResponse'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+  /api/v1/admin/users/{user_id}/billing:
+    get:
+      summary: Admin Wallet
+      operationId: admin_wallet_api_v1_admin_users__user_id__billing_get
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: User Id
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 25
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_AdminWallet_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+  /api/v1/admin/users/{user_id}/credits:
+    post:
+      summary: Admin Credit
+      operationId: admin_credit_api_v1_admin_users__user_id__credits_post
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: User Id
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 100
+          pattern: ^[a-zA-Z0-9_.:-]+$
+          title: Idempotency-Key
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreditChange'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_CreditResult_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/admin/billing:
+    get:
+      summary: Admin Billing
+      operationId: admin_billing_api_v1_admin_billing_get
+      parameters:
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 25
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_AdminBilling_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+  /api/v1/admin/pricing/{resource_type}:
+    patch:
+      summary: Admin Pricing
+      operationId: admin_pricing_api_v1_admin_pricing__resource_type__patch
+      parameters:
+      - name: resource_type
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Resource Type
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PricingChange'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_PricingResult_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/admin/pricing:
+    patch:
+      summary: Admin Pricing Plan
+      operationId: admin_pricing_plan_api_v1_admin_pricing_patch
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PricingPlanChange'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_PricingResult_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+        description: Must exactly match configured HTTPS APP_ORIGIN.
+  /api/v1/admin/infrastructure:
+    get:
+      summary: Infrastructure
+      operationId: infrastructure_api_v1_admin_infrastructure_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_Infrastructure_'
+        default: *id002
+      security:
+      - SessionCookie: []
+  /api/v1/admin/users/{user_id}/cleanup-status:
+    get:
+      summary: Cleanup Status
+      operationId: cleanup_status_api_v1_admin_users__user_id__cleanup_status_get
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: User Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_CleanupStatus_'
+        '422':
+          description: Invalid request fields (invalid_input)
+          content: *id001
+        default: *id002
+      security:
+      - SessionCookie: []
+components:
+  schemas:
+    Accepted:
+      properties:
+        accepted:
+          type: boolean
+          title: Accepted
+      type: object
+      required:
+      - accepted
+      title: Accepted
+    AccountData:
+      properties:
+        id:
+          type: string
+          title: Id
+        username:
+          type: string
+          title: Username
+        role:
+          type: string
+          enum:
+          - user
+          - admin
+          title: Role
+        status:
+          type: string
+          enum:
+          - active
+          - inactive
+          - deleted
+          title: Status
+        created_at:
+          type: string
+          title: Created At
+        last_login:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Last Login
+        email:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Email
+        email_verified:
+          type: boolean
+          title: Email Verified
+        mfa_enrolled:
+          type: boolean
+          title: Mfa Enrolled
+      type: object
+      required:
+      - id
+      - username
+      - role
+      - status
+      - created_at
+      - last_login
+      - email
+      - email_verified
+      - mfa_enrolled
+      title: AccountData
+    AccountResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/AccountData'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: AccountResponse
+    Acknowledged:
+      properties:
+        acknowledged:
+          type: boolean
+          title: Acknowledged
+      type: object
+      required:
+      - acknowledged
+      title: Acknowledged
+    ActivityData:
+      properties:
+        id:
+          type: string
+          title: Id
+        state:
+          type: string
+          enum:
+          - pending
+          - running
+          - succeeded
+          - failed
+          - cancelled
+          title: State
+        operation:
+          type: string
+          title: Operation
+        created_at:
+          type: string
+          title: Created At
+      type: object
+      required:
+      - id
+      - state
+      - operation
+      - created_at
+      title: ActivityData
+    AdminAction:
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+          minLength: 3
+          title: Reason
+        password:
+          type: string
+          maxLength: 128
+          minLength: 12
+          title: Password
+        otp:
+          type: string
+          pattern: ^\d{6}$
+          title: Otp
+        confirm:
+          type: boolean
+          title: Confirm
+          default: false
+      additionalProperties: false
+      type: object
+      required:
+      - reason
+      - password
+      - otp
+      title: AdminAction
+    AdminBilling:
+      properties:
+        mock:
+          type: boolean
+          const: true
+          title: Mock
+        pricing:
+          $ref: '#/components/schemas/PlansData'
+        transactions:
+          $ref: '#/components/schemas/AdminTransactions'
+        transaction_scope:
+          type: string
+          title: Transaction Scope
+      type: object
+      required:
+      - mock
+      - pricing
+      - transactions
+      - transaction_scope
+      title: AdminBilling
+    AdminCreate:
+      properties:
+        username:
+          type: string
+          maxLength: 64
+          minLength: 3
+          pattern: ^[a-zA-Z0-9_.-]+$
+          title: Username
+        password:
+          type: string
+          maxLength: 128
+          minLength: 12
+          title: Password
+        email:
+          anyOf:
+          - type: string
+            maxLength: 254
+            format: email
+          - type: 'null'
+          title: Email
+        admin_password:
+          type: string
+          maxLength: 128
+          minLength: 12
+          title: Admin Password
+        otp:
+          type: string
+          pattern: ^\d{6}$
+          title: Otp
+        reason:
+          type: string
+          maxLength: 500
+          minLength: 3
+          title: Reason
+      additionalProperties: false
+      type: object
+      required:
+      - username
+      - password
+      - admin_password
+      - otp
+      - reason
+      title: AdminCreate
+    AdminResource:
+      properties:
+        id:
+          type: string
+          title: Id
+        kind:
+          type: string
+          enum:
+          - vm
+          - container
+          - image
+          - dockerfile
+          title: Kind
+        name:
+          type: string
+          title: Name
+        state:
+          type: string
+          enum:
+          - creating
+          - stopped
+          - running
+          - paused
+          - failed
+          - deleting
+          - deleted
+          title: State
+        owner_id:
+          type: string
+          title: Owner Id
+      type: object
+      required:
+      - id
+      - kind
+      - name
+      - state
+      - owner_id
+      title: AdminResource
+    AdminTransaction:
+      properties:
+        id:
+          type: string
+          title: Id
+        amount_milli:
+          type: integer
+          title: Amount Milli
+        kind:
+          type: string
+          enum:
+          - credit
+          - debit
+          title: Kind
+        created_at:
+          type: integer
+          title: Created At
+        owner_id:
+          type: string
+          title: Owner Id
+      type: object
+      required:
+      - id
+      - amount_milli
+      - kind
+      - created_at
+      - owner_id
+      title: AdminTransaction
+    AdminTransactions:
+      properties:
+        offset:
+          type: integer
+          title: Offset
+        limit:
+          type: integer
+          title: Limit
+        has_more:
+          type: boolean
+          title: Has More
+        next_offset:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Next Offset
+        records:
+          items:
+            $ref: '#/components/schemas/AdminTransaction'
+          type: array
+          title: Records
+      type: object
+      required:
+      - offset
+      - limit
+      - has_more
+      - next_offset
+      - records
+      title: AdminTransactions
+    AdminUser:
+      properties:
+        id:
+          type: string
+          title: Id
+        username:
+          type: string
+          title: Username
+        role:
+          type: string
+          enum:
+          - user
+          - admin
+          title: Role
+        status:
+          type: string
+          enum:
+          - active
+          - inactive
+          - deleted
+          title: Status
+        created_at:
+          type: string
+          title: Created At
+        last_login:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Last Login
+        email:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Email
+        email_verified:
+          type: boolean
+          title: Email Verified
+        mfa_enrolled:
+          type: boolean
+          title: Mfa Enrolled
+        allocated:
+          $ref: '#/components/schemas/QuotaData'
+        quota:
+          anyOf:
+          - $ref: '#/components/schemas/QuotaData'
+          - type: 'null'
+        dashboard_session_seconds:
+          type: integer
+          title: Dashboard Session Seconds
+        dashboard_duration_definition:
+          type: string
+          title: Dashboard Duration Definition
+        dashboard_duration_billed:
+          type: boolean
+          title: Dashboard Duration Billed
+        wallet:
+          anyOf:
+          - $ref: '#/components/schemas/WalletData'
+          - type: 'null'
+      type: object
+      required:
+      - id
+      - username
+      - role
+      - status
+      - created_at
+      - last_login
+      - email
+      - email_verified
+      - mfa_enrolled
+      - allocated
+      - quota
+      - dashboard_session_seconds
+      - dashboard_duration_definition
+      - dashboard_duration_billed
+      - wallet
+      title: AdminUser
+    AdminWallet:
+      properties:
+        wallet:
+          $ref: '#/components/schemas/WalletData'
+        summary:
+          $ref: '#/components/schemas/BillingSummary'
+        transactions:
+          $ref: '#/components/schemas/TransactionsNested'
+        usage:
+          $ref: '#/components/schemas/UsageNested'
+      type: object
+      required:
+      - wallet
+      - summary
+      - transactions
+      - usage
+      title: AdminWallet
+    AllocationRates:
+      properties:
+        cpu_milli_per_vcpu_hour:
+          type: integer
+          title: Cpu Milli Per Vcpu Hour
+        ram_milli_per_gib_hour:
+          type: integer
+          title: Ram Milli Per Gib Hour
+        storage_milli_per_gib_hour:
+          type: integer
+          title: Storage Milli Per Gib Hour
+      type: object
+      required:
+      - cpu_milli_per_vcpu_hour
+      - ram_milli_per_gib_hour
+      - storage_milli_per_gib_hour
+      title: AllocationRates
+    Anonymized:
+      properties:
+        user_id:
+          type: string
+          title: User Id
+        anonymized_at:
+          type: string
+          title: Anonymized At
+        replayed:
+          type: boolean
+          title: Replayed
+        history_preserved:
+          type: boolean
+          title: History Preserved
+      type: object
+      required:
+      - user_id
+      - anonymized_at
+      - replayed
+      - history_preserved
+      title: Anonymized
+    AuditData:
+      properties:
+        actor_id:
+          type: string
+          title: Actor Id
+        target_id:
+          type: string
+          title: Target Id
+        action:
+          type: string
+          title: Action
+        reason:
+          type: string
+          title: Reason
+        timestamp:
+          type: string
+          title: Timestamp
+        request_id:
+          type: string
+          title: Request Id
+        result:
+          type: string
+          enum:
+          - succeeded
+          - failed
+          title: Result
+      type: object
+      required:
+      - actor_id
+      - target_id
+      - action
+      - reason
+      - timestamp
+      - request_id
+      - result
+      title: AuditData
+    BillingSummary:
+      properties:
+        mock:
+          type: boolean
+          title: Mock
+        balance_milli:
+          type: integer
+          title: Balance Milli
+        initial_credit_milli:
+          type: integer
+          title: Initial Credit Milli
+        unit:
+          type: string
+          const: mCT
+          title: Unit
+        balance_ct:
+          type: string
+          title: Balance Ct
+        initial_credit_ct:
+          type: integer
+          title: Initial Credit Ct
+        mct_per_ct:
+          type: integer
+          title: Mct Per Ct
+        spending_milli:
+          type: integer
+          title: Spending Milli
+        additional_credits_milli:
+          type: integer
+          title: Additional Credits Milli
+        allocated:
+          $ref: '#/components/schemas/QuotaData'
+        metering_available:
+          type: boolean
+          title: Metering Available
+        spending_scope:
+          type: string
+          title: Spending Scope
+      type: object
+      required:
+      - mock
+      - balance_milli
+      - initial_credit_milli
+      - unit
+      - balance_ct
+      - initial_credit_ct
+      - mct_per_ct
+      - spending_milli
+      - additional_credits_milli
+      - allocated
+      - metering_available
+      - spending_scope
+      title: BillingSummary
+    BuildImage:
+      properties:
+        dockerfile_id:
+          type: string
+          format: uuid
+          title: Dockerfile Id
+        name:
+          type: string
+          maxLength: 100
+          minLength: 1
+          pattern: ^[a-zA-Z0-9_.-]+$
+          title: Name
+      additionalProperties: false
+      type: object
+      required:
+      - dockerfile_id
+      - name
+      title: BuildImage
+    ChangePassword:
+      properties:
+        old_password:
+          type: string
+          maxLength: 128
+          minLength: 12
+          title: Old Password
+        new_password:
+          type: string
+          maxLength: 128
+          minLength: 12
+          title: New Password
+        otp:
+          anyOf:
+          - type: string
+            pattern: ^\d{6}$
+          - type: 'null'
+          title: Otp
+      additionalProperties: false
+      type: object
+      required:
+      - old_password
+      - new_password
+      title: ChangePassword
+    CleanupResult:
+      properties:
+        mock:
+          type: boolean
+          const: true
+          title: Mock
+        job_ids:
+          items:
+            type: string
+          type: array
+          title: Job Ids
+        phase:
+          type: string
+          enum:
+          - compute
+          - images
+          title: Phase
+        retains_user_files_and_history:
+          type: boolean
+          title: Retains User Files And History
+        physical_cleanup_available:
+          type: boolean
+          title: Physical Cleanup Available
+      type: object
+      required:
+      - mock
+      - job_ids
+      - phase
+      - retains_user_files_and_history
+      - physical_cleanup_available
+      title: CleanupResult
+    CleanupStatus:
+      properties:
+        mock:
+          type: boolean
+          const: true
+          title: Mock
+        status:
+          type: string
+          enum:
+          - in_progress
+          - complete
+          - requires_attention
+          - pending
+          title: Status
+        jobs:
+          items:
+            $ref: '#/components/schemas/JobData'
+          type: array
+          title: Jobs
+        remaining_resources:
+          items:
+            $ref: '#/components/schemas/ResourceRemaining'
+          type: array
+          title: Remaining Resources
+        allocated:
+          $ref: '#/components/schemas/QuotaData'
+        physical_cleanup_available:
+          type: boolean
+          title: Physical Cleanup Available
+      type: object
+      required:
+      - mock
+      - status
+      - jobs
+      - remaining_resources
+      - allocated
+      - physical_cleanup_available
+      title: CleanupStatus
+    ContainerCreate:
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          minLength: 1
+          pattern: ^[a-zA-Z0-9_.-]+$
+          title: Name
+        image_id:
+          type: string
+          format: uuid
+          title: Image Id
+        cpu_limit:
+          type: number
+          maximum: 32.0
+          exclusiveMinimum: 0.0
+          title: Cpu Limit
+        ram_mib:
+          type: integer
+          maximum: 65536.0
+          minimum: 64.0
+          title: Ram Mib
+        disk_gib:
+          type: integer
+          maximum: 1000.0
+          minimum: 1.0
+          title: Disk Gib
+        command:
+          items:
+            type: string
+          type: array
+          maxItems: 32
+          title: Command
+        environment:
+          additionalProperties:
+            type: string
+          type: object
+          maxProperties: 64
+          title: Environment
+          description: Protected environment values; never returned by the API. Use
+            synthetic values during development.
+          writeOnly: true
+        ports:
+          items:
+            $ref: '#/components/schemas/Port'
+          type: array
+          maxItems: 32
+          title: Ports
+        volumes:
+          items:
+            $ref: '#/components/schemas/Volume'
+          type: array
+          maxItems: 16
+          title: Volumes
+        restart_policy:
+          type: string
+          enum:
+          - 'no'
+          - on-failure
+          - unless-stopped
+          title: Restart Policy
+          default: 'no'
+        network_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Network Id
+      additionalProperties: false
+      type: object
+      required:
+      - name
+      - image_id
+      - cpu_limit
+      - ram_mib
+      - disk_gib
+      title: ContainerCreate
+    CreditChange:
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+          minLength: 3
+          title: Reason
+        password:
+          type: string
+          maxLength: 128
+          minLength: 12
+          title: Password
+        otp:
+          type: string
+          pattern: ^\d{6}$
+          title: Otp
+        amount_milli:
+          type: integer
+          maximum: 100000000.0
+          exclusiveMinimum: 0.0
+          title: Amount Milli
+      additionalProperties: false
+      type: object
+      required:
+      - reason
+      - password
+      - otp
+      - amount_milli
+      title: CreditChange
+    CreditResult:
+      properties:
+        mock:
+          type: boolean
+          title: Mock
+        balance_milli:
+          type: integer
+          title: Balance Milli
+        initial_credit_milli:
+          type: integer
+          title: Initial Credit Milli
+        unit:
+          type: string
+          const: mCT
+          title: Unit
+        balance_ct:
+          type: string
+          title: Balance Ct
+        initial_credit_ct:
+          type: integer
+          title: Initial Credit Ct
+        mct_per_ct:
+          type: integer
+          title: Mct Per Ct
+        replayed:
+          type: boolean
+          title: Replayed
+      type: object
+      required:
+      - mock
+      - balance_milli
+      - initial_credit_milli
+      - unit
+      - balance_ct
+      - initial_credit_ct
+      - mct_per_ct
+      - replayed
+      title: CreditResult
+    DeletePreview:
+      properties:
+        user_id:
+          type: string
+          title: User Id
+        status:
+          type: string
+          enum:
+          - active
+          - inactive
+          - deleted
+          title: Status
+        allocated:
+          $ref: '#/components/schemas/QuotaData'
+        preserves_files_and_history:
+          type: boolean
+          title: Preserves Files And History
+        permanent_cleanup_available:
+          type: boolean
+          title: Permanent Cleanup Available
+        mock_cleanup_available:
+          type: boolean
+          title: Mock Cleanup Available
+      type: object
+      required:
+      - user_id
+      - status
+      - allocated
+      - preserves_files_and_history
+      - permanent_cleanup_available
+      - mock_cleanup_available
+      title: DeletePreview
+    Deleted:
+      properties:
+        deleted:
+          type: boolean
+          title: Deleted
+      type: object
+      required:
+      - deleted
+      title: Deleted
+    DiskExpand:
+      properties:
+        disk_gib:
+          type: integer
+          maximum: 1000.0
+          minimum: 1.0
+          title: Disk Gib
+      additionalProperties: false
+      type: object
+      required:
+      - disk_gib
+      title: DiskExpand
+    DockerfileCreate:
+      properties:
+        format:
+          type: string
+          enum:
+          - Dockerfile
+          - Containerfile
+          title: Format
+          default: Dockerfile
+        name:
+          type: string
+          maxLength: 100
+          minLength: 1
+          pattern: ^[a-zA-Z0-9_.-]+(?:/[a-zA-Z0-9_.-]+)*$
+          title: Name
+        content:
+          type: string
+          maxLength: 65536
+          minLength: 1
+          title: Content
+      additionalProperties: false
+      type: object
+      required:
+      - name
+      - content
+      title: DockerfileCreate
+    EmailConfirm:
+      properties:
+        token:
+          type: string
+          maxLength: 128
+          minLength: 32
+          title: Token
+      additionalProperties: false
+      type: object
+      required:
+      - token
+      title: EmailConfirm
+    Envelope_Accepted_:
+      properties:
+        data:
+          $ref: '#/components/schemas/Accepted'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[Accepted]
+    Envelope_Acknowledged_:
+      properties:
+        data:
+          $ref: '#/components/schemas/Acknowledged'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[Acknowledged]
+    Envelope_AdminBilling_:
+      properties:
+        data:
+          $ref: '#/components/schemas/AdminBilling'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[AdminBilling]
+    Envelope_AdminUser_:
+      properties:
+        data:
+          $ref: '#/components/schemas/AdminUser'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[AdminUser]
+    Envelope_AdminWallet_:
+      properties:
+        data:
+          $ref: '#/components/schemas/AdminWallet'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[AdminWallet]
+    Envelope_Anonymized_:
+      properties:
+        data:
+          $ref: '#/components/schemas/Anonymized'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[Anonymized]
+    Envelope_BillingSummary_:
+      properties:
+        data:
+          $ref: '#/components/schemas/BillingSummary'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[BillingSummary]
+    Envelope_CleanupResult_:
+      properties:
+        data:
+          $ref: '#/components/schemas/CleanupResult'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[CleanupResult]
+    Envelope_CleanupStatus_:
+      properties:
+        data:
+          $ref: '#/components/schemas/CleanupStatus'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[CleanupStatus]
+    Envelope_CreditResult_:
+      properties:
+        data:
+          $ref: '#/components/schemas/CreditResult'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[CreditResult]
+    Envelope_DeletePreview_:
+      properties:
+        data:
+          $ref: '#/components/schemas/DeletePreview'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[DeletePreview]
+    Envelope_Deleted_:
+      properties:
+        data:
+          $ref: '#/components/schemas/Deleted'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[Deleted]
+    Envelope_Health_:
+      properties:
+        data:
+          $ref: '#/components/schemas/Health'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[Health]
+    Envelope_Heartbeat_:
+      properties:
+        data:
+          $ref: '#/components/schemas/Heartbeat'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[Heartbeat]
+    Envelope_ImageScan_:
+      properties:
+        data:
+          $ref: '#/components/schemas/ImageScan'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[ImageScan]
+    Envelope_Infrastructure_:
+      properties:
+        data:
+          $ref: '#/components/schemas/Infrastructure'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[Infrastructure]
+    Envelope_JobDetail_:
+      properties:
+        data:
+          $ref: '#/components/schemas/JobDetail'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[JobDetail]
+    Envelope_LoggedOut_:
+      properties:
+        data:
+          $ref: '#/components/schemas/LoggedOut'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[LoggedOut]
+    Envelope_Logs_:
+      properties:
+        data:
+          $ref: '#/components/schemas/Logs'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[Logs]
+    Envelope_MFAConfirmed_:
+      properties:
+        data:
+          $ref: '#/components/schemas/MFAConfirmed'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[MFAConfirmed]
+    Envelope_MFASecret_:
+      properties:
+        data:
+          $ref: '#/components/schemas/MFASecret'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[MFASecret]
+    Envelope_MetricsData_:
+      properties:
+        data:
+          $ref: '#/components/schemas/MetricsData'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[MetricsData]
+    Envelope_NetworkCreated_:
+      properties:
+        data:
+          $ref: '#/components/schemas/NetworkCreated'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[NetworkCreated]
+    Envelope_NetworkDescription_:
+      properties:
+        data:
+          $ref: '#/components/schemas/NetworkDescription'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[NetworkDescription]
+    Envelope_PasswordChanged_:
+      properties:
+        data:
+          $ref: '#/components/schemas/PasswordChanged'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[PasswordChanged]
+    Envelope_PricingResult_:
+      properties:
+        data:
+          $ref: '#/components/schemas/PricingResult'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[PricingResult]
+    Envelope_QuotaData_:
+      properties:
+        data:
+          $ref: '#/components/schemas/QuotaData'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[QuotaData]
+    Envelope_RegistryResults_:
+      properties:
+        data:
+          $ref: '#/components/schemas/RegistryResults'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[RegistryResults]
+    Envelope_RegistryTags_:
+      properties:
+        data:
+          $ref: '#/components/schemas/RegistryTags'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[RegistryTags]
+    Envelope_RemoteData_:
+      properties:
+        data:
+          $ref: '#/components/schemas/RemoteData'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[RemoteData]
+    Envelope_RemoteRevoked_:
+      properties:
+        data:
+          $ref: '#/components/schemas/RemoteRevoked'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[RemoteRevoked]
+    Envelope_RemoteTicket_:
+      properties:
+        data:
+          $ref: '#/components/schemas/RemoteTicket'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[RemoteTicket]
+    Envelope_SearchImages_:
+      properties:
+        data:
+          $ref: '#/components/schemas/SearchImages'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[SearchImages]
+    Envelope_SessionDuration_:
+      properties:
+        data:
+          $ref: '#/components/schemas/SessionDuration'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[SessionDuration]
+    Envelope_Shared_:
+      properties:
+        data:
+          $ref: '#/components/schemas/Shared'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[Shared]
+    Envelope_TemplateData_:
+      properties:
+        data:
+          $ref: '#/components/schemas/TemplateData'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[TemplateData]
+    Envelope_UserMetrics_:
+      properties:
+        data:
+          $ref: '#/components/schemas/UserMetrics'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[UserMetrics]
+    Envelope_VerificationAccepted_:
+      properties:
+        data:
+          $ref: '#/components/schemas/VerificationAccepted'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[VerificationAccepted]
+    Envelope_list_AccountData__:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/AccountData'
+          type: array
+          title: Data
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[list[AccountData]]
+    Envelope_list_AdminResource__:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/AdminResource'
+          type: array
+          title: Data
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[list[AdminResource]]
+    ? Envelope_list_Annotated_Union_PublicVM__PublicContainer__PublicImage__PublicDockerfile___FieldInfo_annotation_NoneType__required_True__discriminator__kind_____
+    : properties:
+        data:
+          items:
+            oneOf:
+            - $ref: '#/components/schemas/PublicVM'
+            - $ref: '#/components/schemas/PublicContainer'
+            - $ref: '#/components/schemas/PublicImage'
+            - $ref: '#/components/schemas/PublicDockerfile'
+            discriminator:
+              propertyName: kind
+              mapping:
+                container: '#/components/schemas/PublicContainer'
+                dockerfile: '#/components/schemas/PublicDockerfile'
+                image: '#/components/schemas/PublicImage'
+                vm: '#/components/schemas/PublicVM'
+          type: array
+          title: Data
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[list[Annotated[Union[PublicVM, PublicContainer, PublicImage,
+        PublicDockerfile], FieldInfo(annotation=NoneType, required=True, discriminator='kind')]]]
+    Envelope_list_AuditData__:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/AuditData'
+          type: array
+          title: Data
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[list[AuditData]]
+    Envelope_list_JobData__:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/JobData'
+          type: array
+          title: Data
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[list[JobData]]
+    Envelope_list_NetworkData__:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/NetworkData'
+          type: array
+          title: Data
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[list[NetworkData]]
+    Envelope_list_TemplateData__:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/TemplateData'
+          type: array
+          title: Data
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[list[TemplateData]]
+    Envelope_list_UserResource__:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/UserResource'
+          type: array
+          title: Data
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: Envelope[list[UserResource]]
+    Estimate:
+      properties:
+        resource_type:
+          type: string
+          enum:
+          - vm
+          - container
+          - image
+          title: Resource Type
+        hours:
+          anyOf:
+          - type: number
+            maximum: 720.0
+            exclusiveMinimum: 0.0
+          - type: 'null'
+          title: Hours
+        duration_seconds:
+          anyOf:
+          - type: integer
+            maximum: 2592000.0
+            minimum: 1.0
+          - type: 'null'
+          title: Duration Seconds
+        state:
+          type: string
+          enum:
+          - running
+          - paused
+          - stopped
+          title: State
+          default: running
+        allocation:
+          anyOf:
+          - $ref: '#/components/schemas/PricingAllocation'
+          - type: 'null'
+        pricing_version:
+          anyOf:
+          - type: string
+            maxLength: 80
+            minLength: 1
+          - type: 'null'
+          title: Pricing Version
+      additionalProperties: false
+      type: object
+      required:
+      - resource_type
+      title: Estimate
+    EstimateData:
+      properties:
+        mock:
+          type: boolean
+          title: Mock
+        billable:
+          type: boolean
+          title: Billable
+        estimated_milli:
+          type: integer
+          title: Estimated Milli
+        estimated_ct:
+          type: string
+          title: Estimated Ct
+        unit:
+          type: string
+          const: mCT
+          title: Unit
+        resource_type:
+          type: string
+          enum:
+          - vm
+          - container
+          - image
+          title: Resource Type
+        state:
+          type: string
+          enum:
+          - running
+          - paused
+          - stopped
+          title: State
+        duration_seconds:
+          type: integer
+          title: Duration Seconds
+        hours:
+          type: number
+          title: Hours
+        allocation:
+          anyOf:
+          - $ref: '#/components/schemas/PricingAllocation'
+          - type: 'null'
+        pricing_version:
+          type: string
+          title: Pricing Version
+        applicable_rates:
+          additionalProperties:
+            type: integer
+          type: object
+          title: Applicable Rates
+        hourly_milli:
+          type: string
+          title: Hourly Milli
+        rounding:
+          type: string
+          title: Rounding
+        pricing_mode:
+          type: string
+          enum:
+          - legacy_flat_mock
+          - allocation_mock
+          title: Pricing Mode
+      type: object
+      required:
+      - mock
+      - billable
+      - estimated_milli
+      - estimated_ct
+      - unit
+      - resource_type
+      - state
+      - duration_seconds
+      - hours
+      - allocation
+      - pricing_version
+      - applicable_rates
+      - hourly_milli
+      - rounding
+      - pricing_mode
+      title: EstimateData
+    EstimateResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/EstimateData'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: EstimateResponse
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    Health:
+      properties:
+        mock:
+          type: boolean
+          const: true
+          title: Mock
+        database:
+          type: string
+          enum:
+          - healthy
+          - unavailable
+          title: Database
+        worker:
+          type: string
+          enum:
+          - healthy
+          - stale
+          - unseen
+          title: Worker
+        worker_last_seen:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Worker Last Seen
+        heartbeat_timeout_seconds:
+          type: integer
+          title: Heartbeat Timeout Seconds
+      type: object
+      required:
+      - mock
+      - database
+      - worker
+      - worker_last_seen
+      - heartbeat_timeout_seconds
+      title: Health
+    Heartbeat:
+      properties:
+        last_activity:
+          type: string
+          title: Last Activity
+      type: object
+      required:
+      - last_activity
+      title: Heartbeat
+    ImageScan:
+      properties:
+        mock:
+          type: boolean
+          const: true
+          title: Mock
+        status:
+          type: string
+          title: Status
+        findings:
+          items:
+            $ref: '#/components/schemas/ScanFinding'
+          type: array
+          title: Findings
+        verdict:
+          type: string
+          title: Verdict
+      type: object
+      required:
+      - mock
+      - status
+      - findings
+      - verdict
+      title: ImageScan
+    Infrastructure:
+      properties:
+        mock:
+          type: boolean
+          const: true
+          title: Mock
+        capacity:
+          $ref: '#/components/schemas/QuotaData'
+        allocated:
+          $ref: '#/components/schemas/QuotaData'
+      type: object
+      required:
+      - mock
+      - capacity
+      - allocated
+      title: Infrastructure
+    JobData:
+      properties:
+        id:
+          type: string
+          title: Id
+        job_id:
+          type: string
+          title: Job Id
+        resource_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Resource Id
+        operation:
+          type: string
+          title: Operation
+        state:
+          type: string
+          enum:
+          - pending
+          - running
+          - succeeded
+          - failed
+          - cancelled
+          title: State
+        error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error
+        created_at:
+          type: string
+          title: Created At
+        finished_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Finished At
+      type: object
+      required:
+      - id
+      - job_id
+      - resource_id
+      - operation
+      - state
+      - error
+      - created_at
+      - finished_at
+      title: JobData
+    JobDetail:
+      properties:
+        id:
+          type: string
+          title: Id
+        job_id:
+          type: string
+          title: Job Id
+        resource_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Resource Id
+        operation:
+          type: string
+          title: Operation
+        state:
+          type: string
+          enum:
+          - pending
+          - running
+          - succeeded
+          - failed
+          - cancelled
+          title: State
+        error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error
+        created_at:
+          type: string
+          title: Created At
+        finished_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Finished At
+        events:
+          items:
+            $ref: '#/components/schemas/JobEventData'
+          type: array
+          title: Events
+      type: object
+      required:
+      - id
+      - job_id
+      - resource_id
+      - operation
+      - state
+      - error
+      - created_at
+      - finished_at
+      - events
+      title: JobDetail
+    JobEventData:
+      properties:
+        state:
+          type: string
+          enum:
+          - pending
+          - running
+          - succeeded
+          - failed
+          - cancelled
+          title: State
+        timestamp:
+          type: string
+          title: Timestamp
+      type: object
+      required:
+      - state
+      - timestamp
+      title: JobEventData
+    JobResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/JobData'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: JobResponse
+    LoggedOut:
+      properties:
+        logged_out:
+          type: boolean
+          title: Logged Out
+      type: object
+      required:
+      - logged_out
+      title: LoggedOut
+    Login:
+      properties:
+        username:
+          type: string
+          maxLength: 64
+          minLength: 3
+          pattern: ^[a-zA-Z0-9_.-]+$
+          title: Username
+        password:
+          type: string
+          maxLength: 128
+          minLength: 12
+          title: Password
+        otp:
+          anyOf:
+          - type: string
+            pattern: ^\d{6}$
+          - type: 'null'
+          title: Otp
+      additionalProperties: false
+      type: object
+      required:
+      - username
+      - password
+      title: Login
+    Logs:
+      properties:
+        mock:
+          type: boolean
+          const: true
+          title: Mock
+        lines:
+          items:
+            type: string
+          type: array
+          title: Lines
+      type: object
+      required:
+      - mock
+      - lines
+      title: Logs
+    MFAConfirmed:
+      properties:
+        mfa_enrolled:
+          type: boolean
+          title: Mfa Enrolled
+        reauthentication_required:
+          type: boolean
+          title: Reauthentication Required
+      type: object
+      required:
+      - mfa_enrolled
+      - reauthentication_required
+      title: MFAConfirmed
+    MFAEnrollConfirm:
+      properties:
+        password:
+          type: string
+          maxLength: 128
+          minLength: 12
+          title: Password
+        new_otp:
+          type: string
+          pattern: ^\d{6}$
+          title: New Otp
+      additionalProperties: false
+      type: object
+      required:
+      - password
+      - new_otp
+      title: MFAEnrollConfirm
+    MFAEnrollStart:
+      properties:
+        password:
+          type: string
+          maxLength: 128
+          minLength: 12
+          title: Password
+        otp:
+          type: string
+          pattern: ^\d{6}$
+          title: Otp
+      additionalProperties: false
+      type: object
+      required:
+      - password
+      - otp
+      title: MFAEnrollStart
+    MFASecret:
+      properties:
+        secret:
+          type: string
+          title: Secret
+        algorithm:
+          type: string
+          const: SHA1
+          title: Algorithm
+        digits:
+          type: integer
+          title: Digits
+        period_seconds:
+          type: integer
+          title: Period Seconds
+        expires_in_seconds:
+          type: integer
+          title: Expires In Seconds
+      type: object
+      required:
+      - secret
+      - algorithm
+      - digits
+      - period_seconds
+      - expires_in_seconds
+      title: MFASecret
+    MetricsData:
+      properties:
+        id:
+          type: string
+          title: Id
+        mock:
+          type: boolean
+          const: true
+          title: Mock
+        state:
+          type: string
+          enum:
+          - creating
+          - stopped
+          - running
+          - paused
+          - failed
+          - deleting
+          - deleted
+          title: State
+        cpu_percent:
+          type: number
+          title: Cpu Percent
+        ram_used_mib:
+          type: integer
+          title: Ram Used Mib
+        disk_allocated_gib:
+          type: integer
+          title: Disk Allocated Gib
+        network_rx_bytes:
+          type: integer
+          title: Network Rx Bytes
+        network_tx_bytes:
+          type: integer
+          title: Network Tx Bytes
+      type: object
+      required:
+      - id
+      - mock
+      - state
+      - cpu_percent
+      - ram_used_mib
+      - disk_allocated_gib
+      - network_rx_bytes
+      - network_tx_bytes
+      title: MetricsData
+    NetworkCreate:
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          minLength: 1
+          pattern: ^[a-zA-Z0-9_.-]+$
+          title: Name
+      additionalProperties: false
+      type: object
+      required:
+      - name
+      title: NetworkCreate
+    NetworkCreated:
+      properties:
+        id:
+          type: string
+          title: Id
+        name:
+          type: string
+          title: Name
+        mock:
+          type: boolean
+          const: true
+          title: Mock
+      type: object
+      required:
+      - id
+      - name
+      - mock
+      title: NetworkCreated
+    NetworkData:
+      properties:
+        id:
+          type: string
+          title: Id
+        name:
+          type: string
+          title: Name
+        mock:
+          type: boolean
+          const: true
+          title: Mock
+        enabled:
+          type: boolean
+          title: Enabled
+      type: object
+      required:
+      - id
+      - name
+      - mock
+      - enabled
+      title: NetworkData
+    NetworkDescription:
+      properties:
+        mock:
+          type: boolean
+          const: true
+          title: Mock
+        isolated:
+          type: boolean
+          title: Isolated
+        addresses:
+          items:
+            type: string
+          type: array
+          title: Addresses
+      type: object
+      required:
+      - mock
+      - isolated
+      - addresses
+      title: NetworkDescription
+    NotificationData:
+      properties:
+        id:
+          type: string
+          title: Id
+        code:
+          type: string
+          title: Code
+        job_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Job Id
+        acknowledged:
+          type: boolean
+          title: Acknowledged
+        created_at:
+          type: string
+          title: Created At
+      type: object
+      required:
+      - id
+      - code
+      - job_id
+      - acknowledged
+      - created_at
+      title: NotificationData
+    PageMetadata:
+      properties:
+        offset:
+          type: integer
+          title: Offset
+        limit:
+          type: integer
+          title: Limit
+        has_more:
+          type: boolean
+          title: Has More
+        next_offset:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Next Offset
+      type: object
+      required:
+      - offset
+      - limit
+      - has_more
+      - next_offset
+      title: PageMetadata
+    Page_Transactions_:
+      properties:
+        data:
+          $ref: '#/components/schemas/Transactions'
+        request_id:
+          type: string
+          title: Request Id
+        pagination:
+          $ref: '#/components/schemas/PageMetadata'
+      type: object
+      required:
+      - data
+      - request_id
+      - pagination
+      title: Page[Transactions]
+    Page_UsageHistory_:
+      properties:
+        data:
+          $ref: '#/components/schemas/UsageHistory'
+        request_id:
+          type: string
+          title: Request Id
+        pagination:
+          $ref: '#/components/schemas/PageMetadata'
+      type: object
+      required:
+      - data
+      - request_id
+      - pagination
+      title: Page[UsageHistory]
+    Page_list_ActivityData__:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/ActivityData'
+          type: array
+          title: Data
+        request_id:
+          type: string
+          title: Request Id
+        pagination:
+          $ref: '#/components/schemas/PageMetadata'
+      type: object
+      required:
+      - data
+      - request_id
+      - pagination
+      title: Page[list[ActivityData]]
+    Page_list_NotificationData__:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/NotificationData'
+          type: array
+          title: Data
+        request_id:
+          type: string
+          title: Request Id
+        pagination:
+          $ref: '#/components/schemas/PageMetadata'
+      type: object
+      required:
+      - data
+      - request_id
+      - pagination
+      title: Page[list[NotificationData]]
+    Page_list_RemoteData__:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/RemoteData'
+          type: array
+          title: Data
+        request_id:
+          type: string
+          title: Request Id
+        pagination:
+          $ref: '#/components/schemas/PageMetadata'
+      type: object
+      required:
+      - data
+      - request_id
+      - pagination
+      title: Page[list[RemoteData]]
+    Page_list_SecurityData__:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/SecurityData'
+          type: array
+          title: Data
+        request_id:
+          type: string
+          title: Request Id
+        pagination:
+          $ref: '#/components/schemas/PageMetadata'
+      type: object
+      required:
+      - data
+      - request_id
+      - pagination
+      title: Page[list[SecurityData]]
+    Page_list_UsageShort__:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/UsageShort'
+          type: array
+          title: Data
+        request_id:
+          type: string
+          title: Request Id
+        pagination:
+          $ref: '#/components/schemas/PageMetadata'
+      type: object
+      required:
+      - data
+      - request_id
+      - pagination
+      title: Page[list[UsageShort]]
+    PasswordChanged:
+      properties:
+        password_changed:
+          type: boolean
+          title: Password Changed
+      type: object
+      required:
+      - password_changed
+      title: PasswordChanged
+    PlanData:
+      properties:
+        resource_type:
+          type: string
+          enum:
+          - vm
+          - container
+          - image
+          title: Resource Type
+        rate_milli:
+          type: integer
+          title: Rate Milli
+        pricing_version:
+          type: string
+          title: Pricing Version
+        rates_by_state:
+          additionalProperties:
+            $ref: '#/components/schemas/AllocationRates'
+          propertyNames:
+            enum:
+            - running
+            - paused
+            - stopped
+          type: object
+          title: Rates By State
+        policy:
+          type: string
+          title: Policy
+      type: object
+      required:
+      - resource_type
+      - rate_milli
+      - pricing_version
+      - rates_by_state
+      - policy
+      title: PlanData
+    PlansData:
+      properties:
+        mock:
+          type: boolean
+          title: Mock
+        unit:
+          type: string
+          const: mCT/hour
+          title: Unit
+        credit_unit:
+          type: string
+          const: mCT
+          title: Credit Unit
+        mct_per_ct:
+          type: integer
+          title: Mct Per Ct
+        plans:
+          items:
+            $ref: '#/components/schemas/PlanData'
+          type: array
+          title: Plans
+      type: object
+      required:
+      - mock
+      - unit
+      - credit_unit
+      - mct_per_ct
+      - plans
+      title: PlansData
+    PlansResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/PlansData'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: PlansResponse
+    Port:
+      properties:
+        requested_host_port:
+          anyOf:
+          - type: integer
+            maximum: 65535.0
+            minimum: 1024.0
+          - type: 'null'
+          title: Requested Host Port
+        container_port:
+          type: integer
+          maximum: 65535.0
+          minimum: 1.0
+          title: Container Port
+        protocol:
+          type: string
+          enum:
+          - tcp
+          - udp
+          title: Protocol
+          default: tcp
+      additionalProperties: false
+      type: object
+      required:
+      - container_port
+      title: Port
+    PricingAllocation:
+      properties:
+        vcpu:
+          type: number
+          maximum: 32.0
+          minimum: 0.0
+          title: Vcpu
+        ram_mib:
+          type: integer
+          maximum: 65536.0
+          minimum: 0.0
+          title: Ram Mib
+        disk_gib:
+          type: integer
+          maximum: 17000.0
+          minimum: 1.0
+          title: Disk Gib
+      additionalProperties: false
+      type: object
+      required:
+      - vcpu
+      - ram_mib
+      - disk_gib
+      title: PricingAllocation
+    PricingChange:
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+          minLength: 3
+          title: Reason
+        password:
+          type: string
+          maxLength: 128
+          minLength: 12
+          title: Password
+        otp:
+          type: string
+          pattern: ^\d{6}$
+          title: Otp
+        rate_milli:
+          type: integer
+          maximum: 1000000.0
+          minimum: 0.0
+          title: Rate Milli
+      additionalProperties: false
+      type: object
+      required:
+      - reason
+      - password
+      - otp
+      - rate_milli
+      title: PricingChange
+    PricingPlanChange:
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+          minLength: 3
+          title: Reason
+        password:
+          type: string
+          maxLength: 128
+          minLength: 12
+          title: Password
+        otp:
+          type: string
+          pattern: ^\d{6}$
+          title: Otp
+        rate_milli:
+          type: integer
+          maximum: 1000000.0
+          minimum: 0.0
+          title: Rate Milli
+        resource_type:
+          type: string
+          enum:
+          - vm
+          - container
+          - image
+          title: Resource Type
+      additionalProperties: false
+      type: object
+      required:
+      - reason
+      - password
+      - otp
+      - rate_milli
+      - resource_type
+      title: PricingPlanChange
+    PricingResult:
+      properties:
+        resource_type:
+          type: string
+          enum:
+          - vm
+          - container
+          - image
+          title: Resource Type
+        rate_milli:
+          type: integer
+          title: Rate Milli
+        pricing_version:
+          type: string
+          title: Pricing Version
+        rates_by_state:
+          additionalProperties:
+            $ref: '#/components/schemas/AllocationRates'
+          propertyNames:
+            enum:
+            - running
+            - paused
+            - stopped
+          type: object
+          title: Rates By State
+        policy:
+          type: string
+          title: Policy
+        mock:
+          type: boolean
+          const: true
+          title: Mock
+      type: object
+      required:
+      - resource_type
+      - rate_milli
+      - pricing_version
+      - rates_by_state
+      - policy
+      - mock
+      title: PricingResult
+    ProfilePatch:
+      properties:
+        username:
+          anyOf:
+          - type: string
+            maxLength: 64
+            minLength: 3
+            pattern: ^[a-zA-Z0-9_.-]+$
+          - type: 'null'
+          title: Username
+        email:
+          anyOf:
+          - type: string
+            maxLength: 254
+            format: email
+          - type: 'null'
+          title: Email
+        password:
+          anyOf:
+          - type: string
+            maxLength: 128
+            minLength: 12
+          - type: 'null'
+          title: Password
+        otp:
+          anyOf:
+          - type: string
+            pattern: ^\d{6}$
+          - type: 'null'
+          title: Otp
+      additionalProperties: false
+      type: object
+      title: ProfilePatch
+    PublicContainer:
+      properties:
+        id:
+          type: string
+          title: Id
+        kind:
+          type: string
+          const: container
+          title: Kind
+        name:
+          type: string
+          title: Name
+        state:
+          type: string
+          enum:
+          - creating
+          - stopped
+          - running
+          - paused
+          - failed
+          - deleting
+          - deleted
+          title: State
+        owner_id:
+          type: string
+          title: Owner Id
+        created_at:
+          type: string
+          title: Created At
+        mock:
+          type: boolean
+          const: true
+          title: Mock
+        config:
+          $ref: '#/components/schemas/PublicContainerConfig'
+      type: object
+      required:
+      - id
+      - kind
+      - name
+      - state
+      - owner_id
+      - created_at
+      - mock
+      - config
+      title: PublicContainer
+    PublicContainerConfig:
+      properties:
+        image_id:
+          type: string
+          title: Image Id
+        cpu_limit:
+          type: number
+          title: Cpu Limit
+        ram_mib:
+          type: integer
+          title: Ram Mib
+        disk_gib:
+          type: integer
+          title: Disk Gib
+        command:
+          items:
+            type: string
+          type: array
+          title: Command
+        ports:
+          items:
+            $ref: '#/components/schemas/Port'
+          type: array
+          title: Ports
+        volumes:
+          items:
+            $ref: '#/components/schemas/Volume'
+          type: array
+          title: Volumes
+        restart_policy:
+          type: string
+          enum:
+          - 'no'
+          - on-failure
+          - unless-stopped
+          title: Restart Policy
+          default: 'no'
+        network_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Network Id
+      type: object
+      required:
+      - image_id
+      - cpu_limit
+      - ram_mib
+      - disk_gib
+      title: PublicContainerConfig
+    PublicDockerfile:
+      properties:
+        id:
+          type: string
+          title: Id
+        kind:
+          type: string
+          const: dockerfile
+          title: Kind
+        name:
+          type: string
+          title: Name
+        state:
+          type: string
+          enum:
+          - creating
+          - stopped
+          - running
+          - paused
+          - failed
+          - deleting
+          - deleted
+          title: State
+        owner_id:
+          type: string
+          title: Owner Id
+        created_at:
+          type: string
+          title: Created At
+        mock:
+          type: boolean
+          const: true
+          title: Mock
+        config:
+          $ref: '#/components/schemas/PublicDockerfileConfig'
+      type: object
+      required:
+      - id
+      - kind
+      - name
+      - state
+      - owner_id
+      - created_at
+      - mock
+      - config
+      title: PublicDockerfile
+    PublicDockerfileConfig:
+      properties:
+        content:
+          type: string
+          title: Content
+        format:
+          anyOf:
+          - type: string
+            enum:
+            - Dockerfile
+            - Containerfile
+          - type: 'null'
+          title: Format
+      type: object
+      required:
+      - content
+      title: PublicDockerfileConfig
+    PublicImage:
+      properties:
+        id:
+          type: string
+          title: Id
+        kind:
+          type: string
+          const: image
+          title: Kind
+        name:
+          type: string
+          title: Name
+        state:
+          type: string
+          enum:
+          - creating
+          - stopped
+          - running
+          - paused
+          - failed
+          - deleting
+          - deleted
+          title: State
+        owner_id:
+          type: string
+          title: Owner Id
+        created_at:
+          type: string
+          title: Created At
+        mock:
+          type: boolean
+          const: true
+          title: Mock
+        config:
+          $ref: '#/components/schemas/PublicImageConfig'
+      type: object
+      required:
+      - id
+      - kind
+      - name
+      - state
+      - owner_id
+      - created_at
+      - mock
+      - config
+      title: PublicImage
+    PublicImageConfig:
+      properties:
+        reference:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reference
+        dockerfile_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Dockerfile Id
+        format:
+          anyOf:
+          - type: string
+            enum:
+            - Dockerfile
+            - Containerfile
+          - type: 'null'
+          title: Format
+        disk_gib:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Disk Gib
+        name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Name
+      type: object
+      title: PublicImageConfig
+    PublicVM:
+      properties:
+        id:
+          type: string
+          title: Id
+        kind:
+          type: string
+          const: vm
+          title: Kind
+        name:
+          type: string
+          title: Name
+        state:
+          type: string
+          enum:
+          - creating
+          - stopped
+          - running
+          - paused
+          - failed
+          - deleting
+          - deleted
+          title: State
+        owner_id:
+          type: string
+          title: Owner Id
+        created_at:
+          type: string
+          title: Created At
+        mock:
+          type: boolean
+          const: true
+          title: Mock
+        config:
+          $ref: '#/components/schemas/PublicVMConfig'
+      type: object
+      required:
+      - id
+      - kind
+      - name
+      - state
+      - owner_id
+      - created_at
+      - mock
+      - config
+      title: PublicVM
+    PublicVMConfig:
+      properties:
+        os:
+          type: string
+          title: Os
+        vcpu:
+          type: integer
+          title: Vcpu
+        ram_mib:
+          type: integer
+          title: Ram Mib
+        disk_gib:
+          type: integer
+          title: Disk Gib
+        hostname:
+          type: string
+          title: Hostname
+        access_method:
+          type: string
+          enum:
+          - ssh
+          - vnc
+          - both
+          title: Access Method
+        username:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Username
+        guest_auth_method:
+          anyOf:
+          - type: string
+            enum:
+            - provisioned_account
+            - ssh_key
+          - type: 'null'
+          title: Guest Auth Method
+      type: object
+      required:
+      - os
+      - vcpu
+      - ram_mib
+      - disk_gib
+      - hostname
+      - access_method
+      title: PublicVMConfig
+    PullImage:
+      properties:
+        reference:
+          type: string
+          maxLength: 200
+          minLength: 1
+          pattern: ^docker\.io/[a-z0-9][a-z0-9_.-]*/[a-z0-9][a-z0-9_.-]*:[a-zA-Z0-9_.-]+$
+          title: Reference
+      additionalProperties: false
+      type: object
+      required:
+      - reference
+      title: PullImage
+    QuotaData:
+      properties:
+        vms:
+          type: integer
+          title: Vms
+        containers:
+          type: integer
+          title: Containers
+        vcpu:
+          anyOf:
+          - type: integer
+          - type: number
+          title: Vcpu
+        ram_mib:
+          type: integer
+          title: Ram Mib
+        disk_gib:
+          type: integer
+          title: Disk Gib
+        remote_sessions:
+          type: integer
+          title: Remote Sessions
+      type: object
+      required:
+      - vms
+      - containers
+      - vcpu
+      - ram_mib
+      - disk_gib
+      - remote_sessions
+      title: QuotaData
+    QuotaPatch:
+      properties:
+        vms:
+          anyOf:
+          - type: integer
+            maximum: 1000.0
+            minimum: 0.0
+          - type: 'null'
+          title: Vms
+        containers:
+          anyOf:
+          - type: integer
+            maximum: 1000.0
+            minimum: 0.0
+          - type: 'null'
+          title: Containers
+        vcpu:
+          anyOf:
+          - type: integer
+            maximum: 1000.0
+            minimum: 0.0
+          - type: 'null'
+          title: Vcpu
+        ram_mib:
+          anyOf:
+          - type: integer
+            maximum: 1048576.0
+            minimum: 0.0
+          - type: 'null'
+          title: Ram Mib
+        disk_gib:
+          anyOf:
+          - type: integer
+            maximum: 100000.0
+            minimum: 0.0
+          - type: 'null'
+          title: Disk Gib
+        remote_sessions:
+          anyOf:
+          - type: integer
+            maximum: 1000.0
+            minimum: 0.0
+          - type: 'null'
+          title: Remote Sessions
+        reason:
+          type: string
+          maxLength: 500
+          minLength: 3
+          title: Reason
+        password:
+          type: string
+          maxLength: 128
+          minLength: 12
+          title: Password
+        otp:
+          type: string
+          pattern: ^\d{6}$
+          title: Otp
+      additionalProperties: false
+      type: object
+      required:
+      - reason
+      - password
+      - otp
+      title: QuotaPatch
+    Reconciliation:
+      properties:
+        job_id:
+          type: string
+          title: Job Id
+        source_sequence:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Source Sequence
+        legacy_order_unknown:
+          type: boolean
+          title: Legacy Order Unknown
+      type: object
+      required:
+      - job_id
+      - source_sequence
+      - legacy_order_unknown
+      title: Reconciliation
+    Registration:
+      properties:
+        username:
+          type: string
+          maxLength: 64
+          minLength: 3
+          pattern: ^[a-zA-Z0-9_.-]+$
+          title: Username
+        password:
+          type: string
+          maxLength: 128
+          minLength: 12
+          title: Password
+        email:
+          anyOf:
+          - type: string
+            maxLength: 254
+            format: email
+          - type: 'null'
+          title: Email
+      additionalProperties: false
+      type: object
+      required:
+      - username
+      - password
+      title: Registration
+    RegistryResults:
+      properties:
+        mock:
+          type: boolean
+          const: true
+          title: Mock
+        results:
+          items:
+            type: string
+          type: array
+          title: Results
+      type: object
+      required:
+      - mock
+      - results
+      title: RegistryResults
+    RegistryTags:
+      properties:
+        mock:
+          type: boolean
+          const: true
+          title: Mock
+        tags:
+          items:
+            type: string
+          type: array
+          title: Tags
+      type: object
+      required:
+      - mock
+      - tags
+      title: RegistryTags
+    RemoteData:
+      properties:
+        id:
+          type: string
+          title: Id
+        resource_id:
+          type: string
+          title: Resource Id
+        method:
+          type: string
+          enum:
+          - ssh
+          - vnc
+          - terminal
+          title: Method
+        expires_at:
+          type: string
+          title: Expires At
+        revoked_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Revoked At
+        consumed_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Consumed At
+        started_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Started At
+        last_activity:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Last Activity
+        ended_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Ended At
+        duration_seconds:
+          type: integer
+          title: Duration Seconds
+        disconnect_reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Disconnect Reason
+        mock:
+          type: boolean
+          const: true
+          title: Mock
+      type: object
+      required:
+      - id
+      - resource_id
+      - method
+      - expires_at
+      - revoked_at
+      - consumed_at
+      - started_at
+      - last_activity
+      - ended_at
+      - duration_seconds
+      - disconnect_reason
+      - mock
+      title: RemoteData
+    RemoteRevoked:
+      properties:
+        id:
+          type: string
+          title: Id
+        resource_id:
+          type: string
+          title: Resource Id
+        method:
+          type: string
+          enum:
+          - ssh
+          - vnc
+          - terminal
+          title: Method
+        expires_at:
+          type: string
+          title: Expires At
+        revoked_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Revoked At
+        consumed_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Consumed At
+        started_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Started At
+        last_activity:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Last Activity
+        ended_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Ended At
+        duration_seconds:
+          type: integer
+          title: Duration Seconds
+        disconnect_reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Disconnect Reason
+        mock:
+          type: boolean
+          const: true
+          title: Mock
+        revoked:
+          type: boolean
+          title: Revoked
+      type: object
+      required:
+      - id
+      - resource_id
+      - method
+      - expires_at
+      - revoked_at
+      - consumed_at
+      - started_at
+      - last_activity
+      - ended_at
+      - duration_seconds
+      - disconnect_reason
+      - mock
+      - revoked
+      title: RemoteRevoked
+    RemoteTicket:
+      properties:
+        id:
+          type: string
+          title: Id
+        ticket:
+          type: string
+          title: Ticket
+        expires_at:
+          type: string
+          title: Expires At
+        mock:
+          type: boolean
+          const: true
+          title: Mock
+        gateway_available:
+          type: boolean
+          title: Gateway Available
+      type: object
+      required:
+      - id
+      - ticket
+      - expires_at
+      - mock
+      - gateway_available
+      title: RemoteTicket
+    ResetConfirm:
+      properties:
+        token:
+          type: string
+          maxLength: 128
+          minLength: 32
+          title: Token
+        new_password:
+          type: string
+          maxLength: 128
+          minLength: 12
+          title: New Password
+      additionalProperties: false
+      type: object
+      required:
+      - token
+      - new_password
+      title: ResetConfirm
+    ResetRequest:
+      properties:
+        username:
+          anyOf:
+          - type: string
+            maxLength: 64
+            minLength: 3
+            pattern: ^[a-zA-Z0-9_.-]+$
+          - type: 'null'
+          title: Username
+        email:
+          anyOf:
+          - type: string
+            maxLength: 254
+            format: email
+          - type: 'null'
+          title: Email
+      additionalProperties: false
+      type: object
+      title: ResetRequest
+    ResourceRemaining:
+      properties:
+        id:
+          type: string
+          title: Id
+        kind:
+          type: string
+          enum:
+          - vm
+          - container
+          - image
+          - dockerfile
+          title: Kind
+        state:
+          type: string
+          enum:
+          - creating
+          - stopped
+          - running
+          - paused
+          - failed
+          - deleting
+          - deleted
+          title: State
+      type: object
+      required:
+      - id
+      - kind
+      - state
+      title: ResourceRemaining
+    ResourceResponse:
+      properties:
+        data:
+          oneOf:
+          - $ref: '#/components/schemas/PublicVM'
+          - $ref: '#/components/schemas/PublicContainer'
+          - $ref: '#/components/schemas/PublicImage'
+          - $ref: '#/components/schemas/PublicDockerfile'
+          title: Data
+          discriminator:
+            propertyName: kind
+            mapping:
+              container: '#/components/schemas/PublicContainer'
+              dockerfile: '#/components/schemas/PublicDockerfile'
+              image: '#/components/schemas/PublicImage'
+              vm: '#/components/schemas/PublicVM'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: ResourceResponse
+    ScanFinding:
+      properties:
+        id:
+          type: string
+          title: Id
+        severity:
+          type: string
+          title: Severity
+      type: object
+      required:
+      - id
+      - severity
+      title: ScanFinding
+    SearchImages:
+      properties:
+        mock:
+          type: boolean
+          const: true
+          title: Mock
+        results:
+          items:
+            $ref: '#/components/schemas/PublicImage'
+          type: array
+          title: Results
+      type: object
+      required:
+      - mock
+      - results
+      title: SearchImages
+    SecurityData:
+      properties:
+        request_id:
+          type: string
+          title: Request Id
+        code:
+          type: string
+          title: Code
+        actor_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Actor Id
+        timestamp:
+          type: string
+          title: Timestamp
+      type: object
+      required:
+      - request_id
+      - code
+      - actor_id
+      - timestamp
+      title: SecurityData
+    SessionDuration:
+      properties:
+        seconds:
+          type: integer
+          title: Seconds
+        definition:
+          type: string
+          title: Definition
+        billed:
+          type: boolean
+          title: Billed
+      type: object
+      required:
+      - seconds
+      - definition
+      - billed
+      title: SessionDuration
+    Shared:
+      properties:
+        shared:
+          type: boolean
+          title: Shared
+      type: object
+      required:
+      - shared
+      title: Shared
+    TemplateData:
+      properties:
+        id:
+          type: string
+          title: Id
+        name:
+          type: string
+          title: Name
+        family:
+          type: string
+          title: Family
+        version:
+          type: string
+          title: Version
+        min_vcpu:
+          type: integer
+          title: Min Vcpu
+        min_ram_mib:
+          type: integer
+          title: Min Ram Mib
+        min_disk_gib:
+          type: integer
+          title: Min Disk Gib
+        boot_mode:
+          type: string
+          title: Boot Mode
+        tpm_required:
+          type: boolean
+          title: Tpm Required
+        access_methods:
+          items:
+            type: string
+            enum:
+            - ssh
+            - vnc
+          type: array
+          title: Access Methods
+        mock:
+          type: boolean
+          const: true
+          title: Mock
+        available:
+          type: boolean
+          title: Available
+      type: object
+      required:
+      - id
+      - name
+      - family
+      - version
+      - min_vcpu
+      - min_ram_mib
+      - min_disk_gib
+      - boot_mode
+      - tpm_required
+      - access_methods
+      - mock
+      - available
+      title: TemplateData
+    TemplateToggle:
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+          minLength: 3
+          title: Reason
+        password:
+          type: string
+          maxLength: 128
+          minLength: 12
+          title: Password
+        otp:
+          type: string
+          pattern: ^\d{6}$
+          title: Otp
+        enabled:
+          type: boolean
+          title: Enabled
+      additionalProperties: false
+      type: object
+      required:
+      - reason
+      - password
+      - otp
+      - enabled
+      title: TemplateToggle
+    TicketConsume:
+      properties:
+        ticket:
+          type: string
+          maxLength: 128
+          minLength: 32
+          title: Ticket
+      additionalProperties: false
+      type: object
+      required:
+      - ticket
+      title: TicketConsume
+    TransactionData:
+      properties:
+        id:
+          type: string
+          title: Id
+        amount_milli:
+          type: integer
+          title: Amount Milli
+        kind:
+          type: string
+          enum:
+          - credit
+          - debit
+          title: Kind
+        created_at:
+          type: integer
+          title: Created At
+      type: object
+      required:
+      - id
+      - amount_milli
+      - kind
+      - created_at
+      title: TransactionData
+    Transactions:
+      properties:
+        mock:
+          type: boolean
+          const: true
+          title: Mock
+        records:
+          items:
+            $ref: '#/components/schemas/TransactionData'
+          type: array
+          title: Records
+        initial_credit_milli:
+          type: integer
+          title: Initial Credit Milli
+      type: object
+      required:
+      - mock
+      - records
+      - initial_credit_milli
+      title: Transactions
+    TransactionsNested:
+      properties:
+        mock:
+          type: boolean
+          const: true
+          title: Mock
+        records:
+          items:
+            $ref: '#/components/schemas/TransactionData'
+          type: array
+          title: Records
+        initial_credit_milli:
+          type: integer
+          title: Initial Credit Milli
+        pagination:
+          $ref: '#/components/schemas/PageMetadata'
+      type: object
+      required:
+      - mock
+      - records
+      - initial_credit_milli
+      - pagination
+      title: TransactionsNested
+    UsageAllocation:
+      properties:
+        vcpu:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Vcpu
+        cpu_limit:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Cpu Limit
+        ram_mib:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Ram Mib
+        disk_gib:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Disk Gib
+      type: object
+      title: UsageAllocation
+    UsageData:
+      properties:
+        event_id:
+          type: string
+          title: Event Id
+        event_type:
+          type: string
+          title: Event Type
+        occurred_at:
+          type: string
+          title: Occurred At
+        schema_version:
+          type: string
+          const: '1.0'
+          title: Schema Version
+        owner_id:
+          type: string
+          title: Owner Id
+        resource_id:
+          type: string
+          title: Resource Id
+        resource_type:
+          type: string
+          enum:
+          - vm
+          - container
+          - image
+          - dockerfile
+          title: Resource Type
+        state_before:
+          type: string
+          enum:
+          - creating
+          - stopped
+          - running
+          - paused
+          - failed
+          - deleting
+          - deleted
+          title: State Before
+        state_after:
+          type: string
+          enum:
+          - creating
+          - stopped
+          - running
+          - paused
+          - failed
+          - deleting
+          - deleted
+          title: State After
+        allocation:
+          $ref: '#/components/schemas/UsageAllocation'
+        reconciliation:
+          $ref: '#/components/schemas/Reconciliation'
+      type: object
+      required:
+      - event_id
+      - event_type
+      - occurred_at
+      - schema_version
+      - owner_id
+      - resource_id
+      - resource_type
+      - state_before
+      - state_after
+      - allocation
+      - reconciliation
+      title: UsageData
+    UsageHistory:
+      properties:
+        mock:
+          type: boolean
+          const: true
+          title: Mock
+        records:
+          items:
+            $ref: '#/components/schemas/UsageData'
+          type: array
+          title: Records
+      type: object
+      required:
+      - mock
+      - records
+      title: UsageHistory
+    UsageNested:
+      properties:
+        mock:
+          type: boolean
+          const: true
+          title: Mock
+        records:
+          items:
+            $ref: '#/components/schemas/UsageData'
+          type: array
+          title: Records
+        pagination:
+          $ref: '#/components/schemas/PageMetadata'
+      type: object
+      required:
+      - mock
+      - records
+      - pagination
+      title: UsageNested
+    UsageShort:
+      properties:
+        event_id:
+          type: string
+          title: Event Id
+        event_type:
+          type: string
+          title: Event Type
+        occurred_at:
+          type: string
+          title: Occurred At
+      type: object
+      required:
+      - event_id
+      - event_type
+      - occurred_at
+      title: UsageShort
+    UserMetrics:
+      properties:
+        mock:
+          type: boolean
+          const: true
+          title: Mock
+        allocated:
+          $ref: '#/components/schemas/QuotaData'
+        quota:
+          $ref: '#/components/schemas/QuotaData'
+      type: object
+      required:
+      - mock
+      - allocated
+      - quota
+      title: UserMetrics
+    UserResource:
+      properties:
+        id:
+          type: string
+          title: Id
+        kind:
+          type: string
+          enum:
+          - vm
+          - container
+          - image
+          - dockerfile
+          title: Kind
+        name:
+          type: string
+          title: Name
+        state:
+          type: string
+          enum:
+          - creating
+          - stopped
+          - running
+          - paused
+          - failed
+          - deleting
+          - deleted
+          title: State
+        created_at:
+          type: string
+          title: Created At
+      type: object
+      required:
+      - id
+      - kind
+      - name
+      - state
+      - created_at
+      title: UserResource
+    VMCreate:
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          minLength: 1
+          pattern: ^[a-zA-Z0-9_.-]+$
+          title: Name
+        os:
+          type: string
+          maxLength: 100
+          minLength: 1
+          pattern: ^[a-z0-9.-]+$
+          title: Os
+        vcpu:
+          type: integer
+          maximum: 32.0
+          minimum: 1.0
+          title: Vcpu
+        ram_mib:
+          type: integer
+          maximum: 65536.0
+          minimum: 256.0
+          title: Ram Mib
+        disk_gib:
+          type: integer
+          maximum: 1000.0
+          minimum: 1.0
+          title: Disk Gib
+        hostname:
+          type: string
+          maxLength: 63
+          minLength: 1
+          pattern: ^[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?$
+          title: Hostname
+        access_method:
+          type: string
+          enum:
+          - ssh
+          - vnc
+          - both
+          title: Access Method
+          default: ssh
+        username:
+          type: string
+          maxLength: 32
+          minLength: 1
+          pattern: ^[a-z_][a-z0-9_-]*$
+          title: Username
+          default: clouduser
+        guest_auth_method:
+          type: string
+          enum:
+          - provisioned_account
+          - ssh_key
+          title: Guest Auth Method
+          default: provisioned_account
+        ssh_public_key:
+          anyOf:
+          - type: string
+            maxLength: 4096
+            pattern: '^ssh-(ed25519|rsa) [A-Za-z0-9+/=]+(?: [^\r\n]*)?$'
+          - type: 'null'
+          title: Ssh Public Key
+      additionalProperties: false
+      type: object
+      required:
+      - name
+      - os
+      - vcpu
+      - ram_mib
+      - disk_gib
+      - hostname
+      title: VMCreate
+    VMUpdate:
+      properties:
+        name:
+          anyOf:
+          - type: string
+            maxLength: 100
+            minLength: 1
+            pattern: ^[a-zA-Z0-9_.-]+$
+          - type: 'null'
+          title: Name
+        vcpu:
+          anyOf:
+          - type: integer
+            maximum: 32.0
+            minimum: 1.0
+          - type: 'null'
+          title: Vcpu
+        ram_mib:
+          anyOf:
+          - type: integer
+            maximum: 65536.0
+            minimum: 256.0
+          - type: 'null'
+          title: Ram Mib
+        disk_gib:
+          anyOf:
+          - type: integer
+            maximum: 1000.0
+            minimum: 1.0
+          - type: 'null'
+          title: Disk Gib
+      additionalProperties: false
+      type: object
+      title: VMUpdate
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+    VerificationAccepted:
+      properties:
+        accepted:
+          type: boolean
+          title: Accepted
+        already_verified:
+          type: boolean
+          title: Already Verified
+      type: object
+      required:
+      - accepted
+      - already_verified
+      title: VerificationAccepted
+    Volume:
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          minLength: 1
+          pattern: ^[a-zA-Z0-9_.-]+$
+          title: Name
+        target:
+          type: string
+          maxLength: 255
+          pattern: ^/(data|app/data|mnt/data)(/[a-zA-Z0-9_-]+)*$
+          title: Target
+        size_gib:
+          type: integer
+          maximum: 1000.0
+          minimum: 1.0
+          title: Size Gib
+      additionalProperties: false
+      type: object
+      required:
+      - name
+      - target
+      - size_gib
+      title: Volume
+    WalletData:
+      properties:
+        mock:
+          type: boolean
+          title: Mock
+        balance_milli:
+          type: integer
+          title: Balance Milli
+        initial_credit_milli:
+          type: integer
+          title: Initial Credit Milli
+        unit:
+          type: string
+          const: mCT
+          title: Unit
+        balance_ct:
+          type: string
+          title: Balance Ct
+        initial_credit_ct:
+          type: integer
+          title: Initial Credit Ct
+        mct_per_ct:
+          type: integer
+          title: Mct Per Ct
+      type: object
+      required:
+      - mock
+      - balance_milli
+      - initial_credit_milli
+      - unit
+      - balance_ct
+      - initial_credit_ct
+      - mct_per_ct
+      title: WalletData
+    WalletResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/WalletData'
+        request_id:
+          type: string
+          title: Request Id
+      type: object
+      required:
+      - data
+      - request_id
+      title: WalletResponse
+    ErrorEnvelope:
+      type: object
+      required:
+      - error
+      - request_id
+      properties:
+        error:
+          type: object
+          required:
+          - code
+          - message
+          properties:
+            code:
+              type: string
+              examples:
+              - invalid_input
+              - not_found
+              - csrf_failed
+            message:
+              type: string
+        request_id:
+          type: string
+  securitySchemes:
+    SessionCookie:
+      type: apiKey
+      in: cookie
+      name: __Host-chmod777_session
+      description: 'Secure HttpOnly SameSite=Strict cookie; use browser credentials:
+        include.'
+    CsrfHeader:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+      description: Send the readable __Host-chmod777_csrf cookie value for authenticated
+        mutations.

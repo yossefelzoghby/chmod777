@@ -1,0 +1,16 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "ticket": {
+      "maxLength": 128,
+      "minLength": 32,
+      "title": "Ticket",
+      "type": "string"
+    }
+  },
+  "required": [
+    "ticket"
+  ],
+  "title": "TicketConsume",
+  "type": "object"
+}

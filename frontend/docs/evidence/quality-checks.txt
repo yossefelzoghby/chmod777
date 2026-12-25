@@ -1,0 +1,108 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> chmod777-frontend@0.1.0 typecheck
+> tsc --noEmit
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> chmod777-frontend@0.1.0 test
+> npm run test:core && vitest run
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> chmod777-frontend@0.1.0 test:core
+> node scripts/test-core.cjs
+
+PASS 13 OS choices; no duplicate IDs
+PASS Pricing example: 20 CT/h, 60 CT/3h, 940 balance
+PASS Container rate and partial hour
+PASS Valid VM configuration
+PASS Invalid numeric and hostname values rejected
+PASS Unavailable template rejected
+PASS Private key cannot be submitted as public key
+PASS JSON upload rejects secrets and paths
+PASS Sanitized JSON config accepted
+PASS CSV formula injection mitigated
+PASS Console endpoint allowlist, no URL tokens
+PASS Anonymous API returns 401
+PASS Generic invalid credential response
+PASS Alice sees her seeded VMs
+PASS Normal user denied admin API
+PASS Missing CSRF denied
+PASS Unapproved network rejected
+PASS Excess quota rejected
+PASS Creation returns 202 job, not success
+PASS Job pending before completion
+PASS Job completes asynchronously
+PASS Created resource is stopped; secret omitted
+PASS Duplicate names rejected
+PASS Running VM receives local console fixture ticket
+PASS Power action revokes active console
+PASS Delete requires explicit confirmation
+PASS Valid container input and invalid host volume
+PASS Dockerfile path traversal rejected
+PASS Dockerfile save returns authorized ID
+PASS Build submitted as async job
+PASS Registry pull submitted as async job
+PASS Local image container flow accepted
+PASS Registry container flow accepted
+PASS Custom build container flow accepted
+PASS Three container flows complete; env secret not exposed
+PASS Pulled and built images appear in catalog with scan status
+PASS Denied build policy cannot be bypassed via wizard
+PASS Dashboard and remote sessions are non-billable
+PASS Tenant B cannot see tenant A resource ID
+PASS Bob list isolated from Alice
+PASS Insufficient balance rejected
+PASS Bob has separate low-credit wallet
+PASS Admin MFA grants authorized user list
+PASS Last admin protected
+PASS Admin adjustment updates Bob ledger only
+PASS Account deactivation confirmed by job
+PASS Reactivation restores account only
+PASS Injected 403 response
+PASS Injected 404 response
+PASS Injected 409 response
+PASS Injected 422 response
+PASS Injected 429 response
+PASS Injected 503 response
+PASS Injected session expiry returns 401
+PASS Expired account cannot access admin
+
+55 checks passed. Core mock API only; does not prove real backend security or browser integration.
+
+ RUN  v5.1.2 /workspace/scratch/4a92f52fb329/chmod777-feature-frontend/frontend
+
+
+ Test Files  2 passed (2)
+      Tests  8 passed (8)
+   Start at  20:08:45
+   Duration  1.25s (transform 63%, import 31%, tests 4%, worker 2%)
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> chmod777-frontend@0.1.0 build
+> tsc --noEmit && vite build && node scripts/clean-production.cjs
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 2962 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                 0.46 kB │ gzip:   0.31 kB
+dist/assets/editor.worker-B4pQIWZD.js         231.35 kB
+dist/assets/Console-DrlLKa8f.css                3.01 kB │ gzip:   0.80 kB
+dist/assets/index-Bjz1CjuV.css                 25.64 kB │ gzip:   6.52 kB
+dist/assets/DockerEditor-BaEgnEXM.css          68.49 kB │ gzip:  11.17 kB
+dist/assets/dockerfile-DLk6rpji.js              1.73 kB │ gzip:   0.63 kB
+dist/assets/ContainerWorkspace-BqC_dw-a.js      8.14 kB │ gzip:   2.99 kB
+dist/assets/Console-b7qzva5a.js               584.64 kB │ gzip: 154.94 kB
+dist/assets/index-B-ZIPu52.js                 685.72 kB │ gzip: 197.84 kB
+dist/assets/DockerEditor-D25aNM-o.js        2,297.34 kB │ gzip: 595.68 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 35.71s
+Removed development worker from production output (if present).
